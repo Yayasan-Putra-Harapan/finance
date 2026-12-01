@@ -8,7 +8,7 @@ class Karyawan extends Model
 {
     protected $table = 'karyawan';
 
-    protected $fillable = ['kode_pegawai', 'nama_pegawai', 'kode_unit', 'jabatan', 'status_aktif'];
+    protected $fillable = ['kode_pegawai', 'nama_pegawai', 'kode_unit', 'jabatan', 'status_aktif', 'email'];
 
     protected function casts(): array
     {

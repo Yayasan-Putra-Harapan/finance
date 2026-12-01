@@ -34,6 +34,7 @@ class SyncKaryawan extends Command
                     'nama_pegawai' => $anonim ? "Pegawai {$k['nip']}" : $k['nama'],
                     'kode_unit' => $k['unit']['kode_unit'] ?? null,
                     'jabatan' => $k['role'] ?? null,
+                    'email' => $anonim ? null : ($k['email'] ?? null),
                     'status_aktif' => (bool) ($k['is_aktif'] ?? true),
                 ],
             );

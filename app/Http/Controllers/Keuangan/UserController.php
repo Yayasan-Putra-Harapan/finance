@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Keuangan;
 
 use App\Http\Controllers\Concerns\FlashesToast;
 use App\Http\Controllers\Controller;
+use App\Models\Karyawan;
 use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,6 +23,8 @@ class UserController extends Controller
         return Inertia::render('keuangan/users/index', [
             'users' => User::query()->with('unit:id,nama')->orderBy('name')->get(),
             'units' => Unit::query()->orderBy('nama')->get(['id', 'nama']),
+            'karyawans' => Karyawan::query()->where('status_aktif', true)->whereNotNull('email')
+                ->orderBy('nama_pegawai')->get(['email', 'nama_pegawai']),
             'roles' => [
                 User::ROLE_ADMIN, User::ROLE_PIMPINAN_YAYASAN, User::ROLE_BENDAHARA_YAYASAN, User::ROLE_BENDAHARA_UNIT,
             ],
@@ -29,13 +33,22 @@ class UserController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        // Selama data karyawan sudah tersinkron, akun hanya boleh dibuat untuk karyawan dari master data.
+        $dariMaster = Karyawan::query()->where('status_aktif', true)->whereNotNull('email');
+        $wajibMaster = (clone $dariMaster)->exists();
+
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'name' => [$wajibMaster ? 'nullable' : 'required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8'],
             'role' => ['required', 'in:admin,pimpinan_yayasan,bendahara_yayasan,bendahara_unit'],
             'unit_id' => ['nullable', 'exists:units,id', 'required_if:role,bendahara_unit'],
         ]);
+
+        if ($wajibMaster) {
+            $data['name'] = $dariMaster->where('email', $data['email'])->value('nama_pegawai')
+                ?? throw ValidationException::withMessages(['email' => 'Email tidak terdaftar sebagai karyawan di master data.']);
+        }
 
         User::query()->create([
             ...$data,

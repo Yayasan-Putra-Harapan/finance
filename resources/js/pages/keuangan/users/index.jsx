@@ -23,7 +23,7 @@ const ROLE_LABEL = {
     bendahara_yayasan: 'Bendahara Yayasan',
     bendahara_unit: 'Bendahara Unit',
 };
-export default function UsersIndex({ users, units, roles }) {
+export default function UsersIndex({ users, units, roles, karyawans }) {
     const [editingId, setEditingId] = useState(null);
     return (
         <div className="flex flex-1 flex-col gap-6 p-4">
@@ -48,7 +48,16 @@ export default function UsersIndex({ users, units, roles }) {
                             >
                                 Nama
                             </Label>
-                            <Input id="name" name="name" required />
+                            <Input
+                                id="name"
+                                name="name"
+                                placeholder={
+                                    karyawans.length
+                                        ? 'otomatis dari master data'
+                                        : ''
+                                }
+                                required={karyawans.length === 0}
+                            />
                             <InputError message={errors.name} />
                         </div>
                         <div className="grid gap-1.5">
@@ -62,8 +71,16 @@ export default function UsersIndex({ users, units, roles }) {
                                 id="email"
                                 name="email"
                                 type="email"
+                                list="daftar_karyawan"
                                 required
                             />
+                            <datalist id="daftar_karyawan">
+                                {karyawans.map((k) => (
+                                    <option key={k.email} value={k.email}>
+                                        {k.nama_pegawai}
+                                    </option>
+                                ))}
+                            </datalist>
                             <InputError message={errors.email} />
                         </div>
                         <div className="grid gap-1.5">

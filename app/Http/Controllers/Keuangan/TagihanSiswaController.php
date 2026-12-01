@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Keuangan;
 
 use App\Http\Controllers\Concerns\FlashesToast;
+use App\Http\Controllers\Concerns\ResolvesMasterData;
 use App\Http\Controllers\Concerns\ScopesToUnit;
 use App\Http\Controllers\Controller;
 use App\Models\KasBankAccount;
 use App\Models\MetodePembayaran;
+use App\Models\Siswa;
 use App\Models\TagihanSiswa;
 use App\Models\Transaksi;
 use App\Models\Unit;
@@ -17,7 +19,7 @@ use Inertia\Response;
 
 class TagihanSiswaController extends Controller
 {
-    use FlashesToast, ScopesToUnit;
+    use FlashesToast, ResolvesMasterData, ScopesToUnit;
 
     public function index(Request $request): Response
     {
@@ -33,6 +35,9 @@ class TagihanSiswaController extends Controller
             'kasBankAccounts' => KasBankAccount::query()->when($unitId, fn ($q) => $q->where('unit_id', $unitId))->get(['id', 'nama', 'unit_id']),
             'metodePembayarans' => MetodePembayaran::query()->where('aktif', true)->get(['id', 'nama']),
             'filterUnitId' => $unitId,
+            'siswas' => Siswa::query()->where('status_aktif', true)
+                ->when($unitId, fn ($q) => $q->where('kode_unit', Unit::query()->find($unitId)?->kode_unit))
+                ->orderBy('kode_siswa')->get(['kode_siswa', 'nama_siswa']),
         ]);
     }
 
@@ -41,7 +46,7 @@ class TagihanSiswaController extends Controller
         $data = $request->validate([
             'unit_id' => ['required', 'exists:units,id'],
             'kode_siswa' => ['required', 'string', 'max:50'],
-            'nama_siswa' => ['required', 'string', 'max:255'],
+            'nama_siswa' => ['nullable', 'string', 'max:255'],
             'jenis_tagihan' => ['required', 'in:spp,uang_pangkal,boarding_fee,kegiatan'],
             'periode' => ['required', 'string', 'max:50'],
             'nominal' => ['required', 'numeric', 'min:0'],
@@ -49,6 +54,7 @@ class TagihanSiswaController extends Controller
         ]);
 
         $this->authorizeUnit($request, (int) $data['unit_id']);
+        $data['nama_siswa'] = $this->namaDariMaster(Siswa::class, (int) $data['unit_id'], $data['kode_siswa'], $data['nama_siswa'] ?? null, 'kode_siswa');
 
         TagihanSiswa::query()->create([
             ...$data,
@@ -76,6 +82,11 @@ class TagihanSiswaController extends Controller
             'nominal' => ['required', 'numeric', 'min:0'],
             'jatuh_tempo' => ['required', 'date'],
         ]);
+
+        // Data lama yang kodenya tidak diubah tetap bisa disimpan.
+        if ($data['kode_siswa'] !== $tagihanSiswa->kode_siswa) {
+            $data['nama_siswa'] = $this->namaDariMaster(Siswa::class, $tagihanSiswa->unit_id, $data['kode_siswa'], $data['nama_siswa'], 'kode_siswa');
+        }
 
         if ($tagihanSiswa->status === 'belum_bayar') {
             $data['sisa_tagihan'] = $data['nominal'];

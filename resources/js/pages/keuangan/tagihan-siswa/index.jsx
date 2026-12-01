@@ -31,6 +31,7 @@ export default function TagihanSiswaIndex({
     kasBankAccounts,
     metodePembayarans,
     filterUnitId,
+    siswas,
 }) {
     const [editingId, setEditingId] = useState(null);
     return (
@@ -90,8 +91,19 @@ export default function TagihanSiswaIndex({
                                 id="kode_siswa"
                                 name="kode_siswa"
                                 placeholder="S-0001"
+                                list="daftar_siswa"
                                 required
                             />
+                            <datalist id="daftar_siswa">
+                                {siswas.map((s) => (
+                                    <option
+                                        key={s.kode_siswa}
+                                        value={s.kode_siswa}
+                                    >
+                                        {s.nama_siswa}
+                                    </option>
+                                ))}
+                            </datalist>
                             <InputError message={errors.kode_siswa} />
                         </div>
                         <div className="grid gap-1.5">
@@ -101,7 +113,16 @@ export default function TagihanSiswaIndex({
                             >
                                 Nama Siswa
                             </Label>
-                            <Input id="nama_siswa" name="nama_siswa" required />
+                            <Input
+                                id="nama_siswa"
+                                name="nama_siswa"
+                                placeholder={
+                                    siswas.length
+                                        ? 'otomatis dari master data'
+                                        : ''
+                                }
+                                required={siswas.length === 0}
+                            />
                             <InputError message={errors.nama_siswa} />
                         </div>
                         <div className="grid gap-1.5">

@@ -24,6 +24,7 @@ export default function PenggajianIndex({
     units,
     kasBankAccounts,
     filterUnitId,
+    karyawans,
 }) {
     const [editingId, setEditingId] = useState(null);
     return (
@@ -83,7 +84,20 @@ export default function PenggajianIndex({
                                 id="kode_pegawai"
                                 name="kode_pegawai"
                                 placeholder="opsional"
+                                list="daftar_pegawai"
+                                required={karyawans.length > 0}
                             />
+                            <datalist id="daftar_pegawai">
+                                {karyawans.map((k) => (
+                                    <option
+                                        key={k.kode_pegawai}
+                                        value={k.kode_pegawai}
+                                    >
+                                        {k.nama_pegawai}
+                                    </option>
+                                ))}
+                            </datalist>
+                            <InputError message={errors.kode_pegawai} />
                         </div>
                         <div className="grid gap-1.5">
                             <Label
@@ -95,7 +109,12 @@ export default function PenggajianIndex({
                             <Input
                                 id="nama_pegawai"
                                 name="nama_pegawai"
-                                required
+                                placeholder={
+                                    karyawans.length
+                                        ? 'otomatis dari master data'
+                                        : ''
+                                }
+                                required={karyawans.length === 0}
                             />
                             <InputError message={errors.nama_pegawai} />
                         </div>

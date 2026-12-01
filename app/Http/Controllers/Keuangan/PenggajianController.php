@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Keuangan;
 
 use App\Http\Controllers\Concerns\FlashesToast;
+use App\Http\Controllers\Concerns\ResolvesMasterData;
 use App\Http\Controllers\Concerns\ScopesToUnit;
 use App\Http\Controllers\Controller;
 use App\Models\Anggaran;
+use App\Models\Karyawan;
 use App\Models\KasBankAccount;
 use App\Models\Penggajian;
 use App\Models\Transaksi;
@@ -17,7 +19,7 @@ use Inertia\Response;
 
 class PenggajianController extends Controller
 {
-    use FlashesToast, ScopesToUnit;
+    use FlashesToast, ResolvesMasterData, ScopesToUnit;
 
     public function index(Request $request): Response
     {
@@ -32,6 +34,9 @@ class PenggajianController extends Controller
             'units' => Unit::query()->orderBy('nama')->get(['id', 'nama']),
             'kasBankAccounts' => KasBankAccount::query()->when($unitId, fn ($q) => $q->where('unit_id', $unitId))->get(['id', 'nama', 'unit_id']),
             'filterUnitId' => $unitId,
+            'karyawans' => Karyawan::query()->where('status_aktif', true)
+                ->when($unitId, fn ($q) => $q->where('kode_unit', Unit::query()->find($unitId)?->kode_unit))
+                ->orderBy('kode_pegawai')->get(['kode_pegawai', 'nama_pegawai']),
         ]);
     }
 
@@ -40,7 +45,7 @@ class PenggajianController extends Controller
         $data = $request->validate([
             'unit_id' => ['required', 'exists:units,id'],
             'kode_pegawai' => ['nullable', 'string', 'max:50'],
-            'nama_pegawai' => ['required', 'string', 'max:255'],
+            'nama_pegawai' => ['nullable', 'string', 'max:255'],
             'periode' => ['required', 'string', 'max:20'],
             'gaji_pokok' => ['required', 'numeric', 'min:0'],
             'tunjangan' => ['required', 'numeric', 'min:0'],
@@ -48,6 +53,7 @@ class PenggajianController extends Controller
         ]);
 
         $this->authorizeUnit($request, (int) $data['unit_id']);
+        $data['nama_pegawai'] = $this->namaDariMaster(Karyawan::class, (int) $data['unit_id'], $data['kode_pegawai'] ?? null, $data['nama_pegawai'] ?? null, 'kode_pegawai');
 
         Penggajian::query()->create([
             ...$data,
@@ -75,6 +81,10 @@ class PenggajianController extends Controller
             'tunjangan' => ['required', 'numeric', 'min:0'],
             'potongan' => ['required', 'numeric', 'min:0'],
         ]);
+
+        if (($data['kode_pegawai'] ?? null) !== $penggajian->kode_pegawai) {
+            $data['nama_pegawai'] = $this->namaDariMaster(Karyawan::class, $penggajian->unit_id, $data['kode_pegawai'] ?? null, $data['nama_pegawai'], 'kode_pegawai');
+        }
 
         $penggajian->update([
             ...$data,
