@@ -25,6 +25,9 @@ const KOLOM = {
     jenis: 'Jenis',
 };
 
+// Tanggal tersimpan sebagai timestamp ISO; tampilkan tanggalnya saja.
+const nilai = (v) => String(v ?? '-').replace(/^(\d{4}-\d{2}-\d{2})T.*$/, '$1');
+
 function ringkas(r) {
     const p = r.perubahan ?? {};
 
@@ -32,12 +35,12 @@ function ringkas(r) {
         return Object.entries(p)
             .map(
                 ([k, v]) =>
-                    `${KOLOM[k] ?? k}: ${v.dari ?? '-'} → ${v.menjadi ?? '-'}`,
+                    `${KOLOM[k] ?? k}: ${nilai(v.dari)} → ${nilai(v.menjadi)}`,
             )
             .join('; ');
     }
 
-    return `${p.jenis ?? ''} ${p.kategori ?? ''} ${p.nominal ?? ''} (${p.tanggal ?? ''})`;
+    return `${p.jenis ?? ''} ${p.kategori ?? ''} ${p.nominal ?? ''} (${nilai(p.tanggal)})`;
 }
 
 export default function TransaksiRiwayat({ riwayats, units, filterUnitId }) {

@@ -43,6 +43,9 @@ class MetodePembayaranController extends Controller
             'aktif' => ['boolean'],
         ]);
 
+        // Checkbox yang tidak dicentang tidak ikut terkirim.
+        $data['aktif'] = $request->boolean('aktif');
+
         $metodePembayaran->update($data);
         $this->toastSuccess('Metode pembayaran berhasil diperbarui.');
 

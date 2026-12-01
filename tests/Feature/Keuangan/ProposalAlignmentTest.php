@@ -5,6 +5,7 @@ namespace Tests\Feature\Keuangan;
 use App\Models\Anggaran;
 use App\Models\EwsSetting;
 use App\Models\KasBankAccount;
+use App\Models\MetodePembayaran;
 use App\Models\OrangTua;
 use App\Models\Penggajian;
 use App\Models\Siswa;
@@ -116,6 +117,17 @@ class ProposalAlignmentTest extends TestCase
         $this->catat($rab, 100_000, '2026-01-15');
 
         $this->assertNull($rab->fresh()->rasio_proyeksi);
+    }
+
+    public function test_metode_pembayaran_bisa_dinonaktifkan_lewat_form(): void
+    {
+        $admin = User::factory()->role(User::ROLE_ADMIN)->create();
+        $metode = MetodePembayaran::query()->create(['nama' => 'Tunai', 'tipe' => 'manual', 'aktif' => true]);
+
+        // Form tidak mengirim "aktif" saat checkbox dikosongkan.
+        $this->actingAs($admin)->put(route('keuangan.metode-pembayaran.update', $metode), ['nama' => 'Tunai', 'tipe' => 'manual']);
+
+        $this->assertFalse((bool) $metode->fresh()->aktif);
     }
 
     public function test_ambang_proyeksi_dapat_diatur_admin(): void
