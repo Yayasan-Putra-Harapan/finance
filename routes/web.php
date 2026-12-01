@@ -7,7 +7,7 @@ Route::redirect('/', '/dashboard')->name('home');
 
 Route::get('/docs/api', fn () => response()->file(public_path('docs/api.html')))->name('docs.api');
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'verified', 'unit.assigned'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 });
 

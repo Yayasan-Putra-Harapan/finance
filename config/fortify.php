@@ -167,7 +167,7 @@ return [
     */
 
     'features' => [
-        Features::registration(),
+        // Tanpa pendaftaran publik: akun dibuat admin dari data karyawan, nantinya lewat SSO.
         Features::resetPasswords(),
         Features::emailVerification(),
         /* @chisel-2fa */

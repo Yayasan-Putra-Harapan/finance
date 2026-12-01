@@ -16,12 +16,14 @@ use App\Http\Controllers\Keuangan\UserController;
 use App\Http\Controllers\Keuangan\VendorController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth', 'verified'])->prefix('keuangan')->name('keuangan.')->group(function () {
+Route::middleware(['auth', 'verified', 'unit.assigned'])->prefix('keuangan')->name('keuangan.')->group(function () {
     // Admin saja: struktur organisasi & konfigurasi sistem.
     Route::middleware('role:admin')->group(function () {
-        Route::post('units', [UnitController::class, 'store'])->name('units.store');
-        Route::put('units/{unit}', [UnitController::class, 'update'])->name('units.update');
-        Route::delete('units/{unit}', [UnitController::class, 'destroy'])->name('units.destroy');
+        Route::post('units', [UnitController::class, 'store'])->middleware('master.local')->name('units.store');
+        Route::put('units/{unit}', [UnitController::class, 'update'])->middleware('master.local')->name('units.update');
+        Route::delete('units/{unit}', [UnitController::class, 'destroy'])->middleware('master.local')->name('units.destroy');
+
+        Route::get('users', [UserController::class, 'index'])->name('users.index');
 
         Route::post('metode-pembayaran', [MetodePembayaranController::class, 'store'])->name('metode-pembayaran.store');
         Route::put('metode-pembayaran/{metode_pembayaran}', [MetodePembayaranController::class, 'update'])->name('metode-pembayaran.update');
@@ -44,7 +46,6 @@ Route::middleware(['auth', 'verified'])->prefix('keuangan')->name('keuangan.')->
     });
 
     Route::get('units', [UnitController::class, 'index'])->name('units.index');
-    Route::get('users', [UserController::class, 'index'])->name('users.index');
 
     // Vendor & metode pembayaran: dapat dilihat semua, dikelola peran operasional.
     Route::get('vendors', [VendorController::class, 'index'])->name('vendors.index');
@@ -56,9 +57,9 @@ Route::middleware(['auth', 'verified'])->prefix('keuangan')->name('keuangan.')->
     });
 
     Route::middleware('role:admin,bendahara_yayasan,bendahara_unit')->group(function () {
-        Route::post('vendors', [VendorController::class, 'store'])->name('vendors.store');
-        Route::put('vendors/{vendor}', [VendorController::class, 'update'])->name('vendors.update');
-        Route::delete('vendors/{vendor}', [VendorController::class, 'destroy'])->name('vendors.destroy');
+        Route::post('vendors', [VendorController::class, 'store'])->middleware('master.local')->name('vendors.store');
+        Route::put('vendors/{vendor}', [VendorController::class, 'update'])->middleware('master.local')->name('vendors.update');
+        Route::delete('vendors/{vendor}', [VendorController::class, 'destroy'])->middleware('master.local')->name('vendors.destroy');
 
         // Kas & Bank.
         Route::get('kas-bank', [KasBankAccountController::class, 'index'])->name('kas-bank.index');
