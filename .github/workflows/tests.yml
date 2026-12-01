@@ -72,24 +72,25 @@ jobs:
       - name: Build assets
         run: npm ci && npm run build
 
+      # Server hosting tidak punya rsync, jadi file dikirim sebagai aliran tar lewat SSH.
+      # File yang dihapus dari repo tidak ikut terhapus di server.
       - name: Sync files to server
-        uses: burnett01/rsync-deployments@796cf0d5e4b535745ce49d7429f77cf39e25ef39 # 7.0.1
-        with:
-          switches: >-
-            -avzr --delete
-            --exclude='.git'
-            --exclude='node_modules'
-            --exclude='vendor'
-            --exclude='.env'
-            --exclude='storage/logs'
-            --exclude='project.tar.gz'
-            --exclude='project.zip'
-          path: ./
-          remote_path: ${{ secrets.DEPLOY_PATH }}
-          remote_host: ${{ secrets.SSH_HOST }}
-          remote_port: ${{ secrets.SSH_PORT }}
-          remote_user: ${{ secrets.SSH_USERNAME }}
-          remote_key: ${{ secrets.SSH_PRIVATE_KEY }}
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          set -o pipefail
+          install -m 600 /dev/null "$RUNNER_TEMP/key"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$RUNNER_TEMP/key"
+          tar czf - \
+            --exclude=./.git --exclude=./node_modules --exclude=./vendor \
+            --exclude=./.env --exclude=./storage/logs --exclude='./bootstrap/cache/*.php' \
+            --exclude=./.htaccess --exclude=./public/.htaccess . \
+          | ssh -i "$RUNNER_TEMP/key" -p "$SSH_PORT" -o StrictHostKeyChecking=accept-new \
+              "$SSH_USERNAME@$SSH_HOST" "cd '$DEPLOY_PATH' && tar xzf -"
 
       - name: Post-deploy
         uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262 # v1.2.2
@@ -98,6 +99,7 @@ jobs:
           port: ${{ secrets.SSH_PORT }}
           username: ${{ secrets.SSH_USERNAME }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script_stop: true
           script: |
             cd ${{ secrets.DEPLOY_PATH }}
             composer install --no-dev --optimize-autoloader --no-interaction --quiet
