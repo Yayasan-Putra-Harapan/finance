@@ -16,7 +16,17 @@ class ApiClient extends Model
 {
     use HasApiTokens;
 
-    protected $fillable = ['nama', 'deskripsi', 'is_aktif', 'abilities'];
+    protected $fillable = ['nama', 'deskripsi', 'is_aktif', 'abilities', 'pic_nama', 'pic_kontak', 'ip_diizinkan'];
+
+    /**
+     * Daftar IP yang boleh memakai token ini; kosong berarti tanpa batasan IP.
+     *
+     * @return list<string>
+     */
+    public function ipDiizinkan(): array
+    {
+        return array_values(array_filter(preg_split('/[\s,]+/', (string) $this->ip_diizinkan) ?: []));
+    }
 
     protected function casts(): array
     {

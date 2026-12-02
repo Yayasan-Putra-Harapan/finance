@@ -23,6 +23,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { dashboard } from '@/routes';
 import { index as apiClientsIndex } from '@/routes/keuangan/api-clients';
 
@@ -64,6 +65,94 @@ function AbilityCheckboxes({ abilityOptions, defaultSelected = [], errors }) {
             </div>
             <InputError message={errors?.abilities} />
         </div>
+    );
+}
+
+const MASA_BERLAKU = [
+    [30, '30 hari'],
+    [90, '90 hari'],
+    [180, '6 bulan'],
+    [365, '1 tahun'],
+];
+
+function MasaBerlaku({ className }) {
+    return (
+        <NativeSelect
+            name="masa_berlaku_hari"
+            defaultValue="180"
+            className={className}
+            aria-label="Masa berlaku token"
+        >
+            {MASA_BERLAKU.map(([hari, label]) => (
+                <option key={hari} value={hari}>
+                    Berlaku {label}
+                </option>
+            ))}
+        </NativeSelect>
+    );
+}
+
+function PicFields({ client, errors }) {
+    return (
+        <>
+            <div className="grid gap-1.5">
+                <Label className="text-sm font-medium" htmlFor="pic_nama">
+                    PIC Sistem
+                </Label>
+                <Input
+                    id="pic_nama"
+                    name="pic_nama"
+                    defaultValue={client?.pic_nama ?? ''}
+                />
+                <InputError message={errors?.pic_nama} />
+            </div>
+            <div className="grid gap-1.5">
+                <Label className="text-sm font-medium" htmlFor="pic_kontak">
+                    Kontak PIC
+                </Label>
+                <Input
+                    id="pic_kontak"
+                    name="pic_kontak"
+                    defaultValue={client?.pic_kontak ?? ''}
+                />
+                <InputError message={errors?.pic_kontak} />
+            </div>
+            <div className="grid gap-1.5">
+                <Label className="text-sm font-medium" htmlFor="ip_diizinkan">
+                    IP yang Diizinkan
+                </Label>
+                <Input
+                    id="ip_diizinkan"
+                    name="ip_diizinkan"
+                    placeholder="kosong = semua IP; pisahkan dengan koma"
+                    defaultValue={client?.ip_diizinkan ?? ''}
+                />
+                <InputError message={errors?.ip_diizinkan} />
+            </div>
+        </>
+    );
+}
+
+function Kedaluwarsa({ value }) {
+    if (!value) {
+        return (
+            <span className="text-amber-600">
+                Tanpa batas (terbitkan ulang)
+            </span>
+        );
+    }
+
+    const hari = Math.ceil((new Date(value) - new Date()) / 86_400_000);
+    const tanggal = new Date(value).toLocaleDateString('id-ID');
+
+    if (hari < 0) {
+        return <span className="text-red-600">Kedaluwarsa {tanggal}</span>;
+    }
+
+    return (
+        <span className={hari <= 30 ? 'text-amber-600' : undefined}>
+            {tanggal} ({hari} hari lagi)
+        </span>
     );
 }
 
@@ -165,11 +254,13 @@ export default function ApiClientsIndex({ clients, abilityOptions }) {
                             <Input id="deskripsi" name="deskripsi" />
                             <InputError message={errors.deskripsi} />
                         </div>
-                        <div className="flex items-end md:col-span-1">
+                        <div className="flex items-end gap-2 md:col-span-1">
+                            <MasaBerlaku />
                             <Button disabled={processing}>
                                 Buat Klien & Terbitkan Token
                             </Button>
                         </div>
+                        <PicFields errors={errors} />
                         <div className="md:col-span-3">
                             <AbilityCheckboxes
                                 abilityOptions={abilityOptions}
@@ -197,6 +288,9 @@ export default function ApiClientsIndex({ clients, abilityOptions }) {
                                 Status
                             </TableHead>
                             <TableHead className="p-3 font-medium">
+                                Token Berlaku s.d.
+                            </TableHead>
+                            <TableHead className="p-3 font-medium">
                                 Terakhir Dipakai
                             </TableHead>
                             <TableHead className="p-3 font-medium">
@@ -211,7 +305,7 @@ export default function ApiClientsIndex({ clients, abilityOptions }) {
                                     key={client.id}
                                     className="border-t bg-muted/30"
                                 >
-                                    <TableCell colSpan={6} className="p-3">
+                                    <TableCell colSpan={7} className="p-3">
                                         <Form
                                             {...ApiClientController.update.form(
                                                 client.id,
@@ -257,6 +351,10 @@ export default function ApiClientsIndex({ clients, abilityOptions }) {
                                                             Batal
                                                         </Button>
                                                     </div>
+                                                    <PicFields
+                                                        client={client}
+                                                        errors={errors}
+                                                    />
                                                     <div className="md:col-span-3">
                                                         <AbilityCheckboxes
                                                             abilityOptions={
@@ -286,6 +384,18 @@ export default function ApiClientsIndex({ clients, abilityOptions }) {
                                 <TableRow key={client.id} className="border-t">
                                     <TableCell className="p-3">
                                         {client.nama}
+                                        {client.pic_nama && (
+                                            <div className="text-xs text-muted-foreground">
+                                                PIC: {client.pic_nama}
+                                                {client.pic_kontak &&
+                                                    ` (${client.pic_kontak})`}
+                                            </div>
+                                        )}
+                                        <div className="text-xs text-muted-foreground">
+                                            {client.ip_diizinkan
+                                                ? `IP: ${client.ip_diizinkan}`
+                                                : 'Semua IP'}
+                                        </div>
                                     </TableCell>
                                     <TableCell className="p-3 text-muted-foreground">
                                         {client.deskripsi ?? '-'}
@@ -308,6 +418,11 @@ export default function ApiClientsIndex({ clients, abilityOptions }) {
                                         )}
                                     </TableCell>
                                     <TableCell className="p-3">
+                                        <Kedaluwarsa
+                                            value={client.token_expires_at}
+                                        />
+                                    </TableCell>
+                                    <TableCell className="p-3">
                                         {client.last_used_at ?? '-'}
                                     </TableCell>
                                     <TableCell className="p-3">
@@ -326,24 +441,30 @@ export default function ApiClientsIndex({ clients, abilityOptions }) {
                                                 {...ApiClientController.regenerateToken.form(
                                                     client.id,
                                                 )}
+                                                className="flex items-center gap-1"
                                             >
                                                 {({ processing }) => (
-                                                    <Button
-                                                        type="submit"
-                                                        size="sm"
-                                                        variant="outline"
-                                                        disabled={processing}
-                                                        onClick={(e) => {
-                                                            if (
-                                                                !confirm(
-                                                                    `Terbitkan ulang token untuk ${client.nama}? Token lama akan langsung tidak berlaku.`,
+                                                    <>
+                                                        <MasaBerlaku className="h-8 w-32" />
+                                                        <Button
+                                                            type="submit"
+                                                            size="sm"
+                                                            variant="outline"
+                                                            disabled={
+                                                                processing
+                                                            }
+                                                            onClick={(e) => {
+                                                                if (
+                                                                    !confirm(
+                                                                        `Terbitkan ulang token untuk ${client.nama}? Token lama akan langsung tidak berlaku.`,
+                                                                    )
                                                                 )
-                                                            )
-                                                                e.preventDefault();
-                                                        }}
-                                                    >
-                                                        Terbitkan Ulang
-                                                    </Button>
+                                                                    e.preventDefault();
+                                                            }}
+                                                        >
+                                                            Terbitkan Ulang
+                                                        </Button>
+                                                    </>
                                                 )}
                                             </Form>
                                             <Form
@@ -397,7 +518,7 @@ export default function ApiClientsIndex({ clients, abilityOptions }) {
                             <TableRow>
                                 <TableCell
                                     className="p-3 text-muted-foreground"
-                                    colSpan={6}
+                                    colSpan={7}
                                 >
                                     Belum ada klien API.
                                 </TableCell>

@@ -6,6 +6,8 @@ use App\Enums\ApiAbility;
 use App\Http\Controllers\Concerns\FlashesToast;
 use App\Http\Controllers\Controller;
 use App\Models\ApiClient;
+use Closure;
+use DateTimeInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -19,7 +21,7 @@ class ApiClientController extends Controller
     public function index(): Response
     {
         return Inertia::render('keuangan/api-clients/index', [
-            'clients' => ApiClient::query()->orderByDesc('created_at')->get(),
+            'clients' => ApiClient::query()->withMax('tokens as token_expires_at', 'expires_at')->orderByDesc('created_at')->get(),
             'abilityOptions' => ApiAbility::options(),
         ]);
     }
@@ -33,7 +35,7 @@ class ApiClientController extends Controller
             'created_by' => $request->user()->id,
         ]);
 
-        $token = $client->createToken('default', $client->abilities);
+        $token = $client->createToken('default', $client->abilities, $this->kedaluwarsa($request));
 
         Inertia::flash('apiToken', $token->plainTextToken);
         $this->toastSuccess('Klien API berhasil dibuat. Salin token sekarang, token tidak akan ditampilkan lagi.');
@@ -58,10 +60,10 @@ class ApiClientController extends Controller
      * Cabut token lama, terbitkan token baru dengan ability klien saat ini (mis. token
      * lama bocor, atau ability baru saja diubah lewat update()).
      */
-    public function regenerateToken(ApiClient $apiClient): RedirectResponse
+    public function regenerateToken(Request $request, ApiClient $apiClient): RedirectResponse
     {
         $apiClient->tokens()->delete();
-        $token = $apiClient->createToken('default', $apiClient->abilities);
+        $token = $apiClient->createToken('default', $apiClient->abilities, $this->kedaluwarsa($request));
 
         Inertia::flash('apiToken', $token->plainTextToken);
         $this->toastSuccess('Token baru berhasil diterbitkan. Token lama sudah tidak berlaku.');
@@ -69,12 +71,29 @@ class ApiClientController extends Controller
         return to_route('keuangan.api-clients.index');
     }
 
-    /** @return array{nama: string, deskripsi: string|null, abilities: list<string>} */
+    /** Masa berlaku token dalam hari; bawaan 180 hari (dirotasi berkala). */
+    private function kedaluwarsa(Request $request): DateTimeInterface
+    {
+        $hari = $request->validate(['masa_berlaku_hari' => ['nullable', 'integer', Rule::in([30, 90, 180, 365])]])['masa_berlaku_hari'] ?? 180;
+
+        return now()->addDays((int) $hari);
+    }
+
+    /** @return array<string, mixed> */
     private function validateClient(Request $request): array
     {
         return $request->validate([
             'nama' => ['required', 'string', 'max:255'],
             'deskripsi' => ['nullable', 'string'],
+            'pic_nama' => ['nullable', 'string', 'max:255'],
+            'pic_kontak' => ['nullable', 'string', 'max:255'],
+            'ip_diizinkan' => ['nullable', 'string', 'max:1000', function (string $attribute, mixed $value, Closure $fail) {
+                foreach (preg_split('/[\s,]+/', (string) $value) ?: [] as $ip) {
+                    if ($ip !== '' && ! filter_var($ip, FILTER_VALIDATE_IP)) {
+                        $fail("\"{$ip}\" bukan alamat IP yang valid (CIDR belum didukung).");
+                    }
+                }
+            }],
             'abilities' => ['required', 'array', 'min:1'],
             'abilities.*' => [Rule::in(ApiAbility::values())],
         ]);

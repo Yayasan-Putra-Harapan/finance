@@ -20,6 +20,9 @@ class EnsureApiClientActive
 
         abort_unless($client instanceof ApiClient && $client->is_aktif, 403, 'Klien API tidak aktif.');
 
+        $ips = $client->ipDiizinkan();
+        abort_if($ips !== [] && ! in_array($request->ip(), $ips, true), 403, 'Alamat IP tidak diizinkan untuk token ini.');
+
         $client->forceFill(['last_used_at' => now()])->saveQuietly();
 
         return $next($request);
