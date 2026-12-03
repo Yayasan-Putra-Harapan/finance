@@ -1,4 +1,6 @@
 import { Link } from '@inertiajs/react';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 /** Tautan halaman dari paginator Laravel (`links`). */
 export function Pagination({ links }) {
@@ -7,24 +9,33 @@ export function Pagination({ links }) {
     }
 
     return (
-        <div className="flex flex-wrap gap-1">
+        <nav aria-label="Halaman" className="flex flex-wrap gap-1">
             {links.map((link, i) =>
                 link.url ? (
                     <Link
                         key={i}
                         href={link.url}
                         preserveScroll
-                        className={`rounded border px-3 py-1 text-sm ${link.active ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
+                        aria-current={link.active ? 'page' : undefined}
+                        className={cn(
+                            buttonVariants({
+                                variant: link.active ? 'default' : 'outline',
+                                size: 'sm',
+                            }),
+                        )}
                         dangerouslySetInnerHTML={{ __html: link.label }}
                     />
                 ) : (
                     <span
                         key={i}
-                        className="rounded border px-3 py-1 text-sm text-muted-foreground"
+                        className={cn(
+                            buttonVariants({ variant: 'outline', size: 'sm' }),
+                            'pointer-events-none opacity-50',
+                        )}
                         dangerouslySetInnerHTML={{ __html: link.label }}
                     />
                 ),
             )}
-        </div>
+        </nav>
     );
 }
