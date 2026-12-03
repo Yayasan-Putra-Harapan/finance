@@ -19,7 +19,7 @@ export default function EwsSettingEdit({ setting }) {
 
             <Form
                 {...EwsSettingController.update.form()}
-                className="max-w-xl space-y-4 rounded-xl border p-4"
+                className="max-w-xl space-y-4 rounded-lg border bg-card p-5"
             >
                 {({ processing, errors }) => (
                     <>

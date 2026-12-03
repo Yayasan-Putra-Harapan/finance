@@ -56,7 +56,7 @@ export default function TransaksiRiwayat({ riwayats, units, filterUnitId }) {
                 value={filterUnitId}
                 action={riwayat().url}
             />
-            <div className="overflow-x-auto rounded-xl border">
+            <div className="overflow-x-auto rounded-lg border bg-card">
                 <Table className="w-full text-sm">
                     <TableHeader className="bg-muted/50 text-left">
                         <TableRow>

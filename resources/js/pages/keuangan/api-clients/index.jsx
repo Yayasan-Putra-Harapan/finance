@@ -146,7 +146,7 @@ function Kedaluwarsa({ value }) {
     const tanggal = new Date(value).toLocaleDateString('id-ID');
 
     if (hari < 0) {
-        return <span className="text-red-600">Kedaluwarsa {tanggal}</span>;
+        return <span className="text-destructive">Kedaluwarsa {tanggal}</span>;
     }
 
     return (
@@ -230,7 +230,7 @@ export default function ApiClientsIndex({ clients, abilityOptions }) {
             <Form
                 {...ApiClientController.store.form()}
                 resetOnSuccess
-                className="grid grid-cols-1 gap-4 rounded-xl border p-4 md:grid-cols-3"
+                className="grid grid-cols-1 gap-4 rounded-lg border bg-card p-5 md:grid-cols-3"
             >
                 {({ processing, errors }) => (
                     <>
@@ -271,7 +271,7 @@ export default function ApiClientsIndex({ clients, abilityOptions }) {
                 )}
             </Form>
 
-            <div className="overflow-x-auto rounded-xl border">
+            <div className="overflow-x-auto rounded-lg border bg-card">
                 <Table className="w-full text-sm">
                     <TableHeader className="bg-muted/50 text-left">
                         <TableRow>
@@ -408,7 +408,7 @@ export default function ApiClientsIndex({ clients, abilityOptions }) {
                                     </TableCell>
                                     <TableCell className="p-3">
                                         {client.is_aktif ? (
-                                            <span className="text-green-600">
+                                            <span className="text-emerald-700 dark:text-emerald-400">
                                                 Aktif
                                             </span>
                                         ) : (

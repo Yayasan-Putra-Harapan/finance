@@ -53,7 +53,7 @@ export default function TransaksiEdit({
             />
             <Form
                 {...TransaksiController.update.form(transaksi.id)}
-                className="grid max-w-3xl grid-cols-1 gap-4 rounded-xl border p-4 md:grid-cols-2"
+                className="grid max-w-3xl grid-cols-1 gap-4 rounded-lg border bg-card p-5 md:grid-cols-2"
             >
                 {({ processing, errors }) => (
                     <>

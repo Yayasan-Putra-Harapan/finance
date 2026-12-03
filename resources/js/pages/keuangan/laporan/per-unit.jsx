@@ -51,7 +51,7 @@ export default function LaporanPerUnit({
                             Total Pemasukan
                         </CardTitle>
                     </CardHeader>
-                    <CardContent className="text-2xl font-semibold text-green-600">
+                    <CardContent className="text-2xl font-semibold text-emerald-700 dark:text-emerald-400">
                         {formatRupiah(totalPemasukan)}
                     </CardContent>
                 </Card>
@@ -61,7 +61,7 @@ export default function LaporanPerUnit({
                             Total Pengeluaran
                         </CardTitle>
                     </CardHeader>
-                    <CardContent className="text-2xl font-semibold text-red-600">
+                    <CardContent className="text-2xl font-semibold text-destructive">
                         {formatRupiah(totalPengeluaran)}
                     </CardContent>
                 </Card>
@@ -79,7 +79,7 @@ export default function LaporanPerUnit({
 
             <div>
                 <Heading variant="small" title="Saldo Kas & Bank" />
-                <div className="mt-2 overflow-x-auto rounded-xl border">
+                <div className="mt-2 overflow-x-auto rounded-lg border bg-card">
                     <Table className="w-full text-sm">
                         <TableHeader className="bg-muted/50 text-left">
                             <TableRow>
@@ -208,7 +208,7 @@ export default function LaporanPerUnit({
 
             <div>
                 <Heading variant="small" title="Rekap per Kategori" />
-                <div className="mt-2 overflow-x-auto rounded-xl border">
+                <div className="mt-2 overflow-x-auto rounded-lg border bg-card">
                     <Table className="w-full text-sm">
                         <TableHeader className="bg-muted/50 text-left">
                             <TableRow>
@@ -254,7 +254,7 @@ export default function LaporanPerUnit({
 
             <div>
                 <Heading variant="small" title="Buku Besar" />
-                <div className="mt-2 max-h-96 overflow-x-auto overflow-y-auto rounded-xl border">
+                <div className="mt-2 max-h-96 overflow-x-auto overflow-y-auto rounded-lg border bg-card">
                     <Table className="w-full text-sm">
                         <TableHeader className="bg-muted/50 text-left">
                             <TableRow>

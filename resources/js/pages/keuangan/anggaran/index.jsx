@@ -49,7 +49,7 @@ export default function AnggaranIndex({ anggarans, units, filterUnitId }) {
                 <Form
                     {...AnggaranController.store.form()}
                     resetOnSuccess
-                    className="grid grid-cols-1 gap-4 rounded-xl border p-4 md:grid-cols-4"
+                    className="grid grid-cols-1 gap-4 rounded-lg border bg-card p-5 md:grid-cols-4"
                 >
                     {({ processing, errors }) => (
                         <>
@@ -184,7 +184,7 @@ export default function AnggaranIndex({ anggarans, units, filterUnitId }) {
                 </Form>
             )}
 
-            <div className="overflow-x-auto rounded-xl border">
+            <div className="overflow-x-auto rounded-lg border bg-card">
                 <Table className="w-full text-sm">
                     <TableHeader className="bg-muted/50 text-left">
                         <TableRow>

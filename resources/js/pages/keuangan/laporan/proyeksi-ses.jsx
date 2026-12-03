@@ -129,7 +129,7 @@ export default function ProyeksiSes({
                         </Card>
                     </div>
 
-                    <div className="overflow-x-auto rounded-xl border md:w-fit">
+                    <div className="overflow-x-auto rounded-lg border bg-card md:w-fit">
                         <Table className="text-sm">
                             <TableHeader className="bg-muted/50 text-left">
                                 <TableRow>
@@ -267,7 +267,7 @@ export default function ProyeksiSes({
                     variant="small"
                     title="Deret Historis Realisasi Bulanan"
                 />
-                <div className="mt-2 overflow-x-auto rounded-xl border">
+                <div className="mt-2 overflow-x-auto rounded-lg border bg-card">
                     <Table className="w-full text-sm">
                         <TableHeader className="bg-muted/50 text-left">
                             <TableRow>

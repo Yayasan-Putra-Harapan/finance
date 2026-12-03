@@ -35,7 +35,7 @@ export default function LaporanKonsolidasi({
                             Total Pemasukan Yayasan
                         </CardTitle>
                     </CardHeader>
-                    <CardContent className="text-2xl font-semibold text-green-600">
+                    <CardContent className="text-2xl font-semibold text-emerald-700 dark:text-emerald-400">
                         {formatRupiah(totalPemasukan)}
                     </CardContent>
                 </Card>
@@ -45,7 +45,7 @@ export default function LaporanKonsolidasi({
                             Total Pengeluaran Yayasan
                         </CardTitle>
                     </CardHeader>
-                    <CardContent className="text-2xl font-semibold text-red-600">
+                    <CardContent className="text-2xl font-semibold text-destructive">
                         {formatRupiah(totalPengeluaran)}
                     </CardContent>
                 </Card>
@@ -61,7 +61,7 @@ export default function LaporanKonsolidasi({
                 </Card>
             </div>
 
-            <div className="overflow-x-auto rounded-xl border">
+            <div className="overflow-x-auto rounded-lg border bg-card">
                 <Table className="w-full text-sm">
                     <TableHeader className="bg-muted/50 text-left">
                         <TableRow>
@@ -88,10 +88,10 @@ export default function LaporanKonsolidasi({
                                 <TableCell className="p-3">
                                     {row.unit}
                                 </TableCell>
-                                <TableCell className="p-3 text-green-600">
+                                <TableCell className="p-3 text-emerald-700 dark:text-emerald-400">
                                     {formatRupiah(row.pemasukan)}
                                 </TableCell>
-                                <TableCell className="p-3 text-red-600">
+                                <TableCell className="p-3 text-destructive">
                                     {formatRupiah(row.pengeluaran)}
                                 </TableCell>
                                 <TableCell className="p-3">
