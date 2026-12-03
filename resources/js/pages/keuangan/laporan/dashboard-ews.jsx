@@ -31,6 +31,16 @@ const STATUS_COLOR = {
     kritis: '#f97316',
     melebihi_anggaran: '#ef4444',
 };
+// Kartu ringkasan memakai warna status yang sama dengan lencana EWS.
+const KARTU = {
+    aman: 'bg-green-50 text-green-900 dark:bg-green-950/40 dark:text-green-200',
+    waspada:
+        'bg-yellow-50 text-yellow-900 dark:bg-yellow-950/40 dark:text-yellow-200',
+    kritis: 'bg-orange-50 text-orange-900 dark:bg-orange-950/40 dark:text-orange-200',
+    melebihi_anggaran:
+        'bg-red-50 text-red-900 dark:bg-red-950/40 dark:text-red-200',
+};
+
 export default function DashboardEws({
     anggarans,
     ringkasan,
@@ -72,14 +82,14 @@ export default function DashboardEws({
 
             <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
                 {cards.map((c) => (
-                    <Card key={c.key}>
+                    <Card key={c.key} className={KARTU[c.key]}>
                         <CardHeader>
-                            <CardTitle className="text-sm font-medium text-muted-foreground">
+                            <CardTitle className="text-sm font-medium opacity-80">
                                 {c.label}
                             </CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-semibold">
+                            <div className="tabular text-3xl font-bold">
                                 {ringkasan[c.key] ?? 0}
                             </div>
                         </CardContent>
@@ -186,7 +196,7 @@ export default function DashboardEws({
                 </Card>
             )}
 
-            <div className="overflow-x-auto rounded-xl border">
+            <div className="overflow-x-auto rounded-lg border bg-card">
                 <Table className="w-full text-sm">
                     <TableHeader className="bg-muted/50 text-left">
                         <TableRow>
