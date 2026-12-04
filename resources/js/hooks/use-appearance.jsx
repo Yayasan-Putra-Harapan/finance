@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 const listeners = new Set();
-let currentAppearance = 'system';
+let currentAppearance = 'light';
 const prefersDark = () => {
     if (typeof window === 'undefined') {
         return false;
@@ -16,9 +16,9 @@ const setCookie = (name, value, days = 365) => {
 };
 const getStoredAppearance = () => {
     if (typeof window === 'undefined') {
-        return 'system';
+        return 'light';
     }
-    return localStorage.getItem('appearance') || 'system';
+    return localStorage.getItem('tema') || 'light';
 };
 const isDarkMode = (appearance) => {
     return appearance === 'dark' || (appearance === 'system' && prefersDark());
@@ -47,10 +47,6 @@ export function initializeTheme() {
     if (typeof window === 'undefined') {
         return;
     }
-    if (!localStorage.getItem('appearance')) {
-        localStorage.setItem('appearance', 'system');
-        setCookie('appearance', 'system');
-    }
     currentAppearance = getStoredAppearance();
     applyTheme(currentAppearance);
 
@@ -61,17 +57,17 @@ export function useAppearance() {
     const appearance = useSyncExternalStore(
         subscribe,
         () => currentAppearance,
-        () => 'system',
+        () => 'light',
     );
     const resolvedAppearance = isDarkMode(appearance) ? 'dark' : 'light';
     const updateAppearance = (mode) => {
         currentAppearance = mode;
 
         // Store in localStorage for client-side persistence...
-        localStorage.setItem('appearance', mode);
+        localStorage.setItem('tema', mode);
 
         // Store in cookie for SSR...
-        setCookie('appearance', mode);
+        setCookie('tema', mode);
         applyTheme(mode);
         notify();
     };

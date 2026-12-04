@@ -148,3 +148,8 @@
         font-variant-numeric: tabular-nums;
     }
 }
+
+/* Sidebar selalu navy, jadi scrollbar-nya ikut gelap. */
+[data-sidebar='content'] {
+    color-scheme: dark;
+}
