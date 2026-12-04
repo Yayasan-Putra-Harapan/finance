@@ -14,6 +14,7 @@ import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import InputError from '@/components/input-error';
+import { FormPanel } from '@/components/data-page';
 import { dashboard } from '@/routes';
 import { perUnit, proyeksiSes } from '@/routes/keuangan/laporan';
 import { index as unitsIndex } from '@/routes/keuangan/units';
@@ -31,86 +32,88 @@ export default function UnitsIndex({ units }) {
             />
 
             {isAdmin && (
-                <Form
-                    {...UnitController.store.form()}
-                    resetOnSuccess
-                    className="grid grid-cols-1 gap-4 rounded-lg border bg-card p-5 md:grid-cols-5"
-                >
-                    {({ processing, errors }) => (
-                        <>
-                            <div className="grid gap-1.5">
-                                <Label
-                                    className="text-sm font-medium"
-                                    htmlFor="kode_unit"
-                                >
-                                    Kode Unit
-                                </Label>
-                                <Input
-                                    id="kode_unit"
-                                    name="kode_unit"
-                                    placeholder="SD-01"
-                                    required
-                                />
-                                <InputError message={errors.kode_unit} />
-                            </div>
-                            <div className="grid gap-1.5">
-                                <Label
-                                    className="text-sm font-medium"
-                                    htmlFor="nama"
-                                >
-                                    Nama Unit
-                                </Label>
-                                <Input
-                                    id="nama"
-                                    name="nama"
-                                    placeholder="SD Harapan Bangsa"
-                                    required
-                                />
-                                <InputError message={errors.nama} />
-                            </div>
-                            <div className="grid gap-1.5">
-                                <Label
-                                    className="text-sm font-medium"
-                                    htmlFor="jenjang"
-                                >
-                                    Jenjang
-                                </Label>
-                                <Input
-                                    id="jenjang"
-                                    name="jenjang"
-                                    placeholder="SD / SMP / SMA"
-                                    required
-                                />
-                                <InputError message={errors.jenjang} />
-                            </div>
-                            <div className="grid gap-1.5">
-                                <Label
-                                    className="text-sm font-medium"
-                                    htmlFor="jumlah_siswa"
-                                >
-                                    Jumlah Siswa
-                                </Label>
-                                <Input
-                                    id="jumlah_siswa"
-                                    name="jumlah_siswa"
-                                    type="number"
-                                    min={0}
-                                    defaultValue={0}
-                                    required
-                                />
-                                <InputError message={errors.jumlah_siswa} />
-                            </div>
-                            <div className="flex items-end">
-                                <Button
-                                    disabled={processing}
-                                    className="w-full"
-                                >
-                                    Tambah Unit
-                                </Button>
-                            </div>
-                        </>
-                    )}
-                </Form>
+                <FormPanel judul="Tambah unit">
+                    <Form
+                        {...UnitController.store.form()}
+                        resetOnSuccess
+                        className="grid grid-cols-1 gap-4 p-5 md:grid-cols-5"
+                    >
+                        {({ processing, errors }) => (
+                            <>
+                                <div className="grid gap-1.5">
+                                    <Label
+                                        className="text-sm font-medium"
+                                        htmlFor="kode_unit"
+                                    >
+                                        Kode Unit
+                                    </Label>
+                                    <Input
+                                        id="kode_unit"
+                                        name="kode_unit"
+                                        placeholder="SD-01"
+                                        required
+                                    />
+                                    <InputError message={errors.kode_unit} />
+                                </div>
+                                <div className="grid gap-1.5">
+                                    <Label
+                                        className="text-sm font-medium"
+                                        htmlFor="nama"
+                                    >
+                                        Nama Unit
+                                    </Label>
+                                    <Input
+                                        id="nama"
+                                        name="nama"
+                                        placeholder="SD Harapan Bangsa"
+                                        required
+                                    />
+                                    <InputError message={errors.nama} />
+                                </div>
+                                <div className="grid gap-1.5">
+                                    <Label
+                                        className="text-sm font-medium"
+                                        htmlFor="jenjang"
+                                    >
+                                        Jenjang
+                                    </Label>
+                                    <Input
+                                        id="jenjang"
+                                        name="jenjang"
+                                        placeholder="SD / SMP / SMA"
+                                        required
+                                    />
+                                    <InputError message={errors.jenjang} />
+                                </div>
+                                <div className="grid gap-1.5">
+                                    <Label
+                                        className="text-sm font-medium"
+                                        htmlFor="jumlah_siswa"
+                                    >
+                                        Jumlah Siswa
+                                    </Label>
+                                    <Input
+                                        id="jumlah_siswa"
+                                        name="jumlah_siswa"
+                                        type="number"
+                                        min={0}
+                                        defaultValue={0}
+                                        required
+                                    />
+                                    <InputError message={errors.jumlah_siswa} />
+                                </div>
+                                <div className="flex items-end">
+                                    <Button
+                                        disabled={processing}
+                                        className="w-full"
+                                    >
+                                        Tambah Unit
+                                    </Button>
+                                </div>
+                            </>
+                        )}
+                    </Form>
+                </FormPanel>
             )}
 
             <div className="overflow-x-auto rounded-lg border bg-card">

@@ -16,7 +16,13 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
-import { formatRupiah } from '@/lib/utils';
+import { formatRupiah, formatTanggal, hariIni } from '@/lib/utils';
+import {
+    AksiDialog,
+    FormPanel,
+    Ringkasan,
+    Status,
+} from '@/components/data-page';
 import { dashboard } from '@/routes';
 import { index as hutangIndex } from '@/routes/keuangan/hutang-vendor';
 export default function HutangVendorIndex({
@@ -27,6 +33,10 @@ export default function HutangVendorIndex({
     filterUnitId,
 }) {
     const [editingId, setEditingId] = useState(null);
+    const hari = hariIni();
+    const belum = hutangs.filter((h) => h.status !== 'lunas');
+    const lewat = belum.filter((h) => h.jatuh_tempo < hari);
+    const total = (rows) => rows.reduce((n, r) => n + Number(r.nominal), 0);
     return (
         <div className="flex flex-1 flex-col gap-6 p-4">
             <Head title="Hutang Vendor" />
@@ -42,127 +52,157 @@ export default function HutangVendorIndex({
                 action={hutangIndex().url}
             />
 
-            <Form
-                {...HutangVendorController.store.form()}
-                resetOnSuccess
-                className="grid grid-cols-1 gap-4 rounded-lg border bg-card p-5 md:grid-cols-4"
-            >
-                {({ processing, errors }) => (
-                    <>
-                        <div className="grid gap-1.5">
-                            <Label
-                                className="text-sm font-medium"
-                                htmlFor="unit_id"
-                            >
-                                Unit
-                            </Label>
-                            <NativeSelect
-                                id="unit_id"
-                                name="unit_id"
-                                defaultValue={filterUnitId ?? ''}
-                                required
-                            >
-                                <option value="" disabled>
-                                    Pilih unit
-                                </option>
-                                {units.map((unit) => (
-                                    <option key={unit.id} value={unit.id}>
-                                        {unit.nama}
+            <Ringkasan
+                items={[
+                    {
+                        label: 'Belum lunas',
+                        value: formatRupiah(total(belum)),
+                        keterangan: `${belum.length} tagihan vendor`,
+                    },
+                    {
+                        label: 'Lewat jatuh tempo',
+                        value: formatRupiah(total(lewat)),
+                        keterangan: `${lewat.length} tagihan vendor`,
+                        bahaya: lewat.length > 0,
+                    },
+                    {
+                        label: 'Sudah dilunasi',
+                        value: formatRupiah(total(hutangs) - total(belum)),
+                        keterangan: `${hutangs.length - belum.length} tagihan vendor`,
+                    },
+                ]}
+            />
+            <FormPanel judul="Tambah hutang">
+                <Form
+                    {...HutangVendorController.store.form()}
+                    resetOnSuccess
+                    className="grid grid-cols-1 gap-4 p-5 md:grid-cols-4"
+                >
+                    {({ processing, errors }) => (
+                        <>
+                            <div className="grid gap-1.5">
+                                <Label
+                                    className="text-sm font-medium"
+                                    htmlFor="unit_id"
+                                >
+                                    Unit
+                                </Label>
+                                <NativeSelect
+                                    id="unit_id"
+                                    name="unit_id"
+                                    defaultValue={filterUnitId ?? ''}
+                                    required
+                                >
+                                    <option value="" disabled>
+                                        Pilih unit
                                     </option>
-                                ))}
-                            </NativeSelect>
-                            <InputError message={errors.unit_id} />
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label
-                                className="text-sm font-medium"
-                                htmlFor="vendor_id"
-                            >
-                                Vendor
-                            </Label>
-                            <NativeSelect
-                                id="vendor_id"
-                                name="vendor_id"
-                                defaultValue=""
-                                required
-                            >
-                                <option value="" disabled>
-                                    Pilih vendor
-                                </option>
-                                {vendors.map((v) => (
-                                    <option key={v.id} value={v.id}>
-                                        {v.nama}
+                                    {units.map((unit) => (
+                                        <option key={unit.id} value={unit.id}>
+                                            {unit.nama}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                                <InputError message={errors.unit_id} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label
+                                    className="text-sm font-medium"
+                                    htmlFor="vendor_id"
+                                >
+                                    Vendor
+                                </Label>
+                                <NativeSelect
+                                    id="vendor_id"
+                                    name="vendor_id"
+                                    aria-label="Vendor"
+                                    defaultValue=""
+                                    required
+                                >
+                                    <option value="" disabled>
+                                        Pilih vendor
                                     </option>
-                                ))}
-                            </NativeSelect>
-                            <InputError message={errors.vendor_id} />
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label
-                                className="text-sm font-medium"
-                                htmlFor="nomor_invoice"
-                            >
-                                No. Invoice
-                            </Label>
-                            <Input
-                                id="nomor_invoice"
-                                name="nomor_invoice"
-                                placeholder="opsional"
-                            />
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label
-                                className="text-sm font-medium"
-                                htmlFor="nominal"
-                            >
-                                Nominal
-                            </Label>
-                            <Input
-                                id="nominal"
-                                name="nominal"
-                                type="number"
-                                min={0.01}
-                                step="0.01"
-                                required
-                            />
-                            <InputError message={errors.nominal} />
-                        </div>
-                        <div className="grid gap-1.5 md:col-span-2">
-                            <Label
-                                className="text-sm font-medium"
-                                htmlFor="deskripsi"
-                            >
-                                Deskripsi
-                            </Label>
-                            <Input id="deskripsi" name="deskripsi" required />
-                            <InputError message={errors.deskripsi} />
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label
-                                className="text-sm font-medium"
-                                htmlFor="jatuh_tempo"
-                            >
-                                Jatuh Tempo
-                            </Label>
-                            <Input
-                                id="jatuh_tempo"
-                                name="jatuh_tempo"
-                                type="date"
-                                required
-                            />
-                            <InputError message={errors.jatuh_tempo} />
-                        </div>
-                        <div className="flex items-end">
-                            <Button disabled={processing} className="w-full">
-                                Tambah
-                            </Button>
-                        </div>
-                    </>
-                )}
-            </Form>
+                                    {vendors.map((v) => (
+                                        <option key={v.id} value={v.id}>
+                                            {v.nama}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                                <InputError message={errors.vendor_id} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label
+                                    className="text-sm font-medium"
+                                    htmlFor="nomor_invoice"
+                                >
+                                    No. Invoice
+                                </Label>
+                                <Input
+                                    id="nomor_invoice"
+                                    name="nomor_invoice"
+                                    placeholder="opsional"
+                                />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label
+                                    className="text-sm font-medium"
+                                    htmlFor="nominal"
+                                >
+                                    Nominal
+                                </Label>
+                                <Input
+                                    id="nominal"
+                                    name="nominal"
+                                    type="number"
+                                    min={0.01}
+                                    step="0.01"
+                                    required
+                                />
+                                <InputError message={errors.nominal} />
+                            </div>
+                            <div className="grid gap-1.5 md:col-span-2">
+                                <Label
+                                    className="text-sm font-medium"
+                                    htmlFor="deskripsi"
+                                >
+                                    Deskripsi
+                                </Label>
+                                <Input
+                                    id="deskripsi"
+                                    name="deskripsi"
+                                    required
+                                />
+                                <InputError message={errors.deskripsi} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label
+                                    className="text-sm font-medium"
+                                    htmlFor="jatuh_tempo"
+                                >
+                                    Jatuh Tempo
+                                </Label>
+                                <Input
+                                    id="jatuh_tempo"
+                                    name="jatuh_tempo"
+                                    type="date"
+                                    required
+                                />
+                                <InputError message={errors.jatuh_tempo} />
+                            </div>
+                            <div className="flex items-end">
+                                <Button
+                                    disabled={processing}
+                                    className="w-full"
+                                >
+                                    Tambah
+                                </Button>
+                            </div>
+                        </>
+                    )}
+                </Form>
+            </FormPanel>
 
             <div className="overflow-x-auto rounded-lg border bg-card">
-                <Table className="w-full text-sm">
+                <Table className="tabel-kartu w-full text-sm">
                     <TableHeader className="bg-muted/50 text-left">
                         <TableRow>
                             <TableHead className="p-3 font-medium">
@@ -213,6 +253,7 @@ export default function HutangVendorIndex({
                                                     <>
                                                         <NativeSelect
                                                             name="vendor_id"
+                                                            aria-label="Vendor"
                                                             defaultValue={
                                                                 h.vendor.id
                                                             }
@@ -235,6 +276,7 @@ export default function HutangVendorIndex({
                                                         </NativeSelect>
                                                         <Input
                                                             name="nomor_invoice"
+                                                            aria-label="Nomor invoice"
                                                             defaultValue={
                                                                 h.nomor_invoice ??
                                                                 ''
@@ -261,6 +303,7 @@ export default function HutangVendorIndex({
                                                         />
                                                         <Input
                                                             name="deskripsi"
+                                                            aria-label="Deskripsi"
                                                             defaultValue={
                                                                 h.deskripsi
                                                             }
@@ -301,103 +344,176 @@ export default function HutangVendorIndex({
                                     key={h.id}
                                     className="border-t align-top"
                                 >
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Unit"
+                                        className="p-3"
+                                    >
                                         {h.unit.nama}
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Vendor"
+                                        className="p-3"
+                                    >
                                         {h.vendor.nama}
                                     </TableCell>
-                                    <TableCell className="p-3">
-                                        {h.deskripsi}
-                                        {h.nomor_invoice && (
-                                            <div className="text-xs text-muted-foreground">
-                                                #{h.nomor_invoice}
-                                            </div>
+                                    <TableCell
+                                        data-label="Deskripsi"
+                                        className="p-3"
+                                    >
+                                        <div className="whitespace-normal">
+                                            {h.deskripsi}
+                                            {h.nomor_invoice && (
+                                                <div className="text-xs text-muted-foreground">
+                                                    #{h.nomor_invoice}
+                                                </div>
+                                            )}
+                                        </div>
+                                    </TableCell>
+                                    <TableCell
+                                        data-label="Nominal"
+                                        className="p-3"
+                                    >
+                                        {formatRupiah(h.nominal)}
+                                    </TableCell>
+                                    <TableCell
+                                        data-label="Jatuh tempo"
+                                        className="p-3"
+                                    >
+                                        {formatTanggal(h.jatuh_tempo)}
+                                    </TableCell>
+                                    <TableCell
+                                        data-label="Status"
+                                        className="p-3"
+                                    >
+                                        {h.status === 'lunas' ? (
+                                            <Status nada="baik">
+                                                Lunas{' '}
+                                                {formatTanggal(h.tanggal_lunas)}
+                                            </Status>
+                                        ) : h.jatuh_tempo < hari ? (
+                                            <Status nada="buruk">
+                                                Lewat tempo
+                                            </Status>
+                                        ) : (
+                                            <Status nada="proses">
+                                                Belum lunas
+                                            </Status>
                                         )}
                                     </TableCell>
                                     <TableCell className="p-3">
-                                        {formatRupiah(h.nominal)}
-                                    </TableCell>
-                                    <TableCell className="p-3 text-xs">
-                                        {h.jatuh_tempo}
-                                    </TableCell>
-                                    <TableCell className="p-3 capitalize">
-                                        {h.status.replace('_', ' ')}
-                                    </TableCell>
-                                    <TableCell className="p-3">
-                                        <div className="flex flex-col gap-2">
+                                        <div className="flex flex-wrap justify-end gap-2">
                                             {h.status !== 'lunas' && (
-                                                <Form
-                                                    {...HutangVendorController.lunas.form(
-                                                        h.id,
-                                                    )}
-                                                    className="flex flex-wrap items-end gap-2"
-                                                >
-                                                    {({ processing }) => (
-                                                        <>
-                                                            <NativeSelect
-                                                                name="kas_bank_account_id"
-                                                                className="w-32"
-                                                                required
-                                                                defaultValue=""
+                                                <>
+                                                    <AksiDialog
+                                                        tombol="Lunasi"
+                                                        judul="Lunasi hutang vendor"
+                                                        keterangan={`${h.vendor.nama}, ${formatRupiah(h.nominal)}`}
+                                                    >
+                                                        {(tutup) => (
+                                                            <Form
+                                                                {...HutangVendorController.lunas.form(
+                                                                    h.id,
+                                                                )}
+                                                                onSuccess={
+                                                                    tutup
+                                                                }
+                                                                className="grid gap-4"
                                                             >
-                                                                <option
-                                                                    value=""
-                                                                    disabled
-                                                                >
-                                                                    Akun
-                                                                </option>
-                                                                {accountsForUnit.map(
-                                                                    (a) => (
-                                                                        <option
-                                                                            key={
-                                                                                a.id
-                                                                            }
-                                                                            value={
-                                                                                a.id
+                                                                {({
+                                                                    processing,
+                                                                    errors,
+                                                                }) => (
+                                                                    <>
+                                                                        <div className="grid gap-1.5">
+                                                                            <Label
+                                                                                htmlFor={`akun-${h.id}`}
+                                                                            >
+                                                                                Akun
+                                                                                kas
+                                                                                atau
+                                                                                bank
+                                                                            </Label>
+                                                                            <NativeSelect
+                                                                                id={`akun-${h.id}`}
+                                                                                name="kas_bank_account_id"
+                                                                                required
+                                                                                defaultValue=""
+                                                                            >
+                                                                                <option
+                                                                                    value=""
+                                                                                    disabled
+                                                                                >
+                                                                                    Pilih
+                                                                                    akun
+                                                                                </option>
+                                                                                {accountsForUnit.map(
+                                                                                    (
+                                                                                        a,
+                                                                                    ) => (
+                                                                                        <option
+                                                                                            key={
+                                                                                                a.id
+                                                                                            }
+                                                                                            value={
+                                                                                                a.id
+                                                                                            }
+                                                                                        >
+                                                                                            {
+                                                                                                a.nama
+                                                                                            }
+                                                                                        </option>
+                                                                                    ),
+                                                                                )}
+                                                                            </NativeSelect>
+                                                                            <InputError
+                                                                                message={
+                                                                                    errors.kas_bank_account_id
+                                                                                }
+                                                                            />
+                                                                        </div>
+                                                                        <div className="grid gap-1.5">
+                                                                            <Label
+                                                                                htmlFor={`tanggal_lunas-${h.id}`}
+                                                                            >
+                                                                                Tanggal
+                                                                                pelunasan
+                                                                            </Label>
+                                                                            <Input
+                                                                                id={`tanggal_lunas-${h.id}`}
+                                                                                name="tanggal_lunas"
+                                                                                type="date"
+                                                                                defaultValue={hariIni()}
+                                                                                required
+                                                                            />
+                                                                            <InputError
+                                                                                message={
+                                                                                    errors.tanggal_lunas
+                                                                                }
+                                                                            />
+                                                                        </div>
+                                                                        <Button
+                                                                            disabled={
+                                                                                processing
                                                                             }
                                                                         >
-                                                                            {
-                                                                                a.nama
-                                                                            }
-                                                                        </option>
-                                                                    ),
+                                                                            Tandai
+                                                                            lunas
+                                                                        </Button>
+                                                                    </>
                                                                 )}
-                                                            </NativeSelect>
-                                                            <Input
-                                                                name="tanggal_lunas"
-                                                                type="date"
-                                                                defaultValue={new Date()
-                                                                    .toISOString()
-                                                                    .slice(
-                                                                        0,
-                                                                        10,
-                                                                    )}
-                                                                className="w-36"
-                                                                required
-                                                            />
-                                                            <Button
-                                                                size="sm"
-                                                                disabled={
-                                                                    processing
-                                                                }
-                                                            >
-                                                                Lunas
-                                                            </Button>
-                                                        </>
-                                                    )}
-                                                </Form>
-                                            )}
-                                            {h.status !== 'lunas' && (
-                                                <Button
-                                                    size="sm"
-                                                    variant="outline"
-                                                    onClick={() =>
-                                                        setEditingId(h.id)
-                                                    }
-                                                >
-                                                    Edit
-                                                </Button>
+                                                            </Form>
+                                                        )}
+                                                    </AksiDialog>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() =>
+                                                            setEditingId(h.id)
+                                                        }
+                                                    >
+                                                        Edit
+                                                    </Button>
+                                                </>
                                             )}
                                             <Form
                                                 {...HutangVendorController.destroy.form(

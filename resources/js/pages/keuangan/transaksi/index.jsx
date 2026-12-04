@@ -16,7 +16,8 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
-import { formatRupiah } from '@/lib/utils';
+import { formatRupiah, formatTanggal, hariIni } from '@/lib/utils';
+import { FormPanel, Ringkasan, Status } from '@/components/data-page';
 import { dashboard } from '@/routes';
 import {
     edit as transaksiEdit,
@@ -36,6 +37,7 @@ export default function TransaksiIndex({
     filterDari,
     filterSampai,
     kategoriOptions,
+    ringkasan,
 }) {
     return (
         <div className="flex flex-1 flex-col gap-6 p-4">
@@ -121,17 +123,31 @@ export default function TransaksiIndex({
                 </Button>
             </form>
 
-            <details className="group rounded-lg border bg-card" open>
-                <summary className="flex cursor-pointer items-center justify-between px-5 py-3 text-sm font-semibold select-none">
-                    Catat transaksi baru
-                    <span className="text-xs font-normal text-muted-foreground group-open:hidden">
-                        Klik untuk membuka
-                    </span>
-                </summary>
+            <Ringkasan
+                items={[
+                    {
+                        label: 'Pemasukan',
+                        value: formatRupiah(ringkasan.masuk),
+                        keterangan: 'sesuai filter',
+                    },
+                    {
+                        label: 'Pengeluaran',
+                        value: formatRupiah(ringkasan.keluar),
+                        keterangan: 'sesuai filter',
+                    },
+                    {
+                        label: 'Selisih',
+                        value: formatRupiah(ringkasan.masuk - ringkasan.keluar),
+                        bahaya: ringkasan.keluar > ringkasan.masuk,
+                    },
+                    { label: 'Jumlah transaksi', value: transaksis.total },
+                ]}
+            />
+            <FormPanel judul="Catat transaksi baru">
                 <Form
                     {...TransaksiController.store.form()}
                     resetOnSuccess
-                    className="grid grid-cols-1 gap-4 border-t p-5 md:grid-cols-4"
+                    className="grid grid-cols-1 gap-4 p-5 md:grid-cols-4"
                 >
                     {({ processing, errors }) => (
                         <>
@@ -225,9 +241,7 @@ export default function TransaksiIndex({
                                     id="tanggal"
                                     name="tanggal"
                                     type="date"
-                                    defaultValue={new Date()
-                                        .toISOString()
-                                        .slice(0, 10)}
+                                    defaultValue={hariIni()}
                                     required
                                 />
                                 <InputError message={errors.tanggal} />
@@ -336,10 +350,10 @@ export default function TransaksiIndex({
                         </>
                     )}
                 </Form>
-            </details>
+            </FormPanel>
 
             <div className="overflow-x-auto rounded-lg border bg-card">
-                <Table className="w-full text-sm">
+                <Table className="tabel-kartu w-full text-sm">
                     <TableHeader className="bg-muted/50 text-left">
                         <TableRow>
                             <TableHead className="p-3 font-medium">
@@ -371,67 +385,85 @@ export default function TransaksiIndex({
                     <TableBody>
                         {transaksis.data.map((t) => (
                             <TableRow key={t.id} className="border-t">
-                                <TableCell className="p-3 text-xs">
-                                    {t.tanggal}
+                                <TableCell data-label="Tanggal" className="p-3">
+                                    {formatTanggal(t.tanggal)}
                                 </TableCell>
-                                <TableCell className="p-3">
+                                <TableCell data-label="Unit" className="p-3">
                                     {t.unit.nama}
                                 </TableCell>
-                                <TableCell
-                                    className={`p-3 font-medium ${t.jenis === 'masuk' ? 'text-emerald-700 dark:text-emerald-400' : 'text-destructive'}`}
-                                >
-                                    {t.jenis === 'masuk' ? 'Masuk' : 'Keluar'}
+                                <TableCell data-label="Jenis" className="p-3">
+                                    <Status
+                                        nada={
+                                            t.jenis === 'masuk'
+                                                ? 'baik'
+                                                : 'buruk'
+                                        }
+                                    >
+                                        {t.jenis === 'masuk'
+                                            ? 'Masuk'
+                                            : 'Keluar'}
+                                    </Status>
                                 </TableCell>
-                                <TableCell className="p-3">
+                                <TableCell
+                                    data-label="Kategori"
+                                    className="p-3"
+                                >
                                     {t.kategori}
                                 </TableCell>
-                                <TableCell className="p-3">
+                                <TableCell data-label="Nominal" className="p-3">
                                     {formatRupiah(t.nominal)}
                                 </TableCell>
-                                <TableCell className="p-3">
+                                <TableCell data-label="Akun" className="p-3">
                                     {t.kas_bank_account?.nama ?? '-'}
                                 </TableCell>
-                                <TableCell className="p-3 text-xs text-muted-foreground">
+                                <TableCell
+                                    data-label="Keterangan"
+                                    className="max-w-56 p-3 text-xs whitespace-normal text-muted-foreground"
+                                >
                                     {t.keterangan ?? '-'}
                                 </TableCell>
-                                <TableCell className="flex gap-2 p-3">
-                                    {t.dapat_diubah && (
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            asChild
-                                        >
-                                            <Link
-                                                href={transaksiEdit(t.id).url}
-                                            >
-                                                Ubah
-                                            </Link>
-                                        </Button>
-                                    )}
-                                    <Form
-                                        {...TransaksiController.destroy.form(
-                                            t.id,
-                                        )}
-                                        onSubmit={(e) => {
-                                            if (
-                                                !confirm(
-                                                    'Hapus transaksi ini? Saldo kas/bank & buku besar akan disesuaikan.',
-                                                )
-                                            )
-                                                e.preventDefault();
-                                        }}
-                                    >
-                                        {({ processing }) => (
+                                <TableCell className="p-3">
+                                    <div className="flex flex-wrap justify-end gap-2">
+                                        {t.dapat_diubah && (
                                             <Button
-                                                type="submit"
-                                                variant="destructive"
+                                                variant="outline"
                                                 size="sm"
-                                                disabled={processing}
+                                                asChild
                                             >
-                                                Hapus
+                                                <Link
+                                                    href={
+                                                        transaksiEdit(t.id).url
+                                                    }
+                                                >
+                                                    Ubah
+                                                </Link>
                                             </Button>
                                         )}
-                                    </Form>
+                                        <Form
+                                            {...TransaksiController.destroy.form(
+                                                t.id,
+                                            )}
+                                            onSubmit={(e) => {
+                                                if (
+                                                    !confirm(
+                                                        'Hapus transaksi ini? Saldo kas/bank & buku besar akan disesuaikan.',
+                                                    )
+                                                )
+                                                    e.preventDefault();
+                                            }}
+                                        >
+                                            {({ processing }) => (
+                                                <Button
+                                                    type="submit"
+                                                    variant="destructive"
+                                                    size="sm"
+                                                    disabled={processing}
+                                                >
+                                                    Hapus
+                                                </Button>
+                                            )}
+                                        </Form>
+                                    </div>
                                 </TableCell>
                             </TableRow>
                         ))}

@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { formatRupiah } from '@/lib/utils';
+import { FormPanel, Ringkasan } from '@/components/data-page';
 import { dashboard } from '@/routes';
 import { index as kasBankIndex } from '@/routes/keuangan/kas-bank';
 export default function KasBankIndex({ accounts, units, filterUnitId }) {
@@ -36,107 +37,134 @@ export default function KasBankIndex({ accounts, units, filterUnitId }) {
                 action={kasBankIndex().url}
             />
 
-            <Form
-                {...KasBankAccountController.store.form()}
-                resetOnSuccess
-                className="grid grid-cols-1 gap-4 rounded-lg border bg-card p-5 md:grid-cols-5"
-            >
-                {({ processing, errors }) => (
-                    <>
-                        <div className="grid gap-1.5">
-                            <Label
-                                className="text-sm font-medium"
-                                htmlFor="unit_id"
-                            >
-                                Unit
-                            </Label>
-                            <NativeSelect
-                                id="unit_id"
-                                name="unit_id"
-                                defaultValue={filterUnitId ?? ''}
-                                required
-                            >
-                                <option value="" disabled>
-                                    Pilih unit
-                                </option>
-                                {units.map((unit) => (
-                                    <option key={unit.id} value={unit.id}>
-                                        {unit.nama}
+            <Ringkasan
+                items={['kas', 'bank']
+                    .map((jenis) => {
+                        const rows = accounts.filter((a) => a.jenis === jenis);
+
+                        return {
+                            label:
+                                jenis === 'kas'
+                                    ? 'Saldo kas tunai'
+                                    : 'Saldo bank',
+                            value: formatRupiah(
+                                rows.reduce((n, a) => n + Number(a.saldo), 0),
+                            ),
+                            keterangan: `${rows.length} akun`,
+                        };
+                    })
+                    .concat({
+                        label: 'Total saldo',
+                        value: formatRupiah(
+                            accounts.reduce((n, a) => n + Number(a.saldo), 0),
+                        ),
+                    })}
+            />
+            <FormPanel judul="Tambah akun">
+                <Form
+                    {...KasBankAccountController.store.form()}
+                    resetOnSuccess
+                    className="grid grid-cols-1 gap-4 p-5 md:grid-cols-5"
+                >
+                    {({ processing, errors }) => (
+                        <>
+                            <div className="grid gap-1.5">
+                                <Label
+                                    className="text-sm font-medium"
+                                    htmlFor="unit_id"
+                                >
+                                    Unit
+                                </Label>
+                                <NativeSelect
+                                    id="unit_id"
+                                    name="unit_id"
+                                    defaultValue={filterUnitId ?? ''}
+                                    required
+                                >
+                                    <option value="" disabled>
+                                        Pilih unit
                                     </option>
-                                ))}
-                            </NativeSelect>
-                            <InputError message={errors.unit_id} />
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label
-                                className="text-sm font-medium"
-                                htmlFor="nama"
-                            >
-                                Nama Akun
-                            </Label>
-                            <Input
-                                id="nama"
-                                name="nama"
-                                placeholder="Kas Tunai / Bank BCA"
-                                required
-                            />
-                            <InputError message={errors.nama} />
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label
-                                className="text-sm font-medium"
-                                htmlFor="jenis"
-                            >
-                                Jenis
-                            </Label>
-                            <NativeSelect
-                                id="jenis"
-                                name="jenis"
-                                defaultValue="kas"
-                                required
-                            >
-                                <option value="kas">Kas</option>
-                                <option value="bank">Bank</option>
-                            </NativeSelect>
-                            <InputError message={errors.jenis} />
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label
-                                className="text-sm font-medium"
-                                htmlFor="nomor_rekening"
-                            >
-                                No. Rekening
-                            </Label>
-                            <Input
-                                id="nomor_rekening"
-                                name="nomor_rekening"
-                                placeholder="opsional"
-                            />
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label
-                                className="text-sm font-medium"
-                                htmlFor="saldo"
-                            >
-                                Saldo Awal
-                            </Label>
-                            <Input
-                                id="saldo"
-                                name="saldo"
-                                type="number"
-                                min={0}
-                                step="0.01"
-                                defaultValue={0}
-                                required
-                            />
-                            <InputError message={errors.saldo} />
-                        </div>
-                        <div className="md:col-span-5">
-                            <Button disabled={processing}>Tambah Akun</Button>
-                        </div>
-                    </>
-                )}
-            </Form>
+                                    {units.map((unit) => (
+                                        <option key={unit.id} value={unit.id}>
+                                            {unit.nama}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                                <InputError message={errors.unit_id} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label
+                                    className="text-sm font-medium"
+                                    htmlFor="nama"
+                                >
+                                    Nama Akun
+                                </Label>
+                                <Input
+                                    id="nama"
+                                    name="nama"
+                                    placeholder="Kas Tunai / Bank BCA"
+                                    required
+                                />
+                                <InputError message={errors.nama} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label
+                                    className="text-sm font-medium"
+                                    htmlFor="jenis"
+                                >
+                                    Jenis
+                                </Label>
+                                <NativeSelect
+                                    id="jenis"
+                                    name="jenis"
+                                    defaultValue="kas"
+                                    required
+                                >
+                                    <option value="kas">Kas</option>
+                                    <option value="bank">Bank</option>
+                                </NativeSelect>
+                                <InputError message={errors.jenis} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label
+                                    className="text-sm font-medium"
+                                    htmlFor="nomor_rekening"
+                                >
+                                    No. Rekening
+                                </Label>
+                                <Input
+                                    id="nomor_rekening"
+                                    name="nomor_rekening"
+                                    placeholder="opsional"
+                                />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label
+                                    className="text-sm font-medium"
+                                    htmlFor="saldo"
+                                >
+                                    Saldo Awal
+                                </Label>
+                                <Input
+                                    id="saldo"
+                                    name="saldo"
+                                    type="number"
+                                    min={0}
+                                    step="0.01"
+                                    defaultValue={0}
+                                    required
+                                />
+                                <InputError message={errors.saldo} />
+                            </div>
+                            <div className="md:col-span-5">
+                                <Button disabled={processing}>
+                                    Tambah Akun
+                                </Button>
+                            </div>
+                        </>
+                    )}
+                </Form>
+            </FormPanel>
 
             <div className="overflow-x-auto rounded-lg border bg-card">
                 <Table className="w-full text-sm">

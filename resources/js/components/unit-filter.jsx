@@ -14,11 +14,11 @@ export function UnitFilter({ units, value, action }) {
             action={action}
             className="flex items-center gap-2"
         >
-            <label className="text-sm font-medium" htmlFor="unit_id">
+            <label className="text-sm font-medium" htmlFor="filter_unit">
                 Unit
             </label>
             <NativeSelect
-                id="unit_id"
+                id="filter_unit"
                 name="unit_id"
                 defaultValue={value ?? ''}
                 className="w-56"

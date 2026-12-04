@@ -423,7 +423,11 @@ export default function ApiClientsIndex({ clients, abilityOptions }) {
                                         />
                                     </TableCell>
                                     <TableCell className="p-3">
-                                        {client.last_used_at ?? '-'}
+                                        {client.last_used_at
+                                            ? new Date(
+                                                  client.last_used_at,
+                                              ).toLocaleString('id-ID')
+                                            : 'Belum pernah'}
                                     </TableCell>
                                     <TableCell className="p-3">
                                         <div className="flex flex-wrap items-center gap-2">

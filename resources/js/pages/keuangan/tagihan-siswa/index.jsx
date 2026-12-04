@@ -16,7 +16,18 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
-import { formatRupiah } from '@/lib/utils';
+import {
+    formatPeriode,
+    formatRupiah,
+    formatTanggal,
+    hariIni,
+} from '@/lib/utils';
+import {
+    AksiDialog,
+    FormPanel,
+    Ringkasan,
+    Status,
+} from '@/components/data-page';
 import { dashboard } from '@/routes';
 import { index as tagihanIndex } from '@/routes/keuangan/tagihan-siswa';
 const JENIS_LABEL = {
@@ -34,6 +45,11 @@ export default function TagihanSiswaIndex({
     siswas,
 }) {
     const [editingId, setEditingId] = useState(null);
+    const hari = hariIni();
+    const belum = tagihans.filter((t) => t.status !== 'lunas');
+    const lewat = belum.filter((t) => t.jatuh_tempo < hari);
+    const total = (rows, kolom) =>
+        rows.reduce((n, r) => n + Number(r[kolom]), 0);
     return (
         <div className="flex flex-1 flex-col gap-6 p-4">
             <Head title="Tagihan Siswa" />
@@ -49,162 +65,191 @@ export default function TagihanSiswaIndex({
                 action={tagihanIndex().url}
             />
 
-            <Form
-                {...TagihanSiswaController.store.form()}
-                resetOnSuccess
-                className="grid grid-cols-1 gap-4 rounded-lg border bg-card p-5 md:grid-cols-4"
-            >
-                {({ processing, errors }) => (
-                    <>
-                        <div className="grid gap-1.5">
-                            <Label
-                                className="text-sm font-medium"
-                                htmlFor="unit_id"
-                            >
-                                Unit
-                            </Label>
-                            <NativeSelect
-                                id="unit_id"
-                                name="unit_id"
-                                defaultValue={filterUnitId ?? ''}
-                                required
-                            >
-                                <option value="" disabled>
-                                    Pilih unit
-                                </option>
-                                {units.map((unit) => (
-                                    <option key={unit.id} value={unit.id}>
-                                        {unit.nama}
+            <Ringkasan
+                items={[
+                    {
+                        label: 'Total piutang',
+                        value: formatRupiah(total(belum, 'sisa_tagihan')),
+                        keterangan: `${belum.length} tagihan belum lunas`,
+                    },
+                    {
+                        label: 'Lewat jatuh tempo',
+                        value: formatRupiah(total(lewat, 'sisa_tagihan')),
+                        keterangan: `${lewat.length} tagihan`,
+                        bahaya: lewat.length > 0,
+                    },
+                    {
+                        label: 'Sudah dibayar',
+                        value: formatRupiah(
+                            total(tagihans, 'nominal') -
+                                total(tagihans, 'sisa_tagihan'),
+                        ),
+                        keterangan: `dari ${formatRupiah(total(tagihans, 'nominal'))} ditagihkan`,
+                    },
+                ]}
+            />
+            <FormPanel judul="Tambah tagihan">
+                <Form
+                    {...TagihanSiswaController.store.form()}
+                    resetOnSuccess
+                    className="grid grid-cols-1 gap-4 p-5 md:grid-cols-4"
+                >
+                    {({ processing, errors }) => (
+                        <>
+                            <div className="grid gap-1.5">
+                                <Label
+                                    className="text-sm font-medium"
+                                    htmlFor="unit_id"
+                                >
+                                    Unit
+                                </Label>
+                                <NativeSelect
+                                    id="unit_id"
+                                    name="unit_id"
+                                    defaultValue={filterUnitId ?? ''}
+                                    required
+                                >
+                                    <option value="" disabled>
+                                        Pilih unit
                                     </option>
-                                ))}
-                            </NativeSelect>
-                            <InputError message={errors.unit_id} />
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label
-                                className="text-sm font-medium"
-                                htmlFor="kode_siswa"
-                            >
-                                Kode Siswa
-                            </Label>
-                            <Input
-                                id="kode_siswa"
-                                name="kode_siswa"
-                                placeholder="S-0001"
-                                list="daftar_siswa"
-                                required
-                            />
-                            <datalist id="daftar_siswa">
-                                {siswas.map((s) => (
-                                    <option
-                                        key={s.kode_siswa}
-                                        value={s.kode_siswa}
-                                    >
-                                        {s.nama_siswa}
-                                    </option>
-                                ))}
-                            </datalist>
-                            <InputError message={errors.kode_siswa} />
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label
-                                className="text-sm font-medium"
-                                htmlFor="nama_siswa"
-                            >
-                                Nama Siswa
-                            </Label>
-                            <Input
-                                id="nama_siswa"
-                                name="nama_siswa"
-                                placeholder={
-                                    siswas.length
-                                        ? 'otomatis dari master data'
-                                        : ''
-                                }
-                                required={siswas.length === 0}
-                            />
-                            <InputError message={errors.nama_siswa} />
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label
-                                className="text-sm font-medium"
-                                htmlFor="jenis_tagihan"
-                            >
-                                Jenis Tagihan
-                            </Label>
-                            <NativeSelect
-                                id="jenis_tagihan"
-                                name="jenis_tagihan"
-                                defaultValue="spp"
-                                required
-                            >
-                                {Object.entries(JENIS_LABEL).map(
-                                    ([value, label]) => (
-                                        <option key={value} value={value}>
-                                            {label}
+                                    {units.map((unit) => (
+                                        <option key={unit.id} value={unit.id}>
+                                            {unit.nama}
                                         </option>
-                                    ),
-                                )}
-                            </NativeSelect>
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label
-                                className="text-sm font-medium"
-                                htmlFor="periode"
-                            >
-                                Periode
-                            </Label>
-                            <Input
-                                id="periode"
-                                name="periode"
-                                placeholder="2026-10"
-                                required
-                            />
-                            <InputError message={errors.periode} />
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label
-                                className="text-sm font-medium"
-                                htmlFor="nominal"
-                            >
-                                Nominal
-                            </Label>
-                            <Input
-                                id="nominal"
-                                name="nominal"
-                                type="number"
-                                min={0}
-                                step="0.01"
-                                required
-                            />
-                            <InputError message={errors.nominal} />
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label
-                                className="text-sm font-medium"
-                                htmlFor="jatuh_tempo"
-                            >
-                                Jatuh Tempo
-                            </Label>
-                            <Input
-                                id="jatuh_tempo"
-                                name="jatuh_tempo"
-                                type="date"
-                                required
-                            />
-                            <InputError message={errors.jatuh_tempo} />
-                        </div>
-                        <div className="flex items-end">
-                            <Button disabled={processing} className="w-full">
-                                Tambah Tagihan
-                            </Button>
-                        </div>
-                    </>
-                )}
-            </Form>
+                                    ))}
+                                </NativeSelect>
+                                <InputError message={errors.unit_id} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label
+                                    className="text-sm font-medium"
+                                    htmlFor="kode_siswa"
+                                >
+                                    Kode Siswa
+                                </Label>
+                                <Input
+                                    id="kode_siswa"
+                                    name="kode_siswa"
+                                    placeholder="S-0001"
+                                    list="daftar_siswa"
+                                    required
+                                />
+                                <datalist id="daftar_siswa">
+                                    {siswas.map((s) => (
+                                        <option
+                                            key={s.kode_siswa}
+                                            value={s.kode_siswa}
+                                        >
+                                            {s.nama_siswa}
+                                        </option>
+                                    ))}
+                                </datalist>
+                                <InputError message={errors.kode_siswa} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label
+                                    className="text-sm font-medium"
+                                    htmlFor="nama_siswa"
+                                >
+                                    Nama Siswa
+                                </Label>
+                                <Input
+                                    id="nama_siswa"
+                                    name="nama_siswa"
+                                    placeholder={
+                                        siswas.length
+                                            ? 'otomatis dari master data'
+                                            : ''
+                                    }
+                                    required={siswas.length === 0}
+                                />
+                                <InputError message={errors.nama_siswa} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label
+                                    className="text-sm font-medium"
+                                    htmlFor="jenis_tagihan"
+                                >
+                                    Jenis Tagihan
+                                </Label>
+                                <NativeSelect
+                                    id="jenis_tagihan"
+                                    name="jenis_tagihan"
+                                    aria-label="Jenis tagihan"
+                                    defaultValue="spp"
+                                    required
+                                >
+                                    {Object.entries(JENIS_LABEL).map(
+                                        ([value, label]) => (
+                                            <option key={value} value={value}>
+                                                {label}
+                                            </option>
+                                        ),
+                                    )}
+                                </NativeSelect>
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label
+                                    className="text-sm font-medium"
+                                    htmlFor="periode"
+                                >
+                                    Periode
+                                </Label>
+                                <Input
+                                    id="periode"
+                                    name="periode"
+                                    placeholder="2026-10"
+                                    required
+                                />
+                                <InputError message={errors.periode} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label
+                                    className="text-sm font-medium"
+                                    htmlFor="nominal"
+                                >
+                                    Nominal
+                                </Label>
+                                <Input
+                                    id="nominal"
+                                    name="nominal"
+                                    type="number"
+                                    min={0}
+                                    step="0.01"
+                                    required
+                                />
+                                <InputError message={errors.nominal} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label
+                                    className="text-sm font-medium"
+                                    htmlFor="jatuh_tempo"
+                                >
+                                    Jatuh Tempo
+                                </Label>
+                                <Input
+                                    id="jatuh_tempo"
+                                    name="jatuh_tempo"
+                                    type="date"
+                                    required
+                                />
+                                <InputError message={errors.jatuh_tempo} />
+                            </div>
+                            <div className="flex items-end">
+                                <Button
+                                    disabled={processing}
+                                    className="w-full"
+                                >
+                                    Tambah Tagihan
+                                </Button>
+                            </div>
+                        </>
+                    )}
+                </Form>
+            </FormPanel>
 
             <div className="overflow-x-auto rounded-lg border bg-card">
-                <Table className="w-full text-sm">
+                <Table className="tabel-kartu w-full text-sm">
                     <TableHeader className="bg-muted/50 text-left">
                         <TableRow>
                             <TableHead className="p-3 font-medium">
@@ -218,6 +263,9 @@ export default function TagihanSiswaIndex({
                             </TableHead>
                             <TableHead className="p-3 font-medium">
                                 Periode
+                            </TableHead>
+                            <TableHead className="p-3 font-medium">
+                                Jatuh tempo
                             </TableHead>
                             <TableHead className="p-3 font-medium">
                                 Nominal
@@ -244,7 +292,7 @@ export default function TagihanSiswaIndex({
                                         key={tagihan.id}
                                         className="border-t bg-muted/30"
                                     >
-                                        <TableCell colSpan={8} className="p-3">
+                                        <TableCell colSpan={9} className="p-3">
                                             <Form
                                                 {...TagihanSiswaController.update.form(
                                                     tagihan.id,
@@ -258,6 +306,7 @@ export default function TagihanSiswaIndex({
                                                     <>
                                                         <Input
                                                             name="kode_siswa"
+                                                            aria-label="Kode siswa"
                                                             defaultValue={
                                                                 tagihan.kode_siswa
                                                             }
@@ -265,6 +314,7 @@ export default function TagihanSiswaIndex({
                                                         />
                                                         <Input
                                                             name="nama_siswa"
+                                                            aria-label="Nama siswa"
                                                             defaultValue={
                                                                 tagihan.nama_siswa
                                                             }
@@ -272,6 +322,7 @@ export default function TagihanSiswaIndex({
                                                         />
                                                         <NativeSelect
                                                             name="jenis_tagihan"
+                                                            aria-label="Jenis tagihan"
                                                             defaultValue={
                                                                 tagihan.jenis_tagihan
                                                             }
@@ -299,6 +350,7 @@ export default function TagihanSiswaIndex({
                                                         </NativeSelect>
                                                         <Input
                                                             name="periode"
+                                                            aria-label="Periode"
                                                             defaultValue={
                                                                 tagihan.periode
                                                             }
@@ -369,146 +421,249 @@ export default function TagihanSiswaIndex({
                                     key={tagihan.id}
                                     className="border-t align-top"
                                 >
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Unit"
+                                        className="p-3"
+                                    >
                                         {tagihan.unit.nama}
                                     </TableCell>
-                                    <TableCell className="p-3">
-                                        {tagihan.nama_siswa}
-                                        <div className="text-xs text-muted-foreground">
-                                            {tagihan.kode_siswa}
+                                    <TableCell
+                                        data-label="Siswa"
+                                        className="p-3"
+                                    >
+                                        <div>
+                                            {tagihan.nama_siswa}
+                                            <div className="text-xs text-muted-foreground">
+                                                {tagihan.kode_siswa}
+                                            </div>
                                         </div>
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Jenis"
+                                        className="p-3"
+                                    >
                                         {JENIS_LABEL[tagihan.jenis_tagihan] ??
                                             tagihan.jenis_tagihan}
                                     </TableCell>
-                                    <TableCell className="p-3">
-                                        {tagihan.periode}
+                                    <TableCell
+                                        data-label="Periode"
+                                        className="p-3"
+                                    >
+                                        {formatPeriode(tagihan.periode)}
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Jatuh tempo"
+                                        className="p-3"
+                                    >
+                                        {formatTanggal(tagihan.jatuh_tempo)}
+                                    </TableCell>
+                                    <TableCell
+                                        data-label="Nominal"
+                                        className="p-3"
+                                    >
                                         {formatRupiah(tagihan.nominal)}
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Sisa"
+                                        className="p-3"
+                                    >
                                         {formatRupiah(tagihan.sisa_tagihan)}
                                     </TableCell>
-                                    <TableCell className="p-3 capitalize">
-                                        {tagihan.status.replace('_', ' ')}
+                                    <TableCell
+                                        data-label="Status"
+                                        className="p-3"
+                                    >
+                                        {tagihan.status === 'lunas' ? (
+                                            <Status nada="baik">Lunas</Status>
+                                        ) : tagihan.jatuh_tempo < hari ? (
+                                            <Status nada="buruk">
+                                                Lewat tempo
+                                            </Status>
+                                        ) : (
+                                            <Status nada="proses">
+                                                {tagihan.status === 'sebagian'
+                                                    ? 'Dibayar sebagian'
+                                                    : 'Belum bayar'}
+                                            </Status>
+                                        )}
                                     </TableCell>
                                     <TableCell className="p-3">
-                                        <div className="flex flex-col gap-2">
+                                        <div className="flex flex-wrap justify-end gap-2">
                                             {tagihan.status !== 'lunas' && (
-                                                <Form
-                                                    {...TagihanSiswaController.bayar.form(
-                                                        tagihan.id,
-                                                    )}
-                                                    resetOnSuccess
-                                                    className="flex flex-wrap items-end gap-2"
+                                                <AksiDialog
+                                                    tombol="Bayar"
+                                                    judul="Catat pembayaran"
+                                                    keterangan={`${tagihan.nama_siswa}, sisa ${formatRupiah(tagihan.sisa_tagihan)}`}
                                                 >
-                                                    {({ processing }) => (
-                                                        <>
-                                                            <NativeSelect
-                                                                name="kas_bank_account_id"
-                                                                className="w-36"
-                                                                required
-                                                                defaultValue=""
-                                                            >
-                                                                <option
-                                                                    value=""
-                                                                    disabled
-                                                                >
-                                                                    Akun
-                                                                </option>
-                                                                {accountsForUnit.map(
-                                                                    (a) => (
-                                                                        <option
-                                                                            key={
-                                                                                a.id
-                                                                            }
-                                                                            value={
-                                                                                a.id
-                                                                            }
+                                                    {(tutup) => (
+                                                        <Form
+                                                            {...TagihanSiswaController.bayar.form(
+                                                                tagihan.id,
+                                                            )}
+                                                            onSuccess={tutup}
+                                                            className="grid gap-4"
+                                                        >
+                                                            {({
+                                                                processing,
+                                                                errors,
+                                                            }) => (
+                                                                <>
+                                                                    <div className="grid gap-1.5">
+                                                                        <Label
+                                                                            htmlFor={`nominal-${tagihan.id}`}
                                                                         >
-                                                                            {
-                                                                                a.nama
+                                                                            Nominal
+                                                                            dibayar
+                                                                        </Label>
+                                                                        <Input
+                                                                            id={`nominal-${tagihan.id}`}
+                                                                            name="nominal"
+                                                                            type="number"
+                                                                            min={
+                                                                                0.01
                                                                             }
-                                                                        </option>
-                                                                    ),
-                                                                )}
-                                                            </NativeSelect>
-                                                            <NativeSelect
-                                                                name="metode_pembayaran_id"
-                                                                className="w-32"
-                                                                defaultValue=""
-                                                            >
-                                                                <option value="">
-                                                                    Metode
-                                                                </option>
-                                                                {metodePembayarans.map(
-                                                                    (m) => (
-                                                                        <option
-                                                                            key={
-                                                                                m.id
+                                                                            max={Number(
+                                                                                tagihan.sisa_tagihan,
+                                                                            )}
+                                                                            step="0.01"
+                                                                            defaultValue={
+                                                                                tagihan.sisa_tagihan
                                                                             }
-                                                                            value={
-                                                                                m.id
+                                                                            required
+                                                                        />
+                                                                        <InputError
+                                                                            message={
+                                                                                errors.nominal
                                                                             }
+                                                                        />
+                                                                    </div>
+                                                                    <div className="grid gap-1.5">
+                                                                        <Label
+                                                                            htmlFor={`akun-${tagihan.id}`}
                                                                         >
-                                                                            {
-                                                                                m.nama
+                                                                            Akun
+                                                                            kas
+                                                                            atau
+                                                                            bank
+                                                                        </Label>
+                                                                        <NativeSelect
+                                                                            id={`akun-${tagihan.id}`}
+                                                                            name="kas_bank_account_id"
+                                                                            required
+                                                                            defaultValue=""
+                                                                        >
+                                                                            <option
+                                                                                value=""
+                                                                                disabled
+                                                                            >
+                                                                                Pilih
+                                                                                akun
+                                                                            </option>
+                                                                            {accountsForUnit.map(
+                                                                                (
+                                                                                    a,
+                                                                                ) => (
+                                                                                    <option
+                                                                                        key={
+                                                                                            a.id
+                                                                                        }
+                                                                                        value={
+                                                                                            a.id
+                                                                                        }
+                                                                                    >
+                                                                                        {
+                                                                                            a.nama
+                                                                                        }
+                                                                                    </option>
+                                                                                ),
+                                                                            )}
+                                                                        </NativeSelect>
+                                                                        <InputError
+                                                                            message={
+                                                                                errors.kas_bank_account_id
                                                                             }
-                                                                        </option>
-                                                                    ),
-                                                                )}
-                                                            </NativeSelect>
-                                                            <Input
-                                                                name="nominal"
-                                                                type="number"
-                                                                min={0.01}
-                                                                max={Number(
-                                                                    tagihan.sisa_tagihan,
-                                                                )}
-                                                                step="0.01"
-                                                                defaultValue={
-                                                                    tagihan.sisa_tagihan
-                                                                }
-                                                                className="w-28"
-                                                                required
-                                                            />
-                                                            <Input
-                                                                name="tanggal"
-                                                                type="date"
-                                                                defaultValue={new Date()
-                                                                    .toISOString()
-                                                                    .slice(
-                                                                        0,
-                                                                        10,
-                                                                    )}
-                                                                className="w-36"
-                                                                required
-                                                            />
-                                                            <Button
-                                                                size="sm"
-                                                                disabled={
-                                                                    processing
-                                                                }
-                                                            >
-                                                                Bayar
-                                                            </Button>
-                                                        </>
+                                                                        />
+                                                                    </div>
+                                                                    <div className="grid gap-1.5">
+                                                                        <Label
+                                                                            htmlFor={`metode-${tagihan.id}`}
+                                                                        >
+                                                                            Metode
+                                                                            pembayaran
+                                                                            (opsional)
+                                                                        </Label>
+                                                                        <NativeSelect
+                                                                            id={`metode-${tagihan.id}`}
+                                                                            name="metode_pembayaran_id"
+                                                                            defaultValue=""
+                                                                        >
+                                                                            <option value="">
+                                                                                Tidak
+                                                                                dicatat
+                                                                            </option>
+                                                                            {metodePembayarans.map(
+                                                                                (
+                                                                                    m,
+                                                                                ) => (
+                                                                                    <option
+                                                                                        key={
+                                                                                            m.id
+                                                                                        }
+                                                                                        value={
+                                                                                            m.id
+                                                                                        }
+                                                                                    >
+                                                                                        {
+                                                                                            m.nama
+                                                                                        }
+                                                                                    </option>
+                                                                                ),
+                                                                            )}
+                                                                        </NativeSelect>
+                                                                    </div>
+                                                                    <div className="grid gap-1.5">
+                                                                        <Label
+                                                                            htmlFor={`tanggal-${tagihan.id}`}
+                                                                        >
+                                                                            Tanggal
+                                                                            bayar
+                                                                        </Label>
+                                                                        <Input
+                                                                            id={`tanggal-${tagihan.id}`}
+                                                                            name="tanggal"
+                                                                            type="date"
+                                                                            defaultValue={hariIni()}
+                                                                            required
+                                                                        />
+                                                                        <InputError
+                                                                            message={
+                                                                                errors.tanggal
+                                                                            }
+                                                                        />
+                                                                    </div>
+                                                                    <Button
+                                                                        disabled={
+                                                                            processing
+                                                                        }
+                                                                    >
+                                                                        Simpan
+                                                                        pembayaran
+                                                                    </Button>
+                                                                </>
+                                                            )}
+                                                        </Form>
                                                     )}
-                                                </Form>
+                                                </AksiDialog>
                                             )}
-                                            <div className="flex gap-2">
-                                                <Button
-                                                    size="sm"
-                                                    variant="outline"
-                                                    onClick={() =>
-                                                        setEditingId(tagihan.id)
-                                                    }
-                                                >
-                                                    Edit
-                                                </Button>
-                                            </div>
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() =>
+                                                    setEditingId(tagihan.id)
+                                                }
+                                            >
+                                                Edit
+                                            </Button>
                                             <Form
                                                 {...TagihanSiswaController.destroy.form(
                                                     tagihan.id,
@@ -542,7 +697,7 @@ export default function TagihanSiswaIndex({
                             <TableRow>
                                 <TableCell
                                     className="p-3 text-muted-foreground"
-                                    colSpan={8}
+                                    colSpan={9}
                                 >
                                     Belum ada tagihan siswa.
                                 </TableCell>

@@ -17,7 +17,8 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
-import { formatRupiah } from '@/lib/utils';
+import { formatRupiah, formatTanggal } from '@/lib/utils';
+import { FormPanel, Ringkasan, Status } from '@/components/data-page';
 import { dashboard } from '@/routes';
 import { index as anggaranIndex } from '@/routes/keuangan/anggaran';
 const STATUS_LABEL = {
@@ -30,6 +31,11 @@ export default function AnggaranIndex({ anggarans, units, filterUnitId }) {
     const { auth } = usePage().props;
     const role = auth.user.role;
     const [editingId, setEditingId] = useState(null);
+    const berjalan = anggarans.filter(
+        (a) => a.jenis === 'pengeluaran' && a.status === 'disetujui',
+    );
+    const total = (kolom) => berjalan.reduce((n, a) => n + Number(a[kolom]), 0);
+    const menunggu = anggarans.filter((a) => a.status === 'diajukan').length;
     return (
         <div className="flex flex-1 flex-col gap-6 p-4">
             <Head title="RAB / Anggaran" />
@@ -45,154 +51,189 @@ export default function AnggaranIndex({ anggarans, units, filterUnitId }) {
                 action={anggaranIndex().url}
             />
 
+            <Ringkasan
+                items={[
+                    {
+                        label: 'Pagu pengeluaran disetujui',
+                        value: formatRupiah(total('pagu')),
+                    },
+                    {
+                        label: 'Realisasi',
+                        value: formatRupiah(total('realisasi')),
+                        keterangan:
+                            total('pagu') > 0
+                                ? `${Math.round((total('realisasi') / total('pagu')) * 100)}% dari pagu`
+                                : undefined,
+                    },
+                    {
+                        label: 'Sisa pagu',
+                        value: formatRupiah(total('pagu') - total('realisasi')),
+                        bahaya: total('realisasi') > total('pagu'),
+                    },
+                    {
+                        label: 'Menunggu persetujuan',
+                        value: menunggu,
+                        keterangan: 'RAB berstatus diajukan',
+                    },
+                ]}
+            />
+
             {(role === 'admin' || role === 'bendahara_unit') && (
-                <Form
-                    {...AnggaranController.store.form()}
-                    resetOnSuccess
-                    className="grid grid-cols-1 gap-4 rounded-lg border bg-card p-5 md:grid-cols-4"
-                >
-                    {({ processing, errors }) => (
-                        <>
-                            <div className="grid gap-1.5">
-                                <Label
-                                    className="text-sm font-medium"
-                                    htmlFor="unit_id"
-                                >
-                                    Unit
-                                </Label>
-                                <NativeSelect
-                                    id="unit_id"
-                                    name="unit_id"
-                                    defaultValue={filterUnitId ?? ''}
-                                    required
-                                >
-                                    <option value="" disabled>
-                                        Pilih unit
-                                    </option>
-                                    {units.map((unit) => (
-                                        <option key={unit.id} value={unit.id}>
-                                            {unit.nama}
+                <FormPanel judul="Tambah RAB">
+                    <Form
+                        {...AnggaranController.store.form()}
+                        resetOnSuccess
+                        className="grid grid-cols-1 gap-4 p-5 md:grid-cols-4"
+                    >
+                        {({ processing, errors }) => (
+                            <>
+                                <div className="grid gap-1.5">
+                                    <Label
+                                        className="text-sm font-medium"
+                                        htmlFor="unit_id"
+                                    >
+                                        Unit
+                                    </Label>
+                                    <NativeSelect
+                                        id="unit_id"
+                                        name="unit_id"
+                                        defaultValue={filterUnitId ?? ''}
+                                        required
+                                    >
+                                        <option value="" disabled>
+                                            Pilih unit
                                         </option>
-                                    ))}
-                                </NativeSelect>
-                                <InputError message={errors.unit_id} />
-                            </div>
-                            <div className="grid gap-1.5">
-                                <Label
-                                    className="text-sm font-medium"
-                                    htmlFor="jenis"
-                                >
-                                    Jenis
-                                </Label>
-                                <NativeSelect
-                                    id="jenis"
-                                    name="jenis"
-                                    defaultValue="pengeluaran"
-                                    required
-                                >
-                                    <option value="pemasukan">Pemasukan</option>
-                                    <option value="pengeluaran">
-                                        Pengeluaran
-                                    </option>
-                                </NativeSelect>
-                            </div>
-                            <div className="grid gap-1.5">
-                                <Label
-                                    className="text-sm font-medium"
-                                    htmlFor="kategori"
-                                >
-                                    Kategori
-                                </Label>
-                                <Input
-                                    id="kategori"
-                                    name="kategori"
-                                    placeholder="SPP / Operasional / Gaji"
-                                    required
-                                />
-                                <InputError message={errors.kategori} />
-                            </div>
-                            <div className="grid gap-1.5">
-                                <Label
-                                    className="text-sm font-medium"
-                                    htmlFor="pagu"
-                                >
-                                    Pagu
-                                </Label>
-                                <Input
-                                    id="pagu"
-                                    name="pagu"
-                                    type="number"
-                                    min={0}
-                                    step="0.01"
-                                    required
-                                />
-                                <InputError message={errors.pagu} />
-                            </div>
-                            <div className="grid gap-1.5">
-                                <Label
-                                    className="text-sm font-medium"
-                                    htmlFor="periode_mulai"
-                                >
-                                    Periode Mulai
-                                </Label>
-                                <Input
-                                    id="periode_mulai"
-                                    name="periode_mulai"
-                                    type="date"
-                                    required
-                                />
-                                <InputError message={errors.periode_mulai} />
-                            </div>
-                            <div className="grid gap-1.5">
-                                <Label
-                                    className="text-sm font-medium"
-                                    htmlFor="periode_selesai"
-                                >
-                                    Periode Selesai
-                                </Label>
-                                <Input
-                                    id="periode_selesai"
-                                    name="periode_selesai"
-                                    type="date"
-                                    required
-                                />
-                                <InputError message={errors.periode_selesai} />
-                            </div>
-                            <div className="grid gap-1.5 md:col-span-2">
-                                <Label
-                                    className="text-sm font-medium"
-                                    htmlFor="catatan"
-                                >
-                                    Catatan
-                                </Label>
-                                <Input
-                                    id="catatan"
-                                    name="catatan"
-                                    placeholder="opsional"
-                                />
-                            </div>
-                            <div className="flex items-end">
-                                <Button
-                                    disabled={processing}
-                                    className="w-full"
-                                >
-                                    Tambah RAB
-                                </Button>
-                            </div>
-                        </>
-                    )}
-                </Form>
+                                        {units.map((unit) => (
+                                            <option
+                                                key={unit.id}
+                                                value={unit.id}
+                                            >
+                                                {unit.nama}
+                                            </option>
+                                        ))}
+                                    </NativeSelect>
+                                    <InputError message={errors.unit_id} />
+                                </div>
+                                <div className="grid gap-1.5">
+                                    <Label
+                                        className="text-sm font-medium"
+                                        htmlFor="jenis"
+                                    >
+                                        Jenis
+                                    </Label>
+                                    <NativeSelect
+                                        id="jenis"
+                                        name="jenis"
+                                        defaultValue="pengeluaran"
+                                        required
+                                    >
+                                        <option value="pemasukan">
+                                            Pemasukan
+                                        </option>
+                                        <option value="pengeluaran">
+                                            Pengeluaran
+                                        </option>
+                                    </NativeSelect>
+                                </div>
+                                <div className="grid gap-1.5">
+                                    <Label
+                                        className="text-sm font-medium"
+                                        htmlFor="kategori"
+                                    >
+                                        Kategori
+                                    </Label>
+                                    <Input
+                                        id="kategori"
+                                        name="kategori"
+                                        placeholder="SPP / Operasional / Gaji"
+                                        required
+                                    />
+                                    <InputError message={errors.kategori} />
+                                </div>
+                                <div className="grid gap-1.5">
+                                    <Label
+                                        className="text-sm font-medium"
+                                        htmlFor="pagu"
+                                    >
+                                        Pagu
+                                    </Label>
+                                    <Input
+                                        id="pagu"
+                                        name="pagu"
+                                        type="number"
+                                        min={0}
+                                        step="0.01"
+                                        required
+                                    />
+                                    <InputError message={errors.pagu} />
+                                </div>
+                                <div className="grid gap-1.5">
+                                    <Label
+                                        className="text-sm font-medium"
+                                        htmlFor="periode_mulai"
+                                    >
+                                        Periode Mulai
+                                    </Label>
+                                    <Input
+                                        id="periode_mulai"
+                                        name="periode_mulai"
+                                        type="date"
+                                        required
+                                    />
+                                    <InputError
+                                        message={errors.periode_mulai}
+                                    />
+                                </div>
+                                <div className="grid gap-1.5">
+                                    <Label
+                                        className="text-sm font-medium"
+                                        htmlFor="periode_selesai"
+                                    >
+                                        Periode Selesai
+                                    </Label>
+                                    <Input
+                                        id="periode_selesai"
+                                        name="periode_selesai"
+                                        type="date"
+                                        required
+                                    />
+                                    <InputError
+                                        message={errors.periode_selesai}
+                                    />
+                                </div>
+                                <div className="grid gap-1.5 md:col-span-2">
+                                    <Label
+                                        className="text-sm font-medium"
+                                        htmlFor="catatan"
+                                    >
+                                        Catatan
+                                    </Label>
+                                    <Input
+                                        id="catatan"
+                                        name="catatan"
+                                        placeholder="opsional"
+                                    />
+                                </div>
+                                <div className="flex items-end">
+                                    <Button
+                                        disabled={processing}
+                                        className="w-full"
+                                    >
+                                        Tambah RAB
+                                    </Button>
+                                </div>
+                            </>
+                        )}
+                    </Form>
+                </FormPanel>
             )}
 
             <div className="overflow-x-auto rounded-lg border bg-card">
-                <Table className="w-full text-sm">
+                <Table className="tabel-kartu w-full text-sm">
                     <TableHeader className="bg-muted/50 text-left">
                         <TableRow>
                             <TableHead className="p-3 font-medium">
                                 Unit
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Jenis
                             </TableHead>
                             <TableHead className="p-3 font-medium">
                                 Kategori
@@ -224,7 +265,7 @@ export default function AnggaranIndex({ anggarans, units, filterUnitId }) {
                                     key={a.id}
                                     className="border-t bg-muted/30"
                                 >
-                                    <TableCell colSpan={9} className="p-3">
+                                    <TableCell colSpan={8} className="p-3">
                                         <Form
                                             {...AnggaranController.update.form(
                                                 a.id,
@@ -236,6 +277,7 @@ export default function AnggaranIndex({ anggarans, units, filterUnitId }) {
                                                 <>
                                                     <Input
                                                         name="kategori"
+                                                        aria-label="Kategori"
                                                         defaultValue={
                                                             a.kategori
                                                         }
@@ -243,6 +285,7 @@ export default function AnggaranIndex({ anggarans, units, filterUnitId }) {
                                                     />
                                                     <Input
                                                         name="pagu"
+                                                        aria-label="Pagu"
                                                         type="number"
                                                         min={0}
                                                         step="0.01"
@@ -251,6 +294,7 @@ export default function AnggaranIndex({ anggarans, units, filterUnitId }) {
                                                     />
                                                     <Input
                                                         name="periode_mulai"
+                                                        aria-label="Periode mulai"
                                                         type="date"
                                                         defaultValue={
                                                             a.periode_mulai
@@ -259,6 +303,7 @@ export default function AnggaranIndex({ anggarans, units, filterUnitId }) {
                                                     />
                                                     <Input
                                                         name="periode_selesai"
+                                                        aria-label="Periode selesai"
                                                         type="date"
                                                         defaultValue={
                                                             a.periode_selesai
@@ -297,29 +342,77 @@ export default function AnggaranIndex({ anggarans, units, filterUnitId }) {
                                     key={a.id}
                                     className="border-t align-top"
                                 >
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Unit"
+                                        className="max-w-36 p-3 whitespace-normal"
+                                    >
                                         {a.unit.nama}
                                     </TableCell>
-                                    <TableCell className="p-3 capitalize">
-                                        {a.jenis}
+                                    <TableCell
+                                        data-label="Kategori"
+                                        className="p-3"
+                                    >
+                                        <div>
+                                            {a.kategori}
+                                            <div className="text-xs text-muted-foreground capitalize">
+                                                {a.jenis}
+                                            </div>
+                                        </div>
                                     </TableCell>
-                                    <TableCell className="p-3">
-                                        {a.kategori}
+                                    <TableCell
+                                        data-label="Periode"
+                                        className="p-3 text-xs"
+                                    >
+                                        <div>
+                                            {formatTanggal(a.periode_mulai)}
+                                            <div className="text-muted-foreground">
+                                                s.d.{' '}
+                                                {formatTanggal(
+                                                    a.periode_selesai,
+                                                )}
+                                            </div>
+                                        </div>
                                     </TableCell>
-                                    <TableCell className="p-3 text-xs">
-                                        {a.periode_mulai} &ndash;{' '}
-                                        {a.periode_selesai}
-                                    </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Pagu"
+                                        className="p-3"
+                                    >
                                         {formatRupiah(a.pagu)}
                                     </TableCell>
-                                    <TableCell className="p-3">
-                                        {formatRupiah(a.realisasi)}
+                                    <TableCell
+                                        data-label="Realisasi"
+                                        className="p-3"
+                                    >
+                                        <div>
+                                            {formatRupiah(a.realisasi)}
+                                            {Number(a.pagu) > 0 && (
+                                                <div className="text-xs text-muted-foreground">
+                                                    {Math.round(
+                                                        (a.realisasi / a.pagu) *
+                                                            100,
+                                                    )}
+                                                    % dari pagu
+                                                </div>
+                                            )}
+                                        </div>
                                     </TableCell>
-                                    <TableCell className="p-3">
-                                        {STATUS_LABEL[a.status] ?? a.status}
+                                    <TableCell
+                                        data-label="Status RAB"
+                                        className="p-3"
+                                    >
+                                        <Status
+                                            nada={
+                                                {
+                                                    disetujui: 'baik',
+                                                    diajukan: 'proses',
+                                                    ditolak: 'buruk',
+                                                }[a.status]
+                                            }
+                                        >
+                                            {STATUS_LABEL[a.status] ?? a.status}
+                                        </Status>
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell data-label="EWS" className="p-3">
                                         {a.jenis === 'pengeluaran' &&
                                             a.status === 'disetujui' && (
                                                 <EwsBadge
@@ -328,7 +421,7 @@ export default function AnggaranIndex({ anggarans, units, filterUnitId }) {
                                             )}
                                     </TableCell>
                                     <TableCell className="p-3">
-                                        <div className="flex flex-col gap-2">
+                                        <div className="flex justify-end gap-2">
                                             {a.status === 'draft' &&
                                                 (role === 'admin' ||
                                                     role ===
@@ -446,7 +539,7 @@ export default function AnggaranIndex({ anggarans, units, filterUnitId }) {
                             <TableRow>
                                 <TableCell
                                     className="p-3 text-muted-foreground"
-                                    colSpan={9}
+                                    colSpan={8}
                                 >
                                     Belum ada RAB.
                                 </TableCell>

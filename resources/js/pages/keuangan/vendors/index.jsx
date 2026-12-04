@@ -14,6 +14,7 @@ import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { FormPanel } from '@/components/data-page';
 import { dashboard } from '@/routes';
 import { index as vendorsIndex } from '@/routes/keuangan/vendors';
 export default function VendorsIndex({ vendors }) {
@@ -27,50 +28,55 @@ export default function VendorsIndex({ vendors }) {
                 description="Kelola daftar vendor untuk pencatatan hutang & pengeluaran."
             />
 
-            <Form
-                {...VendorController.store.form()}
-                resetOnSuccess
-                className="grid grid-cols-1 gap-4 rounded-lg border bg-card p-5 md:grid-cols-3"
-            >
-                {({ processing, errors }) => (
-                    <>
-                        <div className="grid gap-1.5">
-                            <Label
-                                className="text-sm font-medium"
-                                htmlFor="nama"
-                            >
-                                Nama Vendor
-                            </Label>
-                            <Input
-                                id="nama"
-                                name="nama"
-                                placeholder="CV Sumber Makmur"
-                                required
-                            />
-                            <InputError message={errors.nama} />
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label
-                                className="text-sm font-medium"
-                                htmlFor="kontak"
-                            >
-                                Kontak
-                            </Label>
-                            <Input
-                                id="kontak"
-                                name="kontak"
-                                placeholder="08xxxxxxxxxx"
-                            />
-                            <InputError message={errors.kontak} />
-                        </div>
-                        <div className="flex items-end">
-                            <Button disabled={processing} className="w-full">
-                                Tambah Vendor
-                            </Button>
-                        </div>
-                    </>
-                )}
-            </Form>
+            <FormPanel judul="Tambah vendor">
+                <Form
+                    {...VendorController.store.form()}
+                    resetOnSuccess
+                    className="grid grid-cols-1 gap-4 p-5 md:grid-cols-3"
+                >
+                    {({ processing, errors }) => (
+                        <>
+                            <div className="grid gap-1.5">
+                                <Label
+                                    className="text-sm font-medium"
+                                    htmlFor="nama"
+                                >
+                                    Nama Vendor
+                                </Label>
+                                <Input
+                                    id="nama"
+                                    name="nama"
+                                    placeholder="CV Sumber Makmur"
+                                    required
+                                />
+                                <InputError message={errors.nama} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label
+                                    className="text-sm font-medium"
+                                    htmlFor="kontak"
+                                >
+                                    Kontak
+                                </Label>
+                                <Input
+                                    id="kontak"
+                                    name="kontak"
+                                    placeholder="08xxxxxxxxxx"
+                                />
+                                <InputError message={errors.kontak} />
+                            </div>
+                            <div className="flex items-end">
+                                <Button
+                                    disabled={processing}
+                                    className="w-full"
+                                >
+                                    Tambah Vendor
+                                </Button>
+                            </div>
+                        </>
+                    )}
+                </Form>
+            </FormPanel>
 
             <div className="overflow-x-auto rounded-lg border bg-card">
                 <Table className="w-full text-sm">

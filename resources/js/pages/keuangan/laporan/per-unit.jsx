@@ -19,7 +19,7 @@ import {
 } from 'recharts';
 import Heading from '@/components/heading';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { formatRupiah } from '@/lib/utils';
+import { formatRupiah, formatTanggal } from '@/lib/utils';
 import { dashboard } from '@/routes';
 const JENIS_COLOR = {
     pemasukan: '#22c55e',
@@ -41,7 +41,7 @@ export default function LaporanPerUnit({
 
             <Heading
                 title={`Laporan Keuangan - ${unit.nama}`}
-                description={`Periode ${periode.dari} s.d. ${periode.sampai}`}
+                description={`Periode ${formatTanggal(periode.dari)} sampai ${formatTanggal(periode.sampai)}`}
             />
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -276,7 +276,7 @@ export default function LaporanPerUnit({
                             {bukuBesar.map((row) => (
                                 <TableRow key={row.id} className="border-t">
                                     <TableCell className="p-3 text-xs">
-                                        {row.tanggal}
+                                        {formatTanggal(row.tanggal)}
                                     </TableCell>
                                     <TableCell className="p-3">
                                         {row.akun}

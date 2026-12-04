@@ -34,13 +34,15 @@ class TransaksiController extends Controller
         $dari = $request->date('dari');
         $sampai = $request->date('sampai');
 
-        $transaksis = Transaksi::query()
-            ->with(['unit:id,nama', 'kasBankAccount:id,nama', 'vendor:id,nama', 'anggaran:id,kategori'])
+        $terfilter = Transaksi::query()
             ->when($unitId, fn ($q) => $q->where('unit_id', $unitId))
             ->when($jenis, fn ($q) => $q->where('jenis', $jenis))
             ->when($kategori, fn ($q) => $q->where('kategori', $kategori))
             ->when($dari, fn ($q) => $q->whereDate('tanggal', '>=', $dari))
-            ->when($sampai, fn ($q) => $q->whereDate('tanggal', '<=', $sampai))
+            ->when($sampai, fn ($q) => $q->whereDate('tanggal', '<=', $sampai));
+
+        $transaksis = (clone $terfilter)
+            ->with(['unit:id,nama', 'kasBankAccount:id,nama', 'vendor:id,nama', 'anggaran:id,kategori'])
             ->orderByDesc('tanggal')
             ->orderByDesc('id')
             ->paginate(25)
@@ -49,6 +51,10 @@ class TransaksiController extends Controller
 
         return Inertia::render('keuangan/transaksi/index', [
             'transaksis' => $transaksis,
+            'ringkasan' => [
+                'masuk' => (float) (clone $terfilter)->where('jenis', 'masuk')->sum('nominal'),
+                'keluar' => (float) (clone $terfilter)->where('jenis', 'keluar')->sum('nominal'),
+            ],
             'units' => Unit::query()->orderBy('nama')->get(['id', 'nama']),
             'vendors' => Vendor::query()->orderBy('nama')->get(['id', 'nama']),
             'kasBankAccounts' => KasBankAccount::query()->when($unitId, fn ($q) => $q->where('unit_id', $unitId))->get(['id', 'nama', 'unit_id']),

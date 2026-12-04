@@ -71,7 +71,7 @@ export default function DashboardEws({
 
             <Heading
                 title="Dashboard Early Warning System"
-                description="Ringkasan status serapan anggaran pengeluaran seluruh unit dan kategori."
+                description="Status anggaran pengeluaran tiap unit dan kategori. Angka di kartu adalah jumlah RAB."
             />
 
             <UnitFilter
@@ -101,10 +101,16 @@ export default function DashboardEws({
                 <Card>
                     <CardHeader>
                         <CardTitle className="text-sm font-medium text-muted-foreground">
-                            Rasio Serapan per Kategori
+                            Kecepatan serapan per kategori
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
+                        <p className="mb-3 text-sm text-muted-foreground">
+                            Perbandingan serapan dengan waktu yang sudah
+                            berjalan. Garis putus-putus 1,0 berarti sesuai
+                            jadwal. Warna batang mengikuti status, yang dihitung
+                            dari proyeksi bila riwayat sudah 6 bulan.
+                        </p>
                         <ResponsiveContainer
                             width="100%"
                             height={Math.max(160, anggarans.length * 36)}
@@ -145,7 +151,7 @@ export default function DashboardEws({
                                 <Tooltip
                                     formatter={(value) => [
                                         Number(value).toFixed(2),
-                                        'Rasio Serapan',
+                                        'Kecepatan serapan',
                                     ]}
                                     contentStyle={{
                                         background: 'var(--popover)',
@@ -213,10 +219,10 @@ export default function DashboardEws({
                                 Realisasi
                             </TableHead>
                             <TableHead className="p-3 font-medium">
-                                Rasio Serapan
+                                Kecepatan serapan
                             </TableHead>
                             <TableHead className="p-3 font-medium">
-                                Rasio Proyeksi SES
+                                Proyeksi terhadap pagu
                             </TableHead>
                             <TableHead className="p-3 font-medium">
                                 Status
@@ -237,11 +243,14 @@ export default function DashboardEws({
                                     {formatRupiah(a.realisasi)}
                                 </TableCell>
                                 <TableCell className="p-3">
-                                    {a.rasio_serapan.toFixed(2)}
+                                    {a.rasio_serapan.toLocaleString('id-ID', {
+                                        maximumFractionDigits: 2,
+                                    })}
+                                    x
                                 </TableCell>
                                 <TableCell className="p-3">
                                     {a.rasio_proyeksi === null
-                                        ? '-'
+                                        ? 'Riwayat kurang dari 6 bulan'
                                         : `${(a.rasio_proyeksi * 100).toFixed(1)}%`}
                                 </TableCell>
                                 <TableCell className="p-3">

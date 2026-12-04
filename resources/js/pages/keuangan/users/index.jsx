@@ -15,6 +15,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
+import { FormPanel } from '@/components/data-page';
 import { dashboard } from '@/routes';
 import { index as usersIndex } from '@/routes/keuangan/users';
 const ROLE_LABEL = {
@@ -34,121 +35,123 @@ export default function UsersIndex({ users, units, roles, karyawans }) {
                 description="Kelola akun dan peran pengguna sistem."
             />
 
-            <Form
-                {...UserController.store.form()}
-                resetOnSuccess
-                className="grid grid-cols-1 gap-4 rounded-lg border bg-card p-5 md:grid-cols-5"
-            >
-                {({ processing, errors }) => (
-                    <>
-                        <div className="grid gap-1.5">
-                            <Label
-                                className="text-sm font-medium"
-                                htmlFor="name"
-                            >
-                                Nama
-                            </Label>
-                            <Input
-                                id="name"
-                                name="name"
-                                placeholder={
-                                    karyawans.length
-                                        ? 'otomatis dari master data'
-                                        : ''
-                                }
-                                required={karyawans.length === 0}
-                            />
-                            <InputError message={errors.name} />
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label
-                                className="text-sm font-medium"
-                                htmlFor="email"
-                            >
-                                Email
-                            </Label>
-                            <Input
-                                id="email"
-                                name="email"
-                                type="email"
-                                list="daftar_karyawan"
-                                required
-                            />
-                            <datalist id="daftar_karyawan">
-                                {karyawans.map((k) => (
-                                    <option key={k.email} value={k.email}>
-                                        {k.nama_pegawai}
-                                    </option>
-                                ))}
-                            </datalist>
-                            <InputError message={errors.email} />
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label
-                                className="text-sm font-medium"
-                                htmlFor="password"
-                            >
-                                Password
-                            </Label>
-                            <Input
-                                id="password"
-                                name="password"
-                                type="password"
-                                minLength={8}
-                                required
-                            />
-                            <InputError message={errors.password} />
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label
-                                className="text-sm font-medium"
-                                htmlFor="role"
-                            >
-                                Peran
-                            </Label>
-                            <NativeSelect
-                                id="role"
-                                name="role"
-                                defaultValue="bendahara_unit"
-                                required
-                            >
-                                {roles.map((role) => (
-                                    <option key={role} value={role}>
-                                        {ROLE_LABEL[role] ?? role}
-                                    </option>
-                                ))}
-                            </NativeSelect>
-                            <InputError message={errors.role} />
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label
-                                className="text-sm font-medium"
-                                htmlFor="unit_id"
-                            >
-                                Unit (untuk Bendahara Unit)
-                            </Label>
-                            <NativeSelect
-                                id="unit_id"
-                                name="unit_id"
-                                defaultValue=""
-                            >
-                                <option value="">-</option>
-                                {units.map((unit) => (
-                                    <option key={unit.id} value={unit.id}>
-                                        {unit.nama}
-                                    </option>
-                                ))}
-                            </NativeSelect>
-                            <InputError message={errors.unit_id} />
-                        </div>
-                        <div className="flex items-end md:col-span-5">
-                            <Button disabled={processing}>
-                                Tambah Pengguna
-                            </Button>
-                        </div>
-                    </>
-                )}
-            </Form>
+            <FormPanel judul="Tambah pengguna">
+                <Form
+                    {...UserController.store.form()}
+                    resetOnSuccess
+                    className="grid grid-cols-1 gap-4 p-5 md:grid-cols-5"
+                >
+                    {({ processing, errors }) => (
+                        <>
+                            <div className="grid gap-1.5">
+                                <Label
+                                    className="text-sm font-medium"
+                                    htmlFor="name"
+                                >
+                                    Nama
+                                </Label>
+                                <Input
+                                    id="name"
+                                    name="name"
+                                    placeholder={
+                                        karyawans.length
+                                            ? 'otomatis dari master data'
+                                            : ''
+                                    }
+                                    required={karyawans.length === 0}
+                                />
+                                <InputError message={errors.name} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label
+                                    className="text-sm font-medium"
+                                    htmlFor="email"
+                                >
+                                    Email
+                                </Label>
+                                <Input
+                                    id="email"
+                                    name="email"
+                                    type="email"
+                                    list="daftar_karyawan"
+                                    required
+                                />
+                                <datalist id="daftar_karyawan">
+                                    {karyawans.map((k) => (
+                                        <option key={k.email} value={k.email}>
+                                            {k.nama_pegawai}
+                                        </option>
+                                    ))}
+                                </datalist>
+                                <InputError message={errors.email} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label
+                                    className="text-sm font-medium"
+                                    htmlFor="password"
+                                >
+                                    Password
+                                </Label>
+                                <Input
+                                    id="password"
+                                    name="password"
+                                    type="password"
+                                    minLength={8}
+                                    required
+                                />
+                                <InputError message={errors.password} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label
+                                    className="text-sm font-medium"
+                                    htmlFor="role"
+                                >
+                                    Peran
+                                </Label>
+                                <NativeSelect
+                                    id="role"
+                                    name="role"
+                                    defaultValue="bendahara_unit"
+                                    required
+                                >
+                                    {roles.map((role) => (
+                                        <option key={role} value={role}>
+                                            {ROLE_LABEL[role] ?? role}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                                <InputError message={errors.role} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label
+                                    className="text-sm font-medium"
+                                    htmlFor="unit_id"
+                                >
+                                    Unit (untuk Bendahara Unit)
+                                </Label>
+                                <NativeSelect
+                                    id="unit_id"
+                                    name="unit_id"
+                                    defaultValue=""
+                                >
+                                    <option value="">-</option>
+                                    {units.map((unit) => (
+                                        <option key={unit.id} value={unit.id}>
+                                            {unit.nama}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                                <InputError message={errors.unit_id} />
+                            </div>
+                            <div className="flex items-end md:col-span-5">
+                                <Button disabled={processing}>
+                                    Tambah Pengguna
+                                </Button>
+                            </div>
+                        </>
+                    )}
+                </Form>
+            </FormPanel>
 
             <div className="overflow-x-auto rounded-lg border bg-card">
                 <Table className="w-full text-sm">

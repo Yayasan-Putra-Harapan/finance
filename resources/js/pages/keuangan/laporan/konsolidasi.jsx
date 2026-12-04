@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/table';
 import Heading from '@/components/heading';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { formatRupiah } from '@/lib/utils';
+import { formatRupiah, formatTanggal } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { konsolidasi } from '@/routes/keuangan/laporan';
 export default function LaporanKonsolidasi({
@@ -25,7 +25,7 @@ export default function LaporanKonsolidasi({
 
             <Heading
                 title="Laporan Konsolidasi Yayasan"
-                description={`Gabungan kondisi keuangan seluruh unit periode ${periode.dari} s.d. ${periode.sampai}.`}
+                description={`Gabungan kondisi keuangan seluruh unit periode ${formatTanggal(periode.dari)} sampai ${formatTanggal(periode.sampai)}.`}
             />
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">

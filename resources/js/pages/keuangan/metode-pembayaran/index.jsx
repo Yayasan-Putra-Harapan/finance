@@ -16,6 +16,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
+import { FormPanel } from '@/components/data-page';
 import { dashboard } from '@/routes';
 import { index as metodeIndex } from '@/routes/keuangan/metode-pembayaran';
 export default function MetodePembayaranIndex({ metodePembayarans }) {
@@ -29,56 +30,61 @@ export default function MetodePembayaranIndex({ metodePembayarans }) {
                 description="Konfigurasi metode pembayaran yang tersedia, termasuk opsi payment gateway (hanya konfigurasi, integrasi pihak ketiga di luar lingkup)."
             />
 
-            <Form
-                {...MetodePembayaranController.store.form()}
-                resetOnSuccess
-                className="grid grid-cols-1 gap-4 rounded-lg border bg-card p-5 md:grid-cols-3"
-            >
-                {({ processing, errors }) => (
-                    <>
-                        <div className="grid gap-1.5">
-                            <Label
-                                className="text-sm font-medium"
-                                htmlFor="nama"
-                            >
-                                Nama Metode
-                            </Label>
-                            <Input
-                                id="nama"
-                                name="nama"
-                                placeholder="Transfer Bank"
-                                required
-                            />
-                            <InputError message={errors.nama} />
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label
-                                className="text-sm font-medium"
-                                htmlFor="tipe"
-                            >
-                                Tipe
-                            </Label>
-                            <NativeSelect
-                                id="tipe"
-                                name="tipe"
-                                defaultValue="manual"
-                                required
-                            >
-                                <option value="manual">Manual</option>
-                                <option value="payment_gateway">
-                                    Payment Gateway
-                                </option>
-                            </NativeSelect>
-                            <InputError message={errors.tipe} />
-                        </div>
-                        <div className="flex items-end">
-                            <Button disabled={processing} className="w-full">
-                                Tambah Metode
-                            </Button>
-                        </div>
-                    </>
-                )}
-            </Form>
+            <FormPanel judul="Tambah metode pembayaran">
+                <Form
+                    {...MetodePembayaranController.store.form()}
+                    resetOnSuccess
+                    className="grid grid-cols-1 gap-4 p-5 md:grid-cols-3"
+                >
+                    {({ processing, errors }) => (
+                        <>
+                            <div className="grid gap-1.5">
+                                <Label
+                                    className="text-sm font-medium"
+                                    htmlFor="nama"
+                                >
+                                    Nama Metode
+                                </Label>
+                                <Input
+                                    id="nama"
+                                    name="nama"
+                                    placeholder="Transfer Bank"
+                                    required
+                                />
+                                <InputError message={errors.nama} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label
+                                    className="text-sm font-medium"
+                                    htmlFor="tipe"
+                                >
+                                    Tipe
+                                </Label>
+                                <NativeSelect
+                                    id="tipe"
+                                    name="tipe"
+                                    defaultValue="manual"
+                                    required
+                                >
+                                    <option value="manual">Manual</option>
+                                    <option value="payment_gateway">
+                                        Payment Gateway
+                                    </option>
+                                </NativeSelect>
+                                <InputError message={errors.tipe} />
+                            </div>
+                            <div className="flex items-end">
+                                <Button
+                                    disabled={processing}
+                                    className="w-full"
+                                >
+                                    Tambah Metode
+                                </Button>
+                            </div>
+                        </>
+                    )}
+                </Form>
+            </FormPanel>
 
             <div className="overflow-x-auto rounded-lg border bg-card">
                 <Table className="w-full text-sm">
