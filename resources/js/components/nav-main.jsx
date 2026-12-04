@@ -7,7 +7,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
-export function NavMain({ items, label = 'Platform' }) {
+export function NavMain({ items, label = 'Beranda' }) {
     const { isCurrentUrl } = useCurrentUrl();
     return (
         <SidebarGroup className="px-2 py-0">

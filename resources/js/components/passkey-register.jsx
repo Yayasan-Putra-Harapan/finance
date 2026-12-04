@@ -75,14 +75,14 @@ export default function PasskeyRegistration({ onSuccess }) {
     if (!isSupported) {
         return (
             <div className="text-sm text-muted-foreground">
-                Passkeys are not supported in this browser.
+                Browser ini tidak mendukung passkey.
             </div>
         );
     }
     if (!showForm) {
         return (
             <Button variant="outline" onClick={() => setShowForm(true)}>
-                Add passkey
+                Tambah passkey
             </Button>
         );
     }
@@ -92,13 +92,13 @@ export default function PasskeyRegistration({ onSuccess }) {
             className="space-y-4 rounded-lg border border-border bg-muted/50 p-4"
         >
             <div className="grid gap-2">
-                <Label htmlFor="passkey-name">Passkey name</Label>
+                <Label htmlFor="passkey-name">Nama passkey</Label>
                 <Input
                     id="passkey-name"
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g., MacBook Pro, iPhone"
+                    placeholder="mis. Laptop kantor"
                     className="mt-1 block w-full border-foreground/20"
                     autoFocus
                 />
@@ -111,10 +111,10 @@ export default function PasskeyRegistration({ onSuccess }) {
 
             <div className="flex gap-2">
                 <Button type="submit" disabled={isLoading || !name.trim()}>
-                    {isLoading ? 'Registering...' : 'Register passkey'}
+                    {isLoading ? 'Mendaftarkan...' : 'Daftarkan passkey'}
                 </Button>
                 <Button type="button" variant="ghost" onClick={handleCancel}>
-                    Cancel
+                    Batal
                 </Button>
             </div>
         </form>

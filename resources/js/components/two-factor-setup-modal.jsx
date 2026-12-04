@@ -198,7 +198,7 @@ function TwoFactorVerificationStep({ onClose, onBack }) {
                                 onClick={onBack}
                                 disabled={processing}
                             >
-                                Back
+                                Kembali
                             </Button>
                             <Button
                                 type="submit"
@@ -207,7 +207,7 @@ function TwoFactorVerificationStep({ onClose, onBack }) {
                                     processing || code.length < OTP_MAX_LENGTH
                                 }
                             >
-                                Confirm
+                                Konfirmasi
                             </Button>
                         </div>
                     </div>
@@ -231,24 +231,23 @@ export default function TwoFactorSetupModal({
     const modalConfig = useMemo(() => {
         if (twoFactorEnabled) {
             return {
-                title: 'Two-factor authentication enabled',
+                title: 'Autentikasi dua faktor aktif',
                 description:
-                    'Two-factor authentication is now enabled. Scan the QR code or enter the setup key in your authenticator app.',
+                    'Autentikasi dua faktor sudah aktif. Simpan kode pemulihan Anda.',
                 buttonText: 'Close',
             };
         }
         if (showVerificationStep) {
             return {
-                title: 'Verify authentication code',
-                description:
-                    'Enter the 6-digit code from your authenticator app',
+                title: 'Verifikasi kode',
+                description: 'Masukkan 6 digit kode dari aplikasi autentikator',
                 buttonText: 'Continue',
             };
         }
         return {
-            title: 'Enable two-factor authentication',
+            title: 'Aktifkan autentikasi dua faktor',
             description:
-                'To finish enabling two-factor authentication, scan the QR code or enter the setup key in your authenticator app',
+                'Pindai kode QR atau masukkan kunci penyiapan di aplikasi autentikator',
             buttonText: 'Continue',
         };
     }, [twoFactorEnabled, showVerificationStep]);

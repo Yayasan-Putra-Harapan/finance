@@ -7,17 +7,17 @@ export default function AppearanceToggleTab({ className = '', ...props }) {
         {
             value: 'light',
             icon: Sun,
-            label: 'Light',
+            label: 'Terang',
         },
         {
             value: 'dark',
             icon: Moon,
-            label: 'Dark',
+            label: 'Gelap',
         },
         {
             value: 'system',
             icon: Monitor,
-            label: 'System',
+            label: 'Sistem',
         },
     ];
     return (

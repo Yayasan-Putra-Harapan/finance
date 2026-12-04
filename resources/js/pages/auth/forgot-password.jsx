@@ -11,7 +11,7 @@ import { email } from '@/routes/password';
 export default function ForgotPassword({ status }) {
     return (
         <>
-            <Head title="Forgot password" />
+            <Head title="Lupa kata sandi" />
 
             {status && (
                 <div className="mb-4 text-center text-sm font-medium text-emerald-700 dark:text-emerald-400">
@@ -24,7 +24,7 @@ export default function ForgotPassword({ status }) {
                     {({ processing, errors }) => (
                         <>
                             <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
+                                <Label htmlFor="email">Alamat email</Label>
                                 <Input
                                     id="email"
                                     type="email"
@@ -46,7 +46,7 @@ export default function ForgotPassword({ status }) {
                                     {processing && (
                                         <LoaderCircle className="h-4 w-4 animate-spin" />
                                     )}
-                                    Email password reset link
+                                    Kirim tautan atur ulang
                                 </Button>
                             </div>
                         </>
@@ -54,14 +54,14 @@ export default function ForgotPassword({ status }) {
                 </Form>
 
                 <div className="space-x-1 text-center text-sm text-muted-foreground">
-                    <span>Or, return to</span>
-                    <TextLink href={login()}>log in</TextLink>
+                    <span>Atau kembali ke</span>
+                    <TextLink href={login()}>halaman masuk</TextLink>
                 </div>
             </div>
         </>
     );
 }
 ForgotPassword.layout = {
-    title: 'Forgot password',
-    description: 'Enter your email to receive a password reset link',
+    title: 'Lupa kata sandi',
+    description: 'Masukkan email untuk menerima tautan atur ulang kata sandi',
 };
