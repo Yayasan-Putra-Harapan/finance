@@ -58,9 +58,37 @@ const FITUR = [
 ];
 
 const NAV = [
+    ['#perhitungan', 'Perhitungan'],
     ['#fitur', 'Fitur'],
     ['#alur', 'Alur kerja'],
     ['#peran', 'Peran'],
+    ['#tanya', 'Tanya jawab'],
+];
+
+// Angka contoh untuk menjelaskan rumus, bukan data yayasan.
+const CONTOH = { pagu: 240, realisasi: 180, proyeksi: 21 };
+
+const TANYA = [
+    [
+        'Bagaimana cara mendapat akun?',
+        'Akun dibuat oleh admin yayasan, tidak ada pendaftaran mandiri. Peran dan unit ditetapkan saat akun dibuat. Bila lupa kata sandi, hubungi admin yayasan.',
+    ],
+    [
+        'Apakah bendahara unit bisa melihat unit lain?',
+        'Tidak. Bendahara Unit hanya melihat dan mengubah data unitnya sendiri.',
+    ],
+    [
+        'Bagaimana bila transaksi salah dicatat?',
+        'Transaksi manual bisa diubah atau dihapus, saldo ikut disesuaikan dan perubahannya tersimpan di riwayat. Transaksi dari pembayaran tagihan, gaji, atau hutang vendor tidak bisa diubah dari menu Transaksi.',
+    ],
+    [
+        'Bagaimana bila unit belum punya riwayat 6 bulan?',
+        'Proyeksi belum dihitung. Status ditentukan dari kecepatan serapan, yaitu serapan dibandingkan waktu periode yang sudah berjalan.',
+    ],
+    [
+        'Bagaimana menjaga keamanan akun?',
+        'Autentikasi dua faktor bisa diaktifkan di Pengaturan, bagian Keamanan.',
+    ],
 ];
 
 const MODUL = [
@@ -120,6 +148,15 @@ export default function Welcome({ ambang }) {
     const tujuan = auth.user ? dashboard() : login();
     const labelTujuan = auth.user ? 'Buka dashboard' : 'Masuk';
     const [aktif, setAktif] = useState(FITUR[0].id);
+    const rasio = (CONTOH.realisasi + CONTOH.proyeksi) / CONTOH.pagu;
+    const hasil =
+        rasio > ambang.melebihi
+            ? 'Melebihi anggaran'
+            : rasio > ambang.kritis
+              ? 'Kritis'
+              : rasio > ambang.waspada
+                ? 'Waspada'
+                : 'Aman';
 
     // Warna status sama dengan lencana EWS di dalam aplikasi.
     const status = [
@@ -234,6 +271,73 @@ export default function Welcome({ ambang }) {
                         ))}
                     </ul>
                 </section>
+                <section
+                    id="perhitungan"
+                    className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 pt-16 md:px-6 lg:grid-cols-2"
+                >
+                    <div>
+                        <h2 className="text-2xl font-bold tracking-tight">
+                            Dari mana statusnya datang
+                        </h2>
+                        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                            Realisasi sejauh ini ditambah perkiraan pengeluaran
+                            periode berikutnya, dibagi pagu. Perkiraannya
+                            memakai Single Exponential Smoothing dari riwayat
+                            bulanan, sehingga peringatan muncul sebelum uangnya
+                            keluar.
+                        </p>
+                        <p className="mt-4 rounded-lg border bg-card p-4 text-sm font-semibold">
+                            (realisasi + proyeksi) / pagu
+                        </p>
+                    </div>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Contoh perhitungan</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <dl className="tabular divide-y text-sm">
+                                {[
+                                    [
+                                        'Pagu operasional',
+                                        `Rp ${CONTOH.pagu} juta`,
+                                    ],
+                                    [
+                                        'Realisasi sejauh ini',
+                                        `Rp ${CONTOH.realisasi} juta`,
+                                    ],
+                                    [
+                                        'Proyeksi bulan depan',
+                                        `Rp ${CONTOH.proyeksi} juta`,
+                                    ],
+                                    [
+                                        'Rasio proyeksi',
+                                        `${(rasio * 100).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`,
+                                    ],
+                                    ['Status', hasil],
+                                ].map(([label, nilai]) => (
+                                    <div
+                                        key={label}
+                                        className="flex justify-between gap-4 py-2.5"
+                                    >
+                                        <dt className="text-muted-foreground">
+                                            {label}
+                                        </dt>
+                                        <dd className="font-semibold">
+                                            {nilai}
+                                        </dd>
+                                    </div>
+                                ))}
+                            </dl>
+                            <p className="mt-3 text-xs text-muted-foreground">
+                                Angka contoh. Serapan nyata di sini baru{' '}
+                                {Math.round(
+                                    (CONTOH.realisasi / CONTOH.pagu) * 100,
+                                )}
+                                %.
+                            </p>
+                        </CardContent>
+                    </Card>
+                </section>
 
                 <section
                     id="fitur"
@@ -325,7 +429,7 @@ export default function Welcome({ ambang }) {
                                 <CardTitle>Siapa melakukan apa</CardTitle>
                             </CardHeader>
                             <CardContent>
-                                <Table>
+                                <Table className="tabel-kartu">
                                     <TableHeader>
                                         <TableRow>
                                             <TableHead>Peran</TableHead>
@@ -337,13 +441,19 @@ export default function Welcome({ ambang }) {
                                         {PERAN.map(
                                             ([peran, tugas, cakupan]) => (
                                                 <TableRow key={peran}>
-                                                    <TableCell className="font-medium">
+                                                    <TableCell
+                                                        data-label="Peran"
+                                                        className="font-medium"
+                                                    >
                                                         {peran}
                                                     </TableCell>
-                                                    <TableCell className="whitespace-normal">
+                                                    <TableCell
+                                                        data-label="Tugas"
+                                                        className="whitespace-normal"
+                                                    >
                                                         {tugas}
                                                     </TableCell>
-                                                    <TableCell>
+                                                    <TableCell data-label="Cakupan">
                                                         {cakupan}
                                                     </TableCell>
                                                 </TableRow>
@@ -378,6 +488,33 @@ export default function Welcome({ ambang }) {
                                 </Button>
                             </CardContent>
                         </Card>
+                    </div>
+                </section>
+
+                <section
+                    id="tanya"
+                    className="mx-auto max-w-3xl px-4 pb-16 md:px-6"
+                >
+                    <h2 className="text-2xl font-bold tracking-tight">
+                        Tanya jawab
+                    </h2>
+                    <div className="mt-4 divide-y border-y">
+                        {TANYA.map(([tanya, jawab]) => (
+                            <details key={tanya} className="group">
+                                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 rounded-sm py-3 font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                                    {tanya}
+                                    <span
+                                        aria-hidden="true"
+                                        className="text-primary transition-transform group-open:rotate-45"
+                                    >
+                                        +
+                                    </span>
+                                </summary>
+                                <p className="pb-4 text-sm leading-relaxed text-muted-foreground">
+                                    {jawab}
+                                </p>
+                            </details>
+                        ))}
                     </div>
                 </section>
 
