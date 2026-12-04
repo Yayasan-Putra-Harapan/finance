@@ -9,10 +9,10 @@ class ExampleTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_halaman_utama_mengarah_ke_dashboard()
+    public function test_halaman_utama_menampilkan_landing_dengan_ambang_ews()
     {
-        $response = $this->get(route('home'));
-
-        $response->assertRedirect('/dashboard');
+        $this->get(route('home'))->assertOk()->assertInertia(
+            fn ($page) => $page->component('welcome')->where('ambang.waspada', 0.8),
+        );
     }
 }
