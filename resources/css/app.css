@@ -201,3 +201,14 @@
         width: 100%;
     }
 }
+
+/* Warna dua seri grafik dashboard; sudah divalidasi aman untuk buta warna (terang dan gelap). */
+:root {
+    --viz-masuk: #2a78d6;
+    --viz-keluar: #eb6834;
+}
+
+.dark {
+    --viz-masuk: #3987e5;
+    --viz-keluar: #d95926;
+}
