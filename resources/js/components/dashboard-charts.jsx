@@ -144,6 +144,7 @@ export function PemasukanPengeluaranChart({
                             fill={s.warna}
                             radius={[4, 4, 0, 0]}
                             maxBarSize={28}
+                            minPointSize={(v) => (v > 0 ? 4 : 0)}
                             isAnimationActive={false}
                         />
                     ))}
