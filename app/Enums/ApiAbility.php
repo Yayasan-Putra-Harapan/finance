@@ -14,6 +14,10 @@ enum ApiAbility: string
     case HutangVendor = 'read:hutang-vendor';
     case Penggajian = 'read:penggajian';
     case LaporanRingkasan = 'read:laporan-ringkasan';
+    case Anggaran = 'read:anggaran';
+    case Transaksi = 'read:transaksi';
+    case KasBank = 'read:kas-bank';
+    case Ews = 'read:ews';
 
     public function label(): string
     {
@@ -23,6 +27,10 @@ enum ApiAbility: string
             self::HutangVendor => 'Status Hutang Vendor',
             self::Penggajian => 'Status Penggajian',
             self::LaporanRingkasan => 'Ringkasan Laporan Keuangan per Unit',
+            self::Anggaran => 'RAB / Anggaran beserta Realisasi',
+            self::Transaksi => 'Transaksi Pemasukan dan Pengeluaran',
+            self::KasBank => 'Saldo Kas dan Bank',
+            self::Ews => 'Status Early Warning System (EWS)',
         };
     }
 
