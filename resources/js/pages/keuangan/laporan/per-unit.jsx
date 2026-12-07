@@ -1,4 +1,6 @@
 import { Head } from '@inertiajs/react';
+import { ArrowDownRight, ArrowUpRight, Scale } from 'lucide-react';
+import { useState } from 'react';
 import {
     Table,
     TableBody,
@@ -18,12 +20,16 @@ import {
     YAxis,
 } from 'recharts';
 import Heading from '@/components/heading';
+import { KartuAngka } from '@/components/kartu-angka';
+import { PilihTahun } from '@/components/pilih-tahun';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatRupiah, formatTanggal } from '@/lib/utils';
 import { dashboard } from '@/routes';
+const ringkas = new Intl.NumberFormat('id-ID', { notation: 'compact' });
 const JENIS_COLOR = {
-    pemasukan: '#22c55e',
-    pengeluaran: '#ef4444',
+    masuk: 'var(--viz-masuk)',
+    keluar: 'var(--viz-keluar)',
 };
 export default function LaporanPerUnit({
     unit,
@@ -34,48 +40,64 @@ export default function LaporanPerUnit({
     bukuBesar,
     saldoKasBank,
     periode,
+    tahun,
+    daftarTahun,
 }) {
+    const [jenis, setJenis] = useState('semua');
+    const kategori = perKategori.filter(
+        (r) => jenis === 'semua' || r.jenis === jenis,
+    );
     return (
         <div className="flex flex-1 flex-col gap-6 p-4">
             <Head title={`Laporan - ${unit.nama}`} />
 
-            <Heading
-                title={`Laporan Keuangan - ${unit.nama}`}
-                description={`Periode ${formatTanggal(periode.dari)} sampai ${formatTanggal(periode.sampai)}`}
-            />
+            <div className="flex flex-wrap items-end justify-between gap-3">
+                <Heading
+                    title={`Laporan Keuangan - ${unit.nama}`}
+                    description={`Periode ${formatTanggal(periode.dari)} sampai ${formatTanggal(periode.sampai)}`}
+                />
+                <PilihTahun tahun={tahun} daftar={daftarTahun} />
+            </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-sm font-medium text-muted-foreground">
-                            Total Pemasukan
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="text-2xl font-semibold text-emerald-700 dark:text-emerald-400">
-                        {formatRupiah(totalPemasukan)}
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-sm font-medium text-muted-foreground">
-                            Total Pengeluaran
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="text-2xl font-semibold text-destructive">
-                        {formatRupiah(totalPengeluaran)}
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-sm font-medium text-muted-foreground">
-                            Saldo Bersih
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="text-2xl font-semibold">
-                        {formatRupiah(saldoBersih)}
-                    </CardContent>
-                </Card>
+                <KartuAngka
+                    label="Total pemasukan"
+                    value={formatRupiah(totalPemasukan)}
+                    icon={ArrowUpRight}
+                    nada="masuk"
+                />
+                <KartuAngka
+                    label="Total pengeluaran"
+                    value={formatRupiah(totalPengeluaran)}
+                    icon={ArrowDownRight}
+                    nada="keluar"
+                />
+                <KartuAngka
+                    label="Saldo bersih"
+                    value={formatRupiah(saldoBersih)}
+                    keterangan="Pemasukan dikurangi pengeluaran pada periode ini"
+                    icon={Scale}
+                />
             </div>
+
+            <ToggleGroup
+                type="single"
+                variant="outline"
+                value={jenis}
+                onValueChange={(v) => v && setJenis(v)}
+                aria-label="Tampilkan jenis"
+                className="w-fit"
+            >
+                <ToggleGroupItem value="semua" className="min-h-11 px-4">
+                    Semua
+                </ToggleGroupItem>
+                <ToggleGroupItem value="masuk" className="min-h-11 px-4">
+                    Pemasukan
+                </ToggleGroupItem>
+                <ToggleGroupItem value="keluar" className="min-h-11 px-4">
+                    Pengeluaran
+                </ToggleGroupItem>
+            </ToggleGroup>
 
             <div>
                 <Heading variant="small" title="Saldo Kas & Bank" />
@@ -113,20 +135,20 @@ export default function LaporanPerUnit({
                 </div>
             </div>
 
-            {perKategori.length > 0 && (
+            {kategori.length > 0 && (
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-sm font-medium text-muted-foreground">
+                        <CardTitle>
                             Pemasukan & Pengeluaran per Kategori
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
                         <ResponsiveContainer
                             width="100%"
-                            height={Math.max(160, perKategori.length * 36)}
+                            height={Math.max(160, kategori.length * 36)}
                         >
                             <BarChart
-                                data={perKategori.map((row) => ({
+                                data={kategori.map((row) => ({
                                     ...row,
                                     total: Number(row.total),
                                 }))}
@@ -144,7 +166,7 @@ export default function LaporanPerUnit({
                                     type="number"
                                     stroke="var(--muted-foreground)"
                                     fontSize={12}
-                                    tickFormatter={(v) => formatRupiah(v)}
+                                    tickFormatter={(v) => ringkas.format(v)}
                                 />
                                 <YAxis
                                     type="category"
@@ -170,7 +192,7 @@ export default function LaporanPerUnit({
                                     radius={[0, 4, 4, 0]}
                                     maxBarSize={18}
                                 >
-                                    {perKategori.map((row, i) => (
+                                    {kategori.map((row, i) => (
                                         <Cell
                                             key={i}
                                             fill={
@@ -186,7 +208,7 @@ export default function LaporanPerUnit({
                                 <span
                                     className="size-2.5 rounded-full"
                                     style={{
-                                        backgroundColor: JENIS_COLOR.pemasukan,
+                                        backgroundColor: JENIS_COLOR.masuk,
                                     }}
                                 />
                                 Pemasukan
@@ -195,8 +217,7 @@ export default function LaporanPerUnit({
                                 <span
                                     className="size-2.5 rounded-full"
                                     style={{
-                                        backgroundColor:
-                                            JENIS_COLOR.pengeluaran,
+                                        backgroundColor: JENIS_COLOR.keluar,
                                     }}
                                 />
                                 Pengeluaran
@@ -224,7 +245,7 @@ export default function LaporanPerUnit({
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {perKategori.map((row, i) => (
+                            {kategori.map((row, i) => (
                                 <TableRow key={i} className="border-t">
                                     <TableCell className="p-3 capitalize">
                                         {row.jenis}
@@ -237,7 +258,7 @@ export default function LaporanPerUnit({
                                     </TableCell>
                                 </TableRow>
                             ))}
-                            {perKategori.length === 0 && (
+                            {kategori.length === 0 && (
                                 <TableRow>
                                     <TableCell
                                         className="p-3 text-muted-foreground"
