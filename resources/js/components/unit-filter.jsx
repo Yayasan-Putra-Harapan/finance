@@ -5,7 +5,7 @@ import { NativeSelect } from '@/components/ui/native-select';
  * query `?unit_id=`. Server mengabaikan parameter ini untuk Bendahara Unit (selalu dikunci
  * ke unitnya sendiri).
  */
-export function UnitFilter({ units, value, action }) {
+export function UnitFilter({ units, value, action, tahun }) {
     const formRef = useRef(null);
     return (
         <form
@@ -14,6 +14,7 @@ export function UnitFilter({ units, value, action }) {
             action={action}
             className="flex items-center gap-2"
         >
+            {tahun && <input type="hidden" name="tahun" value={tahun} />}
             <label className="text-sm font-medium" htmlFor="filter_unit">
                 Unit
             </label>

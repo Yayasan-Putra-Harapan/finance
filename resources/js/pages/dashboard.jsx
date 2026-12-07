@@ -6,6 +6,7 @@ import {
     StatusEwsChart,
 } from '@/components/dashboard-charts';
 import Heading from '@/components/heading';
+import { PilihTahun } from '@/components/pilih-tahun';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn, formatRupiah, formatTanggal } from '@/lib/utils';
 import { dashboard } from '@/routes';
@@ -25,6 +26,9 @@ export default function Dashboard({
     arusKas,
     pengeluaranKategori,
     statusEws,
+    tahun,
+    daftarTahun,
+    bulanan,
 }) {
     const { notifications, auth } = usePage().props;
     const yayasan = summary.scope === 'yayasan';
@@ -88,14 +92,13 @@ export default function Dashboard({
         <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
             <Head title="Dashboard" />
 
-            <Heading
-                title={`Halo, ${auth.user.name}`}
-                description={
-                    yayasan
-                        ? 'Ringkasan keuangan seluruh unit yayasan bulan ini.'
-                        : `Ringkasan keuangan ${summary.unit ?? 'unit Anda'} bulan ini.`
-                }
-            />
+            <div className="flex flex-wrap items-end justify-between gap-3">
+                <Heading
+                    title={`Halo, ${auth.user.name}`}
+                    description={`Ringkasan keuangan ${yayasan ? 'seluruh unit yayasan' : (summary.unit ?? 'unit Anda')} ${bulanan ? 'bulan ini' : `tahun ${tahun}`}.`}
+                />
+                <PilihTahun tahun={tahun} daftar={daftarTahun} />
+            </div>
 
             <div className="grid gap-4 lg:grid-cols-4">
                 <Card className="gap-3 border-0 bg-sidebar text-sidebar-foreground lg:col-span-2">
@@ -112,14 +115,22 @@ export default function Dashboard({
                 </Card>
 
                 <Arus
-                    title="Pemasukan bulan ini"
+                    title={
+                        bulanan ? 'Pemasukan bulan ini' : `Pemasukan ${tahun}`
+                    }
                     value={summary.totalPemasukanBulanIni}
+                    sebelumnya={bulanan ? arusKas.at(-2)?.masuk : undefined}
                     icon={ArrowUpRight}
                     tone="masuk"
                 />
                 <Arus
-                    title="Pengeluaran bulan ini"
+                    title={
+                        bulanan
+                            ? 'Pengeluaran bulan ini'
+                            : `Pengeluaran ${tahun}`
+                    }
                     value={summary.totalPengeluaranBulanIni}
+                    sebelumnya={bulanan ? arusKas.at(-2)?.keluar : undefined}
                     icon={ArrowDownRight}
                     tone="keluar"
                 />
@@ -127,7 +138,7 @@ export default function Dashboard({
             <div className="grid gap-4 lg:grid-cols-5">
                 <Card className="min-w-0 lg:col-span-3">
                     <CardHeader>
-                        <CardTitle>Arus kas 6 bulan terakhir</CardTitle>
+                        <CardTitle>Arus kas {tahun}</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <ArusKasChart data={arusKas} />
@@ -334,9 +345,7 @@ export default function Dashboard({
             <div className="grid gap-4 lg:grid-cols-5">
                 <Card className="lg:col-span-2">
                     <CardHeader>
-                        <CardTitle>
-                            Pengeluaran per kategori tahun ini
-                        </CardTitle>
+                        <CardTitle>Pengeluaran per kategori {tahun}</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <KategoriChart data={pengeluaranKategori} />
@@ -397,7 +406,7 @@ export default function Dashboard({
     );
 }
 
-function Arus({ title, value, icon: Icon, tone }) {
+function Arus({ title, value, sebelumnya, icon: Icon, tone }) {
     const masuk = tone === 'masuk';
 
     return (
@@ -419,6 +428,13 @@ function Arus({ title, value, icon: Icon, tone }) {
             </CardHeader>
             <CardContent className="tabular text-2xl font-bold tracking-tight">
                 {formatRupiah(value)}
+                {sebelumnya !== undefined && (
+                    <p className="mt-1 text-xs font-normal tracking-normal text-muted-foreground">
+                        Bulan lalu {formatRupiah(sebelumnya)}
+                        {sebelumnya > 0 &&
+                            ` (${value >= sebelumnya ? '+' : '-'}${Math.round((Math.abs(value - sebelumnya) / sebelumnya) * 100)}%)`}
+                    </p>
+                )}
             </CardContent>
         </Card>
     );

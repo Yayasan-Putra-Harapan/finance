@@ -11,6 +11,7 @@ use App\Models\KasBankAccount;
 use App\Models\Transaksi;
 use App\Models\Unit;
 use App\Services\EwsService;
+use App\Services\FilterTahun;
 use App\Services\LaporanRingkasanService;
 use App\Services\SesService;
 use Illuminate\Http\RedirectResponse;
@@ -34,11 +35,14 @@ class LaporanController extends Controller
     public function dashboardEws(Request $request): Response
     {
         $unitId = $this->resolveUnitId($request);
+        $tahun = FilterTahun::tahun($request);
 
         $anggarans = Anggaran::query()
             ->with('unit:id,nama')
             ->where('jenis', 'pengeluaran')
             ->where('status', 'disetujui')
+            ->whereDate('periode_mulai', '<=', "$tahun-12-31")
+            ->whereDate('periode_selesai', '>=', "$tahun-01-01")
             ->when($unitId, fn ($q) => $q->where('unit_id', $unitId))
             ->get()
             ->map(fn (Anggaran $a) => [
@@ -59,6 +63,8 @@ class LaporanController extends Controller
             'ringkasan' => $anggarans->countBy('status_ews'),
             'units' => Unit::query()->orderBy('nama')->get(['id', 'nama']),
             'filterUnitId' => $unitId,
+            'tahun' => $tahun,
+            'daftarTahun' => FilterTahun::daftar(),
         ]);
     }
 
@@ -69,8 +75,10 @@ class LaporanController extends Controller
     {
         $this->authorizeUnit($request, $unit->id);
 
-        $periodeMulai = $request->date('dari') ?? now()->startOfYear();
-        $periodeSelesai = $request->date('sampai') ?? now();
+        $tahun = FilterTahun::tahun($request);
+        [$awal, $akhir] = FilterTahun::periode($tahun);
+        $periodeMulai = $request->date('dari') ?? $awal;
+        $periodeSelesai = $request->date('sampai') ?? $akhir;
 
         $transaksiQuery = Transaksi::query()
             ->where('unit_id', $unit->id)
@@ -101,6 +109,8 @@ class LaporanController extends Controller
             'bukuBesar' => $bukuBesar,
             'saldoKasBank' => KasBankAccount::query()->where('unit_id', $unit->id)->get(['id', 'nama', 'jenis', 'saldo']),
             'periode' => ['dari' => $periodeMulai->format('Y-m-d'), 'sampai' => $periodeSelesai->format('Y-m-d')],
+            'tahun' => $tahun,
+            'daftarTahun' => FilterTahun::daftar(),
         ]);
     }
 
@@ -109,8 +119,10 @@ class LaporanController extends Controller
      */
     public function konsolidasi(Request $request): Response
     {
-        $periodeMulai = $request->date('dari') ?? now()->startOfYear();
-        $periodeSelesai = $request->date('sampai') ?? now();
+        $tahun = FilterTahun::tahun($request);
+        [$awal, $akhir] = FilterTahun::periode($tahun);
+        $periodeMulai = $request->date('dari') ?? $awal;
+        $periodeSelesai = $request->date('sampai') ?? $akhir;
 
         $perUnit = $this->ringkasanService->perUnit($periodeMulai, $periodeSelesai);
 
@@ -120,6 +132,8 @@ class LaporanController extends Controller
             'totalPengeluaran' => $perUnit->sum('pengeluaran'),
             'totalSaldoKasBank' => $perUnit->sum('saldo_kas_bank'),
             'periode' => ['dari' => $periodeMulai->format('Y-m-d'), 'sampai' => $periodeSelesai->format('Y-m-d')],
+            'tahun' => $tahun,
+            'daftarTahun' => FilterTahun::daftar(),
         ]);
     }
 

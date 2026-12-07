@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\KasBankAccount;
 use App\Models\TagihanSiswa;
+use App\Models\Transaksi;
 use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -41,7 +43,27 @@ class DashboardTest extends TestCase
         $this->actingAs(User::factory()->role(User::ROLE_BENDAHARA_UNIT)->create(['unit_id' => $milik->id]));
 
         $this->get(route('dashboard'))->assertInertia(
-            fn ($page) => $page->has('arusKas', 6)->where('kewajiban.tagihanLewat.jumlah', 1)->where('kewajiban.tagihanLewat.total', 500000),
+            fn ($page) => $page->has('arusKas', now()->month)->where('kewajiban.tagihanLewat.jumlah', 1)->where('kewajiban.tagihanLewat.total', 500000),
         );
+    }
+
+    public function test_filter_tahun_memisahkan_arus_kas_dan_kategori()
+    {
+        $unit = Unit::query()->create(['kode_unit' => 'A', 'nama' => 'Unit A', 'jenjang' => 'SD']);
+        $bank = KasBankAccount::query()->create(['unit_id' => $unit->id, 'nama' => 'Bank', 'jenis' => 'bank', 'saldo' => 0]);
+        $admin = User::factory()->role(User::ROLE_ADMIN)->create();
+
+        foreach (['2025-03-10', now()->toDateString()] as $tanggal) {
+            Transaksi::query()->create([
+                'unit_id' => $unit->id, 'kas_bank_account_id' => $bank->id, 'created_by' => $admin->id,
+                'jenis' => 'keluar', 'kategori' => 'Gaji', 'nominal' => 1000, 'tanggal' => $tanggal,
+            ]);
+        }
+
+        $this->actingAs($admin)->get(route('dashboard', ['tahun' => 2025]))->assertInertia(
+            fn ($page) => $page->where('tahun', 2025)->has('arusKas', 12)->where('arusKas.2.keluar', 1000)->where('pengeluaranKategori.0.total', 1000)->where('summary.totalPengeluaranBulanIni', 1000),
+        );
+
+        $this->get(route('dashboard', ['tahun' => 1900]))->assertInertia(fn ($page) => $page->where('tahun', now()->year));
     }
 }

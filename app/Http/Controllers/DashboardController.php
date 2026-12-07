@@ -10,6 +10,8 @@ use App\Models\TagihanSiswa;
 use App\Models\Transaksi;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\FilterTahun;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -22,24 +24,32 @@ class DashboardController extends Controller
     {
         $user = $request->user();
 
+        $tahun = FilterTahun::tahun($request);
+        $bulanan = $tahun === now()->year;
+        // Tahun berjalan menampilkan bulan ini; tahun lampau menampilkan total setahun.
+        $rentang = $bulanan ? [now()->startOfMonth(), now()->endOfMonth()] : [Carbon::create($tahun, 1, 1)->startOfDay(), Carbon::create($tahun, 12, 31)->endOfDay()];
+
         return Inertia::render('dashboard', [
-            'summary' => $user->canViewAllUnits() ? $this->summaryYayasan($user) : $this->summaryUnit($user),
-            ...$this->rincian($user),
+            'summary' => $user->canViewAllUnits() ? $this->summaryYayasan($rentang) : $this->summaryUnit($user, $rentang),
+            'tahun' => $tahun,
+            'daftarTahun' => FilterTahun::daftar(),
+            'bulanan' => $bulanan,
+            ...$this->rincian($user, $tahun),
         ]);
     }
 
     /**
+     * @param  array{0: CarbonInterface, 1: CarbonInterface}  $rentang
      * @return array<string, mixed>
      */
-    private function summaryYayasan(User $user): array
+    private function summaryYayasan(array $rentang): array
     {
-        $bulanIni = now()->startOfMonth();
 
         return [
             'scope' => 'yayasan',
             'totalUnit' => Unit::query()->count(),
-            'totalPemasukanBulanIni' => (float) Transaksi::query()->where('jenis', 'masuk')->where('tanggal', '>=', $bulanIni)->sum('nominal'),
-            'totalPengeluaranBulanIni' => (float) Transaksi::query()->where('jenis', 'keluar')->where('tanggal', '>=', $bulanIni)->sum('nominal'),
+            'totalPemasukanBulanIni' => (float) Transaksi::query()->where('jenis', 'masuk')->whereBetween('tanggal', $rentang)->sum('nominal'),
+            'totalPengeluaranBulanIni' => (float) Transaksi::query()->where('jenis', 'keluar')->whereBetween('tanggal', $rentang)->sum('nominal'),
             'totalSaldoKasBank' => (float) KasBankAccount::query()->sum('saldo'),
             'rabMenungguPersetujuan' => Anggaran::query()->where('status', 'diajukan')->count(),
             'unitKritisAtauMelebihi' => Anggaran::query()
@@ -51,18 +61,18 @@ class DashboardController extends Controller
     }
 
     /**
+     * @param  array{0: CarbonInterface, 1: CarbonInterface}  $rentang
      * @return array<string, mixed>
      */
-    private function summaryUnit(User $user): array
+    private function summaryUnit(User $user, array $rentang): array
     {
-        $bulanIni = now()->startOfMonth();
         $unitId = $user->unit_id;
 
         return [
             'scope' => 'unit',
             'unit' => $unitId ? Unit::query()->find($unitId)?->nama : null,
-            'totalPemasukanBulanIni' => (float) Transaksi::query()->where('unit_id', $unitId)->where('jenis', 'masuk')->where('tanggal', '>=', $bulanIni)->sum('nominal'),
-            'totalPengeluaranBulanIni' => (float) Transaksi::query()->where('unit_id', $unitId)->where('jenis', 'keluar')->where('tanggal', '>=', $bulanIni)->sum('nominal'),
+            'totalPemasukanBulanIni' => (float) Transaksi::query()->where('unit_id', $unitId)->where('jenis', 'masuk')->whereBetween('tanggal', $rentang)->sum('nominal'),
+            'totalPengeluaranBulanIni' => (float) Transaksi::query()->where('unit_id', $unitId)->where('jenis', 'keluar')->whereBetween('tanggal', $rentang)->sum('nominal'),
             'totalSaldoKasBank' => (float) KasBankAccount::query()->where('unit_id', $unitId)->sum('saldo'),
             'tagihanBelumLunas' => TagihanSiswa::query()->where('unit_id', $unitId)->where('status', '!=', 'lunas')->count(),
             'rabDraft' => Anggaran::query()->where('unit_id', $unitId)->where('status', 'draft')->count(),
@@ -81,23 +91,25 @@ class DashboardController extends Controller
      *
      * @return array<string, mixed>
      */
-    private function rincian(User $user): array
+    private function rincian(User $user, int $tahun): array
     {
         $yayasan = $user->canViewAllUnits();
         $batas = fn (Builder $q) => $q->when(! $yayasan, fn (Builder $q) => $q->where('unit_id', $user->unit_id));
         $hari = today();
+        $awalTahun = Carbon::create($tahun, 1, 1)->startOfDay();
+        $akhirTahun = Carbon::create($tahun, 12, 31)->endOfDay();
+        // RAB yang masa berlakunya menyentuh tahun terpilih.
+        $tahunIni = fn (Builder $q) => $q->whereDate('periode_mulai', '<=', $akhirTahun)->whereDate('periode_selesai', '>=', $awalTahun);
 
-        $mulai = now()->startOfMonth()->subMonths(5);
         $harian = Transaksi::query()
             ->tap($batas)
-            ->whereDate('tanggal', '>=', $mulai)
-            ->whereDate('tanggal', '<=', now()->endOfMonth())
+            ->whereBetween('tanggal', [$awalTahun, $akhirTahun])
             ->get(['tanggal', 'jenis', 'nominal'])
             ->groupBy(fn (Transaksi $t) => Carbon::parse($t->tanggal)->format('Y-m'));
 
         // Bulan tanpa transaksi tetap muncul sebagai nol supaya sumbu waktunya utuh.
-        $arusKas = collect(range(0, 5))->map(function (int $i) use ($mulai, $harian) {
-            $bulan = $mulai->copy()->addMonths($i)->format('Y-m');
+        $arusKas = collect(range(1, $tahun === now()->year ? now()->month : 12))->map(function (int $i) use ($tahun, $harian) {
+            $bulan = sprintf('%d-%02d', $tahun, $i);
             $rows = $harian->get($bulan, collect());
 
             return [
@@ -110,7 +122,7 @@ class DashboardController extends Controller
         $kategori = Transaksi::query()
             ->tap($batas)
             ->where('jenis', 'keluar')
-            ->whereYear('tanggal', $hari->year)
+            ->whereYear('tanggal', $tahun)
             ->get(['kategori', 'nominal'])
             ->groupBy('kategori')
             ->map(fn ($rows, $nama) => ['kategori' => $nama, 'total' => (float) $rows->sum('nominal')])
@@ -125,6 +137,7 @@ class DashboardController extends Controller
             ->tap($batas)
             ->where('jenis', 'pengeluaran')
             ->where('status', 'disetujui')
+            ->tap($tahunIni)
             ->get(['status_ews'])
             ->countBy(fn (Anggaran $a) => $a->status_ews ?? 'aman');
 
@@ -134,8 +147,7 @@ class DashboardController extends Controller
             ->withSum('transaksis as terpakai', 'nominal')
             ->where('jenis', 'pengeluaran')
             ->where('status', 'disetujui')
-            ->whereDate('periode_mulai', '<=', $hari)
-            ->whereDate('periode_selesai', '>=', $hari)
+            ->tap($tahunIni)
             ->get()
             ->groupBy(fn (Anggaran $a) => $yayasan ? $a->unit->nama : $a->kategori)
             ->map(fn ($rows, $label) => [
@@ -162,6 +174,7 @@ class DashboardController extends Controller
             'transaksiTerbaru' => Transaksi::query()
                 ->tap($batas)
                 ->with('unit:id,nama')
+                ->whereYear('tanggal', $tahun)
                 ->orderByDesc('tanggal')
                 ->orderByDesc('id')
                 ->limit(5)

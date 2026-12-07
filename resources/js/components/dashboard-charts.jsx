@@ -1,3 +1,5 @@
+import { Link } from '@inertiajs/react';
+import { useState } from 'react';
 import {
     Bar,
     BarChart,
@@ -10,15 +12,16 @@ import {
     XAxis,
     YAxis,
 } from 'recharts';
-import { formatPeriode, formatRupiah } from '@/lib/utils';
+import { cn, formatPeriode, formatRupiah } from '@/lib/utils';
+import { dashboardEws } from '@/routes/keuangan/laporan';
 
-const SERI = [
+export const SERI = [
     { key: 'masuk', label: 'Pemasukan', warna: 'var(--viz-masuk)' },
     { key: 'keluar', label: 'Pengeluaran', warna: 'var(--viz-keluar)' },
 ];
 
 // Warna status sama dengan Dashboard EWS; nama dan jumlahnya selalu tertulis di legenda.
-const STATUS = [
+export const STATUS = [
     { key: 'aman', label: 'Aman', warna: '#22c55e' },
     { key: 'waspada', label: 'Waspada', warna: '#eab308' },
     { key: 'kritis', label: 'Kritis', warna: '#f97316' },
@@ -30,7 +33,7 @@ const ringkas = new Intl.NumberFormat('id-ID', {
     maximumFractionDigits: 1,
 });
 
-const TOOLTIP = {
+export const TOOLTIP = {
     background: 'var(--popover)',
     border: '1px solid var(--border)',
     borderRadius: 8,
@@ -38,7 +41,7 @@ const TOOLTIP = {
     fontSize: 13,
 };
 
-function Titik({ warna }) {
+export function Titik({ warna }) {
     return (
         <span
             aria-hidden="true"
@@ -48,23 +51,73 @@ function Titik({ warna }) {
     );
 }
 
-export function ArusKasChart({ data }) {
+const bulanSingkat = (v) => formatPeriode(v).split(' ')[0];
+
+/**
+ * Batang pemasukan vs pengeluaran. Legenda adalah tombol: klik untuk
+ * menyembunyikan satu seri; angkanya total seluruh data yang tampil.
+ */
+export function PemasukanPengeluaranChart({
+    data,
+    kunci = 'bulan',
+    labelX = bulanSingkat,
+    format = formatPeriode,
+    judulKolom = 'Bulan',
+    tabel = true,
+}) {
+    const [sembunyi, setSembunyi] = useState([]);
+    const baris = data;
+    const total = (k) => baris.reduce((n, d) => n + d[k], 0);
+
+    const ubah = (k) =>
+        setSembunyi((p) =>
+            p.includes(k)
+                ? p.filter((x) => x !== k)
+                : p.length < SERI.length - 1
+                  ? [...p, k]
+                  : p,
+        );
+
     return (
         <>
-            <ul className="mb-3 flex flex-wrap gap-4 text-xs text-muted-foreground">
-                {SERI.map((s) => (
-                    <li key={s.key} className="flex items-center gap-1.5">
-                        <Titik warna={s.warna} />
-                        {s.label}
-                    </li>
-                ))}
-            </ul>
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+                {SERI.map((s) => {
+                    const mati = sembunyi.includes(s.key);
+
+                    return (
+                        <button
+                            key={s.key}
+                            type="button"
+                            aria-pressed={!mati}
+                            onClick={() => ubah(s.key)}
+                            className={cn(
+                                'flex min-h-11 items-center gap-2 rounded-lg border px-3 text-left transition hover:bg-muted',
+                                mati ? 'opacity-50' : 'bg-muted/40',
+                            )}
+                        >
+                            <Titik warna={s.warna} />
+                            <span>
+                                <span className="block text-xs text-muted-foreground">
+                                    {s.label}
+                                </span>
+                                <span className="tabular text-sm font-semibold">
+                                    {formatRupiah(total(s.key))}
+                                </span>
+                            </span>
+                        </button>
+                    );
+                })}
+            </div>
             <ResponsiveContainer width="100%" height={240}>
-                <BarChart data={data} barGap={2} margin={{ left: 0, right: 0 }}>
+                <BarChart
+                    data={baris}
+                    barGap={2}
+                    margin={{ left: 0, right: 0 }}
+                >
                     <CartesianGrid vertical={false} stroke="var(--border)" />
                     <XAxis
-                        dataKey="bulan"
-                        tickFormatter={(v) => formatPeriode(v).split(' ')[0]}
+                        dataKey={kunci}
+                        tickFormatter={labelX}
                         tickLine={false}
                         stroke="var(--muted-foreground)"
                         fontSize={12}
@@ -80,61 +133,75 @@ export function ArusKasChart({ data }) {
                     <Tooltip
                         cursor={{ fill: 'var(--muted)' }}
                         contentStyle={TOOLTIP}
-                        labelFormatter={formatPeriode}
+                        labelFormatter={format}
                         formatter={(v, nama) => [formatRupiah(v), nama]}
                     />
-                    {SERI.map((s) => (
+                    {SERI.filter((s) => !sembunyi.includes(s.key)).map((s) => (
                         <Bar
                             key={s.key}
                             dataKey={s.key}
                             name={s.label}
                             fill={s.warna}
                             radius={[4, 4, 0, 0]}
-                            maxBarSize={22}
+                            maxBarSize={28}
                             isAnimationActive={false}
                         />
                     ))}
                 </BarChart>
             </ResponsiveContainer>
-            <details className="mt-2 text-sm">
-                <summary className="flex min-h-11 cursor-pointer items-center font-medium text-primary">
-                    Lihat angkanya
-                </summary>
-                <div className="overflow-x-auto">
-                    <table className="tabular w-full text-right text-xs">
-                        <thead className="text-muted-foreground">
-                            <tr>
-                                <th className="py-1 text-left font-medium">
-                                    Bulan
-                                </th>
-                                {SERI.map((s) => (
-                                    <th key={s.key} className="font-medium">
-                                        {s.label}
+            {tabel && (
+                <details className="mt-2 text-sm">
+                    <summary className="flex min-h-11 cursor-pointer items-center font-medium text-primary">
+                        Lihat angkanya
+                    </summary>
+                    <div className="overflow-x-auto">
+                        <table className="tabular w-full text-right text-xs">
+                            <thead className="text-muted-foreground">
+                                <tr>
+                                    <th className="py-1 text-left font-medium">
+                                        {judulKolom}
                                     </th>
-                                ))}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {data.map((d) => (
-                                <tr key={d.bulan} className="border-t">
-                                    <td className="py-1 text-left">
-                                        {formatPeriode(d.bulan)}
-                                    </td>
-                                    <td>{formatRupiah(d.masuk)}</td>
-                                    <td>{formatRupiah(d.keluar)}</td>
+                                    {SERI.map((s) => (
+                                        <th key={s.key} className="font-medium">
+                                            {s.label}
+                                        </th>
+                                    ))}
+                                    <th className="font-medium">Selisih</th>
                                 </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            </details>
+                            </thead>
+                            <tbody>
+                                {baris.map((d) => (
+                                    <tr key={d[kunci]} className="border-t">
+                                        <td className="py-1 text-left">
+                                            {format(d[kunci])}
+                                        </td>
+                                        <td>{formatRupiah(d.masuk)}</td>
+                                        <td>{formatRupiah(d.keluar)}</td>
+                                        <td>
+                                            {formatRupiah(d.masuk - d.keluar)}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
+            )}
         </>
     );
 }
 
+export const ArusKasChart = ({ data }) => (
+    <PemasukanPengeluaranChart data={data} />
+);
+
+/** Donat status RAB. Sorot irisan lewat kursor atau legenda; klik legenda membuka EWS yang sudah disaring. */
 export function StatusEwsChart({ jumlah }) {
+    const [aktif, setAktif] = useState(null);
     const data = STATUS.map((s) => ({ ...s, nilai: jumlah[s.key] ?? 0 }));
     const total = data.reduce((n, d) => n + d.nilai, 0);
+    const irisan = data.filter((d) => d.nilai > 0);
+    const sorot = data.find((d) => d.key === aktif);
 
     if (total === 0) {
         return (
@@ -150,7 +217,7 @@ export function StatusEwsChart({ jumlah }) {
                 <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                         <Pie
-                            data={data.filter((d) => d.nilai > 0)}
+                            data={irisan}
                             dataKey="nilai"
                             nameKey="label"
                             innerRadius={56}
@@ -158,29 +225,50 @@ export function StatusEwsChart({ jumlah }) {
                             stroke="var(--card)"
                             strokeWidth={2}
                             isAnimationActive={false}
+                            onMouseEnter={(_, i) => setAktif(irisan[i].key)}
+                            onMouseLeave={() => setAktif(null)}
                         >
-                            {data
-                                .filter((d) => d.nilai > 0)
-                                .map((d) => (
-                                    <Cell key={d.key} fill={d.warna} />
-                                ))}
+                            {irisan.map((d) => (
+                                <Cell
+                                    key={d.key}
+                                    fill={d.warna}
+                                    fillOpacity={
+                                        aktif && aktif !== d.key ? 0.3 : 1
+                                    }
+                                />
+                            ))}
                         </Pie>
-                        <Tooltip contentStyle={TOOLTIP} />
                     </PieChart>
                 </ResponsiveContainer>
-                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="tabular text-3xl font-bold">{total}</span>
-                    <span className="text-xs text-muted-foreground">RAB</span>
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                    <span className="tabular text-3xl font-bold">
+                        {sorot ? sorot.nilai : total}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                        {sorot ? sorot.label : 'RAB'}
+                    </span>
                 </div>
             </div>
-            <ul className="min-w-44 flex-1 divide-y text-sm">
+            <ul className="min-w-44 flex-1 text-sm">
                 {data.map((d) => (
-                    <li key={d.key} className="flex items-center gap-2 py-2">
-                        <Titik warna={d.warna} />
-                        {d.label}
-                        <span className="tabular ml-auto font-semibold">
-                            {d.nilai}
-                        </span>
+                    <li key={d.key} className="border-b last:border-0">
+                        <Link
+                            href={`${dashboardEws().url}?status=${d.key}`}
+                            onMouseEnter={() => setAktif(d.key)}
+                            onMouseLeave={() => setAktif(null)}
+                            onFocus={() => setAktif(d.key)}
+                            onBlur={() => setAktif(null)}
+                            className={cn(
+                                '-mx-2 flex min-h-11 items-center gap-2 rounded-md px-2 hover:bg-muted',
+                                aktif === d.key && 'bg-muted',
+                            )}
+                        >
+                            <Titik warna={d.warna} />
+                            {d.label}
+                            <span className="tabular ml-auto font-semibold">
+                                {d.nilai}
+                            </span>
+                        </Link>
                     </li>
                 ))}
             </ul>
@@ -188,8 +276,10 @@ export function StatusEwsChart({ jumlah }) {
     );
 }
 
-/** Peringkat kategori: satu warna, panjang batang yang membawa nilainya. */
+/** Peringkat kategori: satu warna, panjang batang membawa nilai; baris yang disorot menampilkan porsinya. */
 export function KategoriChart({ data }) {
+    const [aktif, setAktif] = useState(null);
+
     if (data.length === 0) {
         return (
             <p className="text-sm text-muted-foreground">
@@ -199,15 +289,31 @@ export function KategoriChart({ data }) {
     }
 
     const maks = Math.max(...data.map((d) => d.total));
+    const jumlah = data.reduce((n, d) => n + d.total, 0);
 
     return (
-        <ul className="space-y-3">
+        <ul className="space-y-1">
             {data.map((d) => (
-                <li key={d.kategori}>
+                <li
+                    key={d.kategori}
+                    tabIndex={0}
+                    onMouseEnter={() => setAktif(d.kategori)}
+                    onMouseLeave={() => setAktif(null)}
+                    onFocus={() => setAktif(d.kategori)}
+                    onBlur={() => setAktif(null)}
+                    className={cn(
+                        '-mx-2 rounded-md px-2 py-2 transition outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                        aktif === d.kategori && 'bg-muted',
+                        aktif && aktif !== d.kategori && 'opacity-40',
+                    )}
+                >
                     <div className="flex items-baseline justify-between gap-3 text-sm">
                         <span className="font-medium">{d.kategori}</span>
                         <span className="tabular whitespace-nowrap">
                             {formatRupiah(d.total)}
+                            <span className="ml-2 text-xs text-muted-foreground">
+                                {Math.round((d.total / jumlah) * 100)}%
+                            </span>
                         </span>
                     </div>
                     <div
