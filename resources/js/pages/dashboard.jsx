@@ -1,10 +1,11 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { ArrowDownRight, ArrowUpRight, ChevronRight } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
+import { ArusKasChart, StatusEwsChart } from '@/components/dashboard-charts';
 import {
-    ArusKasChart,
     KategoriChart,
-    StatusEwsChart,
-} from '@/components/dashboard-charts';
+    PerhatianChart,
+    SerapanChart,
+} from '@/components/dashboard-charts-lanjutan';
 import Heading from '@/components/heading';
 import { PilihTahun } from '@/components/pilih-tahun';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -38,17 +39,21 @@ export default function Dashboard({
         ? [
               {
                   label: 'RAB berstatus kritis atau melebihi anggaran',
+                  pendek: 'Kritis / melebihi',
                   value: summary.unitKritisAtauMelebihi,
                   href: dashboardEws(),
                   urgent: true,
               },
               {
                   label: 'RAB menunggu persetujuan',
+                  pendek: 'Menunggu persetujuan',
                   value: summary.rabMenungguPersetujuan,
                   href: anggaranIndex(),
               },
               {
                   label: 'Unit terdaftar',
+                  pendek: 'Unit terdaftar',
+                  info: true,
                   value: summary.totalUnit,
                   href: auth.user.role === 'admin' ? unitsIndex() : null,
               },
@@ -56,17 +61,20 @@ export default function Dashboard({
         : [
               {
                   label: 'Kategori berstatus kritis atau melebihi anggaran',
+                  pendek: 'Kritis / melebihi',
                   value: summary.unitKritisAtauMelebihi,
                   href: dashboardEws(),
                   urgent: true,
               },
               {
                   label: 'Tagihan siswa belum lunas',
+                  pendek: 'Tagihan belum lunas',
                   value: summary.tagihanBelumLunas,
                   href: tagihanSiswaIndex(),
               },
               {
                   label: 'RAB masih draft',
+                  pendek: 'RAB masih draft',
                   value: summary.rabDraft,
                   href: anggaranIndex(),
               },
@@ -160,50 +168,19 @@ export default function Dashboard({
                         <CardTitle>Perlu perhatian</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <ul className="divide-y">
-                            {perhatian.map((p) => {
-                                const aktif = p.urgent && p.value > 0;
-                                const isi = (
-                                    <>
-                                        <span className="text-sm">
-                                            {p.label}
-                                        </span>
-                                        <span
-                                            className={cn(
-                                                'tabular ml-auto text-lg font-semibold',
-                                                aktif
-                                                    ? 'text-destructive'
-                                                    : p.value === 0
-                                                      ? 'text-muted-foreground'
-                                                      : '',
-                                            )}
-                                        >
-                                            {p.value}
-                                        </span>
-                                        {p.href && (
-                                            <ChevronRight className="size-4 text-muted-foreground" />
-                                        )}
-                                    </>
-                                );
-
-                                return (
-                                    <li key={p.label}>
-                                        {p.href ? (
-                                            <Link
-                                                href={p.href}
-                                                className="-mx-2 flex items-center gap-3 rounded-md px-2 py-3 hover:bg-muted"
-                                            >
-                                                {isi}
-                                            </Link>
-                                        ) : (
-                                            <div className="flex items-center gap-3 py-3">
-                                                {isi}
-                                            </div>
-                                        )}
-                                    </li>
-                                );
-                            })}
-                        </ul>
+                        <PerhatianChart
+                            items={perhatian.filter((p) => !p.info)}
+                        />
+                        {perhatian
+                            .filter((p) => p.info)
+                            .map((p) => (
+                                <p
+                                    key={p.label}
+                                    className="mt-2 text-sm text-muted-foreground"
+                                >
+                                    {p.value} {p.label.toLowerCase()}
+                                </p>
+                            ))}
                     </CardContent>
                 </Card>
 
@@ -244,58 +221,15 @@ export default function Dashboard({
                                 : 'Serapan anggaran per kategori'}
                         </CardTitle>
                     </CardHeader>
-                    <CardContent className="space-y-4">
-                        {serapan.length === 0 && (
+                    <CardContent>
+                        {serapan.length === 0 ? (
                             <p className="text-sm text-muted-foreground">
-                                Belum ada RAB pengeluaran disetujui untuk
-                                periode berjalan.
+                                Belum ada RAB pengeluaran disetujui pada {tahun}
+                                .
                             </p>
+                        ) : (
+                            <SerapanChart data={serapan} />
                         )}
-                        {serapan.map((s) => {
-                            const persen =
-                                s.pagu > 0
-                                    ? Math.round((s.realisasi / s.pagu) * 100)
-                                    : 0;
-
-                            return (
-                                <div key={s.label}>
-                                    <div className="flex items-baseline justify-between gap-3 text-sm">
-                                        <span className="font-medium">
-                                            {s.label}
-                                        </span>
-                                        <span
-                                            className={cn(
-                                                'tabular font-semibold',
-                                                persen > 100 &&
-                                                    'text-destructive',
-                                            )}
-                                        >
-                                            {persen}%
-                                        </span>
-                                    </div>
-                                    <div
-                                        aria-hidden="true"
-                                        className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted"
-                                    >
-                                        <div
-                                            className={cn(
-                                                'h-full',
-                                                persen > 100
-                                                    ? 'bg-destructive'
-                                                    : 'bg-primary',
-                                            )}
-                                            style={{
-                                                width: `${Math.min(persen, 100)}%`,
-                                            }}
-                                        />
-                                    </div>
-                                    <p className="tabular mt-1 text-xs text-muted-foreground">
-                                        {formatRupiah(s.realisasi)} dari{' '}
-                                        {formatRupiah(s.pagu)}
-                                    </p>
-                                </div>
-                            );
-                        })}
                     </CardContent>
                 </Card>
 

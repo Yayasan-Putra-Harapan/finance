@@ -111,7 +111,7 @@ export function AppSidebar() {
         ...(isYayasan
             ? [
                   {
-                      title: 'Laporan Konsolidasi',
+                      title: 'Rekap Antar Unit',
                       href: konsolidasi(),
                       icon: ReceiptText,
                   },
