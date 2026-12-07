@@ -131,9 +131,9 @@ php artisan master:sync-karyawan
 2. Pilih unit + periode → controller query `Transaksi` + `BukuBesar`
 3. Tampilkan ringkasan pemasukan, pengeluaran, saldo bersih, saldo kas/bank
 
-**Konsolidasi yayasan:**
+**Rekap antar unit** (bukan konsolidasi: tidak ada proses persetujuan atasan):
 
-1. `superadmin`/`admin_yayasan` buka **Keuangan > Laporan > Konsolidasi**
+1. `superadmin`/`admin_yayasan` buka **Keuangan > Laporan > Rekap Antar Unit**
 2. `LaporanRingkasanService::perUnit()` aggregasi data semua unit sekaligus
 3. Tampilkan tabel per-unit + total yayasan
 

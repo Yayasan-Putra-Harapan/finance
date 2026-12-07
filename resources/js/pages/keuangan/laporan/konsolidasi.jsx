@@ -36,12 +36,12 @@ export default function LaporanKonsolidasi({
 
     return (
         <div className="flex flex-1 flex-col gap-6 p-4">
-            <Head title="Laporan Konsolidasi" />
+            <Head title="Rekap Antar Unit" />
 
             <div className="flex flex-wrap items-end justify-between gap-3">
                 <Heading
-                    title="Laporan Konsolidasi Yayasan"
-                    description={`Gabungan kondisi keuangan seluruh unit periode ${formatTanggal(periode.dari)} sampai ${formatTanggal(periode.sampai)}.`}
+                    title="Rekap Keuangan Antar Unit"
+                    description={`Rekap pemasukan, pengeluaran, dan saldo seluruh unit periode ${formatTanggal(periode.dari)} sampai ${formatTanggal(periode.sampai)}.`}
                 />
                 <PilihTahun tahun={tahun} daftar={daftarTahun} />
             </div>
@@ -197,7 +197,7 @@ LaporanKonsolidasi.layout = {
             href: dashboard(),
         },
         {
-            title: 'Laporan Konsolidasi',
+            title: 'Rekap Antar Unit',
             href: konsolidasi(),
         },
     ],

@@ -34,7 +34,7 @@ const ALUR = [
     },
     {
         judul: 'Laporan dibaca',
-        isi: 'Laporan per unit dan konsolidasi yayasan tersusun dari data yang sama.',
+        isi: 'Laporan per unit dan rekap antar unit tersusun dari data yang sama.',
     },
 ];
 
@@ -52,8 +52,8 @@ const FITUR = [
     },
     {
         id: 'laporan',
-        judul: 'Laporan konsolidasi',
-        isi: 'Pemasukan, pengeluaran, dan saldo kas seluruh unit digabung dalam satu laporan.',
+        judul: 'Rekap antar unit',
+        isi: 'Pemasukan, pengeluaran, dan saldo kas seluruh unit dirangkum dalam satu halaman.',
     },
 ];
 
@@ -112,7 +112,7 @@ const PERAN = [
     ['Bendahara Unit', 'Operasional dan RAB unitnya sendiri', 'Unit sendiri'],
     [
         'Bendahara Yayasan',
-        'Operasional, RAB, dan laporan konsolidasi',
+        'Operasional, RAB, dan rekap antar unit',
         'Semua unit',
     ],
     ['Pimpinan Yayasan', 'Menyetujui RAB dan membaca laporan', 'Semua unit'],
@@ -224,8 +224,8 @@ export default function Welcome({ ambang }) {
                     </h1>
                     <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">
                         Perencanaan anggaran dan laporan keuangan untuk yayasan
-                        dengan banyak unit sekolah, dari RAB sampai laporan
-                        konsolidasi.
+                        dengan banyak unit sekolah, dari RAB sampai rekap antar
+                        unit.
                     </p>
                     <div className="mt-8 flex flex-wrap gap-3">
                         <Button asChild className="h-12 px-6">
