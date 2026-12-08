@@ -44,6 +44,9 @@ jobs:
     needs: ci
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/master' && github.event_name == 'push'
+    permissions:
+      contents: read
+      packages: write
 
     steps:
       - name: Checkout code
@@ -51,57 +54,33 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
         with:
-          node-version: '22'
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Setup PHP
-        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+      - name: Extract Metadata (Tags & Labels)
+        id: meta
+        uses: docker/metadata-action@v5
         with:
-          php-version: '8.4'
-          tools: composer:v2
-          coverage: none
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=latest
+            type=sha,format=short
 
-      - name: Install PHP dependencies
-        run: |
-          composer install --no-interaction --prefer-dist
-          cp .env.example .env
-          php artisan key:generate
-
-      - name: Build assets
-        run: npm ci && npm run build
-
-      # Server hosting tidak punya rsync, jadi file dikirim sebagai aliran tar lewat SSH.
-      # File yang dihapus dari repo tidak ikut terhapus di server.
-      - name: Sync files to server
-        env:
-          SSH_HOST: ${{ secrets.SSH_HOST }}
-          SSH_PORT: ${{ secrets.SSH_PORT }}
-          SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
-          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
-        run: |
-          set -o pipefail
-          install -m 600 /dev/null "$RUNNER_TEMP/key"
-          printf '%s\n' "$SSH_PRIVATE_KEY" > "$RUNNER_TEMP/key"
-          tar czf - \
-            --exclude=./.git --exclude=./node_modules --exclude=./vendor \
-            --exclude=./.env --exclude=./storage/logs --exclude='./bootstrap/cache/*.php' \
-            --exclude=./.htaccess --exclude=./public/.htaccess . \
-          | ssh -i "$RUNNER_TEMP/key" -p "$SSH_PORT" -o StrictHostKeyChecking=accept-new \
-              "$SSH_USERNAME@$SSH_HOST" "cd '$DEPLOY_PATH' && tar xzf -"
-
-      - name: Post-deploy
-        uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262 # v1.2.2
+      - name: Build and Push Docker Image
+        uses: docker/build-push-action@v5
         with:
-          host: ${{ secrets.SSH_HOST }}
-          port: ${{ secrets.SSH_PORT }}
-          username: ${{ secrets.SSH_USERNAME }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          script_stop: true
-          script: |
-            cd ${{ secrets.DEPLOY_PATH }}
-            composer install --no-dev --optimize-autoloader --no-interaction --quiet
-            php artisan migrate --force
-            php artisan optimize
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VITE_APP_NAME=Keuangan Putra Harapan
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
