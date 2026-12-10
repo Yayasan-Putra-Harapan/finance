@@ -10,7 +10,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 
-export default function Login({ status, canResetPassword }) {
+export default function Login({ status, canResetPassword, ssoEnabled }) {
     return (
         <>
             <Head title="Masuk" />
@@ -83,6 +83,27 @@ export default function Login({ status, canResetPassword }) {
                                 {processing && <Spinner />}
                                 Masuk
                             </Button>
+
+                            {ssoEnabled && (
+                                <>
+                                    <div className="relative my-1 flex items-center">
+                                        <span className="w-full border-t" />
+                                        <span className="bg-background px-2 text-xs text-muted-foreground uppercase">
+                                            atau
+                                        </span>
+                                        <span className="w-full border-t" />
+                                    </div>
+                                    <Button
+                                        asChild
+                                        variant="outline"
+                                        className="w-full"
+                                    >
+                                        <a href="/auth/redirect">
+                                            Masuk dengan SSO Yayasan
+                                        </a>
+                                    </Button>
+                                </>
+                            )}
                         </div>
                     </>
                 )}

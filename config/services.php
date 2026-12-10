@@ -53,4 +53,18 @@ return [
         'anonymize' => env('YAYASAN_MASTER_ANONYMIZE', true),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Single Sign-On (OpenID Connect) Yayasan
+    |--------------------------------------------------------------------------
+    */
+    'sso' => [
+        'base_url' => env('SSO_BASE_URL', 'https://sso.putraharapan.my.id'),
+        'internal_url' => env('SSO_INTERNAL_URL'),
+        'client_id' => env('SSO_CLIENT_ID'),
+        'client_secret' => env('SSO_CLIENT_SECRET'),
+        'redirect' => env('SSO_REDIRECT_URI'),
+        'ca_bundle' => env('SSO_CA_BUNDLE', env('YAYASAN_MASTER_API_CA_BUNDLE')),
+    ],
+
 ];
