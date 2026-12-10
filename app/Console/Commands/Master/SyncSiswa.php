@@ -28,10 +28,18 @@ class SyncSiswa extends Command
         $anonim = $client->anonimkan(); // NF-02
 
         foreach ($siswa as $s) {
+            $kode = filled($s['nis'] ?? null)
+                ? (string) $s['nis']
+                : (filled($s['id'] ?? null) ? "MDM-{$s['id']}" : null);
+
+            if ($kode === null) {
+                continue;
+            }
+
             Siswa::query()->updateOrCreate(
-                ['kode_siswa' => $s['nis']],
+                ['kode_siswa' => $kode],
                 [
-                    'nama_siswa' => $anonim ? "Siswa {$s['nis']}" : $s['nama_lengkap'],
+                    'nama_siswa' => $anonim ? "Siswa {$kode}" : $s['nama_lengkap'],
                     'orang_tua_mdm_id' => $s['orang_tua_id'] ?? null,
                     'kode_unit' => $s['unit']['kode_unit'] ?? null,
                     'status_aktif' => ($s['status'] ?? 'aktif') === 'aktif',

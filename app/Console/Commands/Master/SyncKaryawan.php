@@ -28,10 +28,18 @@ class SyncKaryawan extends Command
         $anonim = $client->anonimkan(); // NF-02
 
         foreach ($karyawan as $k) {
+            $kode = filled($k['nip'] ?? null)
+                ? (string) $k['nip']
+                : (filled($k['id'] ?? null) ? "MDM-{$k['id']}" : null);
+
+            if ($kode === null) {
+                continue;
+            }
+
             Karyawan::query()->updateOrCreate(
-                ['kode_pegawai' => $k['nip']],
+                ['kode_pegawai' => $kode],
                 [
-                    'nama_pegawai' => $anonim ? "Pegawai {$k['nip']}" : $k['nama'],
+                    'nama_pegawai' => $anonim ? "Pegawai {$kode}" : $k['nama'],
                     'kode_unit' => $k['unit']['kode_unit'] ?? null,
                     'jabatan' => $k['role'] ?? null,
                     'email' => $anonim ? null : ($k['email'] ?? null),
