@@ -16,7 +16,7 @@ class ApiClient extends Model
 {
     use HasApiTokens;
 
-    protected $fillable = ['nama', 'deskripsi', 'is_aktif', 'abilities', 'pic_nama', 'pic_kontak', 'ip_diizinkan'];
+    protected $fillable = ['nama', 'deskripsi', 'is_aktif', 'abilities', 'pic_nama', 'pic_kontak', 'ip_diizinkan', 'created_by', 'sso_owner_sub'];
 
     /**
      * Daftar IP yang boleh memakai token ini; kosong berarti tanpa batasan IP.

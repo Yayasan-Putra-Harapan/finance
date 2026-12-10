@@ -477,15 +477,26 @@ export default function Welcome({ ambang }) {
                                     Sistem lain bisa membaca data keuangan lewat
                                     API dengan token yang diterbitkan admin.
                                 </p>
-                                <Button
-                                    variant="outline"
-                                    className="h-11"
-                                    asChild
-                                >
-                                    <a href={apiDocs().url}>
-                                        Baca dokumentasi API
-                                    </a>
-                                </Button>
+                                <div className="flex flex-wrap gap-2">
+                                    <Button
+                                        variant="outline"
+                                        className="h-11"
+                                        asChild
+                                    >
+                                        <a href={apiDocs().url}>
+                                            Baca dokumentasi API
+                                        </a>
+                                    </Button>
+                                    <Button
+                                        variant="secondary"
+                                        className="h-11"
+                                        asChild
+                                    >
+                                        <Link href="/api-portal">
+                                            Portal API Developer
+                                        </Link>
+                                    </Button>
+                                </div>
                             </CardContent>
                         </Card>
                     </div>

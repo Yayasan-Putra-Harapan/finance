@@ -23,6 +23,16 @@ class SsoController extends Controller
 {
     public function redirect(Request $request): RedirectResponse
     {
+        return $this->startAuthorize($request, 'login');
+    }
+
+    public function redirectApiPortal(Request $request): RedirectResponse
+    {
+        return $this->startAuthorize($request, 'api_portal');
+    }
+
+    private function startAuthorize(Request $request, string $purpose): RedirectResponse
+    {
         abort_unless($this->isConfigured(), 404);
 
         $state = Str::random(40);
@@ -30,6 +40,7 @@ class SsoController extends Controller
 
         $request->session()->put('sso_state', $state);
         $request->session()->put('sso_nonce', $nonce);
+        $request->session()->put('sso_purpose', $purpose);
 
         $query = http_build_query([
             'response_type' => 'code',
@@ -49,6 +60,7 @@ class SsoController extends Controller
 
         $expectedState = (string) $request->session()->pull('sso_state', '');
         $expectedNonce = (string) $request->session()->pull('sso_nonce', '');
+        $purpose = (string) $request->session()->pull('sso_purpose', 'login');
         $actualState = (string) $request->input('state', '');
 
         abort_if(
@@ -92,6 +104,17 @@ class SsoController extends Controller
         $email = isset($claims['email']) && is_string($claims['email']) && $claims['email'] !== ''
             ? $claims['email']
             : null;
+
+        if ($purpose === 'api_portal') {
+            $request->session()->put('api_portal_user', [
+                'sub' => $sub,
+                'name' => (string) ($claims['name'] ?? 'Pengguna SSO'),
+                'email' => $email,
+                'role' => $claims['role'] ?? null,
+            ]);
+
+            return redirect()->route('api-portal.index');
+        }
 
         $user = User::query()->where('sso_sub', $sub)->first();
         if (! $user && $email !== null) {
