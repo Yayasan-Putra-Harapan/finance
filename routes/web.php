@@ -25,6 +25,10 @@ Route::middleware('guest')->group(function () {
     Route::get('/auth/callback', [SsoController::class, 'callback'])->name('sso.callback');
 });
 
+Route::post('/logout', [SsoController::class, 'logout'])
+    ->middleware('auth')
+    ->name('logout');
+
 Route::middleware(['auth', 'verified', 'unit.assigned'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 });

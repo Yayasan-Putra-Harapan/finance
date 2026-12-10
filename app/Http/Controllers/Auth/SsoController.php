@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 class SsoController extends Controller
@@ -126,8 +128,28 @@ class SsoController extends Controller
 
         Auth::login($user, true);
         $request->session()->regenerate();
+        $request->session()->put('sso_logged_in', true);
 
         return redirect()->intended(route('dashboard'));
+    }
+
+    public function logout(Request $request): Response
+    {
+        $wasSso = (bool) $request->session()->pull('sso_logged_in', false);
+
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        if ($wasSso && $this->isConfigured()) {
+            $url = $this->baseUrl().'/oauth/logout?'.http_build_query([
+                'client_id' => config('services.sso.client_id'),
+            ]);
+
+            return Inertia::location($url);
+        }
+
+        return redirect('/');
     }
 
     /**
