@@ -104,24 +104,26 @@ Pertanyaan terbuka yang perlu dikonfirmasi:
 
 ## Kebutuhan Fungsional — Early Warning System
 
-Sistem mengklasifikasikan status serapan anggaran per kategori dan unit berdasarkan rasio serapan aktual terhadap pace waktu periode anggaran:
+Sistem mengklasifikasikan status serapan anggaran per kategori dan unit berdasarkan **rasio proyeksi terhadap pagu** (menggabungkan realisasi berjalan dengan proyeksi SES bulan berikutnya):
 
 ```latex
-\text{Expected Pace} = \frac{\text{Waktu Berjalan}}{\text{Total Durasi Periode Anggaran}} \times 100\%
+\text{Rasio Proyeksi} = \frac{\text{Realisasi Berjalan} + \text{Proyeksi SES}}{\text{Total Pagu Anggaran}}
 ```
+
+| Rasio Proyeksi                        | Status            |
+| ------------------------------------- | ----------------- |
+| < 0.80 (< 80%)                        | Aman              |
+| 0.80 – 0.89 (80% – < 90%)             | Waspada           |
+| 0.90 – 0.99 (90% – < 100%)            | Kritis            |
+| ≥ 1.00 (≥ 100%) atau realisasi > pagu | Melebihi Anggaran |
+
+Apabila riwayat transaksi pengeluaran belum mencapai 6 bulan (sehingga proyeksi SES belum tersedia), sistem menggunakan **rasio serapan terhadap expected pace waktu** sebagai cadangan:
 
 ```latex
-\text{Rasio Serapan} = \frac{\text{Persentase Serapan}}{\text{Expected Pace}}
+\text{Expected Pace} = \frac{\text{Waktu Berjalan}}{\text{Total Durasi Periode Anggaran}} \times 100\%, \qquad \text{Rasio Serapan} = \frac{\text{Persentase Serapan}}{\text{Expected Pace}}
 ```
 
-| Rasio Serapan               | Status            |
-| --------------------------- | ----------------- |
-| ≤ 1.0                       | Aman              |
-| 1.0 – 1.2                   | Waspada           |
-| 1.2 – 1.5                   | Kritis            |
-| > 1.5 atau realisasi > pagu | Melebihi Anggaran |
-
-Ambang batas (_threshold_) dapat dikonfigurasi oleh Admin Sistem. Notifikasi dikirim hanya saat status naik level (mis. Waspada ke Kritis), dipicu melalui Observer/Event Listener setiap transaksi pengeluaran disimpan, untuk menghindari notifikasi berlebihan pada transaksi kecil.
+Ambang batas (_threshold_) dapat dikonfigurasi oleh Admin Sistem. Notifikasi dikirim hanya saat status naik level (mis. Waspada ke Kritis), dipicu melalui Observer/Event Listener setiap transaksi pengeluaran disimpan serta evaluasi harian terjadwal (`ews:evaluasi`), untuk menghindari notifikasi berlebihan pada transaksi kecil.
 
 ## Kebutuhan Fungsional — Proyeksi Anggaran (SES)
 

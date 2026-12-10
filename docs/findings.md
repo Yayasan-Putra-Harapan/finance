@@ -1,0 +1,50 @@
+# Findings Integrasi Ekosistem Yayasan (SiKeu — Paket F)
+
+Dokumen ini mencatat pemetaan kebutuhan data lintas sistem untuk **Paket F (Dimas): Aplikasi Keuangan (SiKeu) & Perencanaan Keuangan**, berdasarkan pembagian paket Tugas Akhir dan arsitektur Sistem Informasi Terintegrasi Yayasan.
+
+---
+
+## 1. Peran Paket F dalam Ekosistem
+
+- **Aplikasi Keuangan (SiKeu):** pencatatan pemasukan & pengeluaran, pelacakan piutang siswa (SPP, uang pangkal, boarding fee, kegiatan), hutang vendor, **perhitungan gaji (mengambil data presensi)**, buku besar, serta laporan keuangan per unit sekolah dan konsolidasi yayasan.
+- **Aplikasi Perencanaan Keuangan:** penyusunan Rencana Anggaran Belanja (RAB) tiap sekolah dan yayasan (target pemasukan & rencana pengeluaran), pemantauan serapan melalui **Early Warning System (EWS)**, dan proyeksi realisasi dengan **Single Exponential Smoothing (SES)**.
+
+> **Catatan penting:** Dalam pembagian paket, perhitungan gaji (payroll) berada di **Paket F (Dimas/SiKeu)** dengan mengambil rekap presensi dari **Paket H (Nabil)**, sedangkan **Paket G (Edwy/SDM)** mengelola data kepegawaian (penerimaan, mutasi-promosi, SK, sertifikasi, pelatihan).
+
+---
+
+## 2. Data yang Diperlukan SiKeu dari Sistem Lain (Input / Consume)
+
+| Prioritas           | Sumber Sistem (PIC)                             | Data yang Diperlukan                                                                                                       | Tujuan di SiKeu                                                                      | Status Saat Ini                                                       |
+| ------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| **Wajib**           | **Paket A — Core Platform / MDM & SSO (Daiva)** | Master Unit, Siswa, Orang Tua/Wali, Guru/Karyawan, Vendor, Tahun Ajaran, serta autentikasi **SSO (OIDC)**                  | Referensi data statis & login terpusat                                               | **Sudah terhubung** (sinkron API MDM + SSO OIDC)                      |
+| **Tinggi**          | **Paket H — Aplikasi Presensi (Nabil)**         | Rekap presensi bulanan guru & karyawan (`kode_pegawai`, `periode`, jumlah hadir, terlambat, izin/sakit, alpha, jam lembur) | Dasar perhitungan tunjangan kehadiran/lembur & potongan gaji di modul **Penggajian** | **Belum terhubung** (masih input manual; perlu API dari tim Presensi) |
+| **Sedang**          | **Paket G — Aplikasi SDM (Edwy)**               | Status aktif/pensiun, mutasi-promosi, jabatan/SK, dan sertifikasi guru                                                     | Penentuan komponen gaji pokok & tunjangan jabatan/sertifikasi                        | **Belum terhubung** (baru ambil jabatan dasar dari MDM)               |
+| **Sedang**          | **Paket B — Aplikasi PPDB (Eka)**               | Daftar calon siswa diterima yang melakukan registrasi ulang beserta **besaran SPP yang dipilih**                           | Pembuatan otomatis `TagihanSiswa` (`uang_pangkal` & SPP awal)                        | **Belum terhubung** (masih input manual di Tagihan Siswa)             |
+| **Sedang**          | **Paket L — SISET & Sikat (Annida)**            | Purchase Order (PO) / data pembelian / tagihan supplier yang disetujui beserta jatuh temponya                              | Pembuatan otomatis `HutangVendor` dan keterkaitan realisasi RAB                      | **Belum terhubung** (masih input manual di Hutang Vendor)             |
+| **Rendah/Opsional** | **Paket E — Beasiswa (Devina)**                 | Daftar penerima beasiswa per semester & nominal/persen potongan                                                            | Penyesuaian/keringanan nominal tagihan SPP siswa                                     | **Belum terhubung**                                                   |
+| **Rendah/Opsional** | **Paket K — SiBoard / Asrama (Athaya)**         | Daftar penghuni asrama aktif per periode                                                                                   | Pembuatan otomatis `TagihanSiswa` jenis `boarding_fee`                               | **Belum terhubung**                                                   |
+
+---
+
+## 3. Data yang Perlu Di-provide SiKeu ke Sistem Lain (Output / Expose)
+
+Seluruh endpoint di bawah ini bersifat **baca-saja** di bawah `/api/v1/*` menggunakan token Sanctum per `ApiClient` (dikelola admin di **Keuangan > Klien API**).
+
+| Sistem Tujuan (PIC)                            | Kebutuhan Data                                                                         | Endpoint SiKeu                                                                                                              | Ability                                                                                  | Status                                                                                                             |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **Paket A — BI / Executive Dashboard (Daiva)** | Pendapatan, biaya, surplus/defisit, posisi kas/bank, anggaran vs realisasi, status EWS | `GET /api/v1/laporan/ringkasan`, `GET /api/v1/anggaran`, `GET /api/v1/transaksi`, `GET /api/v1/kas-bank`, `GET /api/v1/ews` | `read:laporan-ringkasan`, `read:anggaran`, `read:transaksi`, `read:kas-bank`, `read:ews` | **Sudah tersedia**                                                                                                 |
+| **Paket A — BI / Executive Dashboard (Daiva)** | Tunggakan SPP & _aging_ piutang                                                        | `GET /api/v1/tagihan-siswa` (memuat `status`, `sisa_tagihan`, `jatuh_tempo`)                                                | `read:tagihan-siswa`                                                                     | **Sudah tersedia** _(aging dapat dihitung dari `jatuh_tempo`, atau ditambah ringkasan khusus bila BI membutuhkan)_ |
+| **Paket B — PPDB (Eka)**                       | Status bayar pendaftaran / uang pangkal calon siswa                                    | `GET /api/v1/tagihan-siswa?jenis_tagihan=uang_pangkal`                                                                      | `read:tagihan-siswa`                                                                     | **Sudah tersedia**                                                                                                 |
+| **Paket M — Aplikasi Orang Tua (Ariza Nola)**  | Status tagihan SPP anak & riwayat pembayaran                                           | `GET /api/v1/tagihan-siswa`, `GET /api/v1/pembayaran-spp`                                                                   | `read:tagihan-siswa`, `read:pembayaran-spp`                                              | **Sudah tersedia**                                                                                                 |
+| **Paket K — SiBoard (Athaya)**                 | Status pembayaran biaya asrama (`boarding_fee`)                                        | `GET /api/v1/tagihan-siswa?jenis_tagihan=boarding_fee`                                                                      | `read:tagihan-siswa`                                                                     | **Sudah tersedia**                                                                                                 |
+| **Paket L — SISET & Sikat (Annida)**           | Status pelunasan invoice/hutang vendor                                                 | `GET /api/v1/hutang-vendor`                                                                                                 | `read:hutang-vendor`                                                                     | **Sudah tersedia**                                                                                                 |
+| **Paket G — SDM (Edwy)** / Portal Pegawai      | Status pembayaran gaji & nominal bersih                                                | `GET /api/v1/penggajian`                                                                                                    | `read:penggajian`                                                                        | **Sudah tersedia**                                                                                                 |
+| **Semua Sistem**                               | Referensi unit, vendor, dan metode pembayaran aktif                                    | `GET /api/v1/units`, `GET /api/v1/vendors`, `GET /api/v1/metode-pembayaran`                                                 | `read:units`, `read:vendors`, `read:metode-pembayaran`                                   | **Sudah tersedia** _(perlu commit & deploy)_                                                                       |
+
+---
+
+## 4. Ringkasan Kesenjangan (Action Items)
+
+1. **Sisi Provide (SiKeu → Sistem Lain):** Secara teknis sudah lengkap (12 endpoint `/api/v1/*`). Tinggal mendaftarkan Klien API untuk masing-masing tim (Daiva/BI, Eka/PPDB, Ariza/App Ortu, Annida/SISET, Athaya/SiBoard) dan mengonfirmasi apakah BI butuh endpoint khusus _aging_ piutang.
+2. **Sisi Consume (Sistem Lain → SiKeu):** Baru **MDM & SSO (Daiva)** yang terhubung. Prioritas berikutnya adalah menyepakati kontrak API dengan **Nabil (Paket H — Presensi)** untuk kebutuhan perhitungan gaji di SiKeu, disusul **Eka (PPDB)** dan **Annida (SISET/Sikat)** bila diperlukan otomatisasi tagihan/hutang.

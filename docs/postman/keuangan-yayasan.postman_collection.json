@@ -202,6 +202,237 @@
                             }
                         }
                     ]
+                },
+                {
+                    "name": "GET laporan/piutang-aging",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/laporan/piutang-aging",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "v1", "laporan", "piutang-aging"]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                                    "pm.test('Format JSON dengan data', () => pm.expect(pm.response.json()).to.have.property('data'));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "GET laporan/arus-kas",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/laporan/arus-kas",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "v1", "laporan", "arus-kas"]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                                    "pm.test('Format JSON dengan data', () => pm.expect(pm.response.json()).to.have.property('data'));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "GET proyeksi-ses",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/proyeksi-ses",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "v1", "proyeksi-ses"]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                                    "pm.test('Format JSON dengan data', () => pm.expect(pm.response.json()).to.have.property('data'));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "GET buku-besar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/buku-besar",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "v1", "buku-besar"]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                                    "pm.test('Format JSON dengan data', () => pm.expect(pm.response.json()).to.have.property('data'));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "GET units",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/units",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "v1", "units"]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                                    "pm.test('Format JSON dengan data', () => pm.expect(pm.response.json()).to.have.property('data'));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "GET vendors",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/vendors",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "v1", "vendors"]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                                    "pm.test('Format JSON dengan data', () => pm.expect(pm.response.json()).to.have.property('data'));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "GET metode-pembayaran",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/metode-pembayaran",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "v1", "metode-pembayaran"]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                                    "pm.test('Format JSON dengan data', () => pm.expect(pm.response.json()).to.have.property('data'));"
+                                ]
+                            }
+                        }
+                    ]
                 }
             ]
         },
