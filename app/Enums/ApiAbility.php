@@ -18,6 +18,9 @@ enum ApiAbility: string
     case Transaksi = 'read:transaksi';
     case KasBank = 'read:kas-bank';
     case Ews = 'read:ews';
+    case Units = 'read:units';
+    case Vendors = 'read:vendors';
+    case MetodePembayaran = 'read:metode-pembayaran';
 
     public function label(): string
     {
@@ -31,6 +34,9 @@ enum ApiAbility: string
             self::Transaksi => 'Transaksi Pemasukan dan Pengeluaran',
             self::KasBank => 'Saldo Kas dan Bank',
             self::Ews => 'Status Early Warning System (EWS)',
+            self::Units => 'Daftar Unit Sekolah',
+            self::Vendors => 'Daftar Vendor / Rekanan',
+            self::MetodePembayaran => 'Daftar Metode Pembayaran',
         };
     }
 
