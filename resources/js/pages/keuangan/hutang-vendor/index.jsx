@@ -30,6 +30,7 @@ export default function HutangVendorIndex({
     units,
     vendors,
     kasBankAccounts,
+    anggarans = [],
     filterUnitId,
 }) {
     const [editingId, setEditingId] = useState(null);
@@ -488,6 +489,59 @@ export default function HutangVendorIndex({
                                                                             <InputError
                                                                                 message={
                                                                                     errors.tanggal_lunas
+                                                                                }
+                                                                            />
+                                                                        </div>
+                                                                        <div className="grid gap-1.5">
+                                                                            <Label
+                                                                                htmlFor={`anggaran-${h.id}`}
+                                                                            >
+                                                                                RAB
+                                                                                /
+                                                                                Anggaran
+                                                                                (opsional)
+                                                                            </Label>
+                                                                            <NativeSelect
+                                                                                id={`anggaran-${h.id}`}
+                                                                                name="anggaran_id"
+                                                                                defaultValue=""
+                                                                            >
+                                                                                <option value="">
+                                                                                    Otomatis
+                                                                                    /
+                                                                                    tanpa
+                                                                                    RAB
+                                                                                </option>
+                                                                                {anggarans
+                                                                                    .filter(
+                                                                                        (
+                                                                                            a,
+                                                                                        ) =>
+                                                                                            a.unit_id ===
+                                                                                            h.unit_id,
+                                                                                    )
+                                                                                    .map(
+                                                                                        (
+                                                                                            a,
+                                                                                        ) => (
+                                                                                            <option
+                                                                                                key={
+                                                                                                    a.id
+                                                                                                }
+                                                                                                value={
+                                                                                                    a.id
+                                                                                                }
+                                                                                            >
+                                                                                                {
+                                                                                                    a.kategori
+                                                                                                }
+                                                                                            </option>
+                                                                                        ),
+                                                                                    )}
+                                                                            </NativeSelect>
+                                                                            <InputError
+                                                                                message={
+                                                                                    errors.anggaran_id
                                                                                 }
                                                                             />
                                                                         </div>

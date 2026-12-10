@@ -18,6 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class LaporanController extends Controller
 {
@@ -179,5 +180,111 @@ class LaporanController extends Controller
         $this->toastSuccess('Proyeksi SES berhasil disimpan.');
 
         return back();
+    }
+
+    public function exportPerUnit(Request $request, Unit $unit): StreamedResponse
+    {
+        $this->authorizeUnit($request, $unit->id);
+
+        $tahun = FilterTahun::tahun($request);
+        [$awal, $akhir] = FilterTahun::periode($tahun);
+        $periodeMulai = $request->date('dari') ?? $awal;
+        $periodeSelesai = $request->date('sampai') ?? $akhir;
+
+        $bukuBesar = BukuBesar::query()
+            ->where('unit_id', $unit->id)
+            ->whereBetween('tanggal', [$periodeMulai, $periodeSelesai])
+            ->orderBy('tanggal')
+            ->orderBy('id')
+            ->get();
+
+        $rows = $bukuBesar->map(fn (BukuBesar $b): array => [
+            $b->tanggal->format('Y-m-d'),
+            $b->akun,
+            (float) $b->debit,
+            (float) $b->kredit,
+        ])->all();
+
+        return $this->csvResponse(
+            "laporan-{$unit->kode_unit}-{$tahun}.csv",
+            ['Tanggal', 'Akun', 'Debit', 'Kredit'],
+            $rows,
+        );
+    }
+
+    public function exportKonsolidasi(Request $request): StreamedResponse
+    {
+        $tahun = FilterTahun::tahun($request);
+        [$awal, $akhir] = FilterTahun::periode($tahun);
+        $periodeMulai = $request->date('dari') ?? $awal;
+        $periodeSelesai = $request->date('sampai') ?? $akhir;
+
+        $perUnit = $this->ringkasanService->perUnit($periodeMulai, $periodeSelesai);
+
+        $rows = $perUnit->map(fn (array $u): array => [
+            $u['kode_unit'],
+            $u['unit'],
+            $u['pemasukan'],
+            $u['pengeluaran'],
+            $u['pemasukan'] - $u['pengeluaran'],
+            $u['saldo_kas_bank'],
+        ])->all();
+
+        return $this->csvResponse(
+            "rekap-antar-unit-{$tahun}.csv",
+            ['Kode Unit', 'Unit', 'Pemasukan', 'Pengeluaran', 'Surplus/Defisit', 'Saldo Kas & Bank'],
+            $rows,
+        );
+    }
+
+    public function exportDashboardEws(Request $request): StreamedResponse
+    {
+        $unitId = $this->resolveUnitId($request);
+        $tahun = FilterTahun::tahun($request);
+
+        $rows = Anggaran::query()
+            ->with('unit:id,nama')
+            ->where('jenis', 'pengeluaran')
+            ->where('status', 'disetujui')
+            ->whereDate('periode_mulai', '<=', "$tahun-12-31")
+            ->whereDate('periode_selesai', '>=', "$tahun-01-01")
+            ->when($unitId, fn ($q) => $q->where('unit_id', $unitId))
+            ->get()
+            ->map(fn (Anggaran $a) => [
+                $a->unit->nama,
+                $a->kategori,
+                (float) $a->pagu,
+                $a->realisasi(),
+                round($this->ewsService->hitungRasioSerapan($a), 2),
+                $a->rasio_proyeksi !== null ? round((float) $a->rasio_proyeksi * 100, 1) : '',
+                EwsService::label($a->status_ews),
+            ]);
+
+        return $this->csvResponse(
+            "dashboard-ews-{$tahun}.csv",
+            ['Unit', 'Kategori', 'Pagu', 'Realisasi', 'Rasio Serapan', 'Rasio Proyeksi (%)', 'Status EWS'],
+            $rows,
+        );
+    }
+
+    /**
+     * @param  list<string>  $headers
+     * @param  iterable<int, list<scalar|null>>  $rows
+     */
+    private function csvResponse(string $filename, array $headers, iterable $rows): StreamedResponse
+    {
+        return response()->streamDownload(function () use ($headers, $rows): void {
+            $handle = fopen('php://output', 'w');
+            if ($handle === false) {
+                return;
+            }
+
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, $headers);
+            foreach ($rows as $row) {
+                fputcsv($handle, $row);
+            }
+            fclose($handle);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 }

@@ -18,7 +18,7 @@ import { FormPanel } from '@/components/data-page';
 import { dashboard } from '@/routes';
 import { perUnit, proyeksiSes } from '@/routes/keuangan/laporan';
 import { index as unitsIndex } from '@/routes/keuangan/units';
-export default function UnitsIndex({ units }) {
+export default function UnitsIndex({ units, mdmConfigured = false }) {
     const { auth } = usePage().props;
     const isAdmin = auth.user.role === 'admin';
     const [editingId, setEditingId] = useState(null);
@@ -29,6 +29,25 @@ export default function UnitsIndex({ units }) {
             <Heading
                 title="Unit Sekolah"
                 description="Kelola daftar unit sekolah di bawah yayasan."
+                action={
+                    isAdmin &&
+                    mdmConfigured && (
+                        <Form {...UnitController.sync.form()}>
+                            {({ processing }) => (
+                                <Button
+                                    type="submit"
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={processing}
+                                >
+                                    {processing
+                                        ? 'Menyinkronkan...'
+                                        : 'Sinkron MDM'}
+                                </Button>
+                            )}
+                        </Form>
+                    )
+                }
             />
 
             {isAdmin && (

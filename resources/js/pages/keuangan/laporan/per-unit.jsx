@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react';
-import { ArrowDownRight, ArrowUpRight, Scale } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Download, Scale } from 'lucide-react';
 import { useState } from 'react';
+import { Button } from '@/components/ui/button';
 import {
     Table,
     TableBody,
@@ -56,7 +57,17 @@ export default function LaporanPerUnit({
                     title={`Laporan Keuangan - ${unit.nama}`}
                     description={`Periode ${formatTanggal(periode.dari)} sampai ${formatTanggal(periode.sampai)}`}
                 />
-                <PilihTahun tahun={tahun} daftar={daftarTahun} />
+                <div className="flex flex-wrap items-center gap-2">
+                    <PilihTahun tahun={tahun} daftar={daftarTahun} />
+                    <Button asChild variant="outline" size="sm">
+                        <a
+                            href={`/keuangan/laporan/unit/${unit.id}/export?tahun=${tahun}&dari=${periode.dari}&sampai=${periode.sampai}`}
+                        >
+                            <Download className="mr-1.5 size-4" />
+                            Ekspor CSV
+                        </a>
+                    </Button>
+                </div>
             </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">

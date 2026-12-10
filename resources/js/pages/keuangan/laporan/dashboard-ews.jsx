@@ -1,5 +1,7 @@
 import { Head } from '@inertiajs/react';
+import { Download } from 'lucide-react';
 import { useState } from 'react';
+import { Button } from '@/components/ui/button';
 import {
     Bar,
     BarChart,
@@ -115,6 +117,14 @@ export default function DashboardEws({
                     tahun={tahun}
                 />
                 <PilihTahun tahun={tahun} daftar={daftarTahun} />
+                <Button asChild variant="outline" size="sm">
+                    <a
+                        href={`/keuangan/laporan/dashboard-ews/export?tahun=${tahun}${filterUnitId ? `&unit_id=${filterUnitId}` : ''}`}
+                    >
+                        <Download className="mr-1.5 size-4" />
+                        Ekspor CSV
+                    </a>
+                </Button>
             </div>
 
             <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
@@ -247,7 +257,7 @@ export default function DashboardEws({
             )}
 
             <div className="overflow-x-auto rounded-lg border bg-card">
-                <Table className="w-full text-sm">
+                <Table className="tabel-kartu w-full text-sm">
                     <TableHeader className="bg-muted/50 text-left">
                         <TableRow>
                             {[
@@ -280,16 +290,28 @@ export default function DashboardEws({
                                         sorot === a.id && 'bg-muted/60',
                                     )}
                                 >
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Unit"
+                                        className="p-3"
+                                    >
                                         {a.unit}
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Kategori"
+                                        className="p-3"
+                                    >
                                         {a.kategori}
                                     </TableCell>
-                                    <TableCell className="tabular p-3">
+                                    <TableCell
+                                        data-label="Pagu"
+                                        className="tabular p-3"
+                                    >
                                         {formatRupiah(a.pagu)}
                                     </TableCell>
-                                    <TableCell className="tabular min-w-40 p-3">
+                                    <TableCell
+                                        data-label="Realisasi"
+                                        className="tabular min-w-40 p-3"
+                                    >
                                         {formatRupiah(a.realisasi)}
                                         <div
                                             aria-hidden="true"
@@ -308,19 +330,28 @@ export default function DashboardEws({
                                             {Math.round(persen)}% dari pagu
                                         </span>
                                     </TableCell>
-                                    <TableCell className="tabular p-3">
+                                    <TableCell
+                                        data-label="Kecepatan serapan"
+                                        className="tabular p-3"
+                                    >
                                         {a.rasio_serapan.toLocaleString(
                                             'id-ID',
                                             { maximumFractionDigits: 2 },
                                         )}
                                         x
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Proyeksi terhadap pagu"
+                                        className="p-3"
+                                    >
                                         {a.rasio_proyeksi === null
                                             ? 'Riwayat kurang dari 6 bulan'
                                             : `${(a.rasio_proyeksi * 100).toFixed(1)}%`}
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Status"
+                                        className="p-3"
+                                    >
                                         <EwsBadge status={a.status_ews} />
                                     </TableCell>
                                 </TableRow>

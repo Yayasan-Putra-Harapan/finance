@@ -1,9 +1,10 @@
 import { Head } from '@inertiajs/react';
-import { ArrowDownRight, ArrowUpRight, Landmark } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Download, Landmark } from 'lucide-react';
 import { PemasukanPengeluaranChart } from '@/components/dashboard-charts';
 import Heading from '@/components/heading';
 import { KartuAngka } from '@/components/kartu-angka';
 import { PilihTahun } from '@/components/pilih-tahun';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
     Table,
@@ -43,7 +44,17 @@ export default function LaporanKonsolidasi({
                     title="Rekap Keuangan Antar Unit"
                     description={`Rekap pemasukan, pengeluaran, dan saldo seluruh unit periode ${formatTanggal(periode.dari)} sampai ${formatTanggal(periode.sampai)}.`}
                 />
-                <PilihTahun tahun={tahun} daftar={daftarTahun} />
+                <div className="flex flex-wrap items-center gap-2">
+                    <PilihTahun tahun={tahun} daftar={daftarTahun} />
+                    <Button asChild variant="outline" size="sm">
+                        <a
+                            href={`/keuangan/laporan/konsolidasi/export?tahun=${tahun}&dari=${periode.dari}&sampai=${periode.sampai}`}
+                        >
+                            <Download className="mr-1.5 size-4" />
+                            Ekspor CSV
+                        </a>
+                    </Button>
+                </div>
             </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -86,7 +97,7 @@ export default function LaporanKonsolidasi({
             )}
 
             <div className="overflow-x-auto rounded-lg border bg-card">
-                <Table className="w-full text-sm">
+                <Table className="tabel-kartu w-full text-sm">
                     <TableHeader className="bg-muted/50 text-left">
                         <TableRow>
                             {[
@@ -116,16 +127,26 @@ export default function LaporanKonsolidasi({
                                     key={row.unit_id}
                                     className="border-t hover:bg-muted/40"
                                 >
-                                    <TableCell className="p-3 font-medium">
+                                    <TableCell
+                                        data-label="Unit"
+                                        className="p-3 font-medium"
+                                    >
                                         {row.unit}
                                     </TableCell>
-                                    <TableCell className="tabular p-3">
+                                    <TableCell
+                                        data-label="Pemasukan"
+                                        className="tabular p-3"
+                                    >
                                         {formatRupiah(row.pemasukan)}
                                     </TableCell>
-                                    <TableCell className="tabular p-3">
+                                    <TableCell
+                                        data-label="Pengeluaran"
+                                        className="tabular p-3"
+                                    >
                                         {formatRupiah(row.pengeluaran)}
                                     </TableCell>
                                     <TableCell
+                                        data-label="Saldo bersih"
                                         className={cn(
                                             'tabular p-3 font-medium',
                                             row.saldo_bersih < 0 &&
@@ -134,10 +155,16 @@ export default function LaporanKonsolidasi({
                                     >
                                         {formatRupiah(row.saldo_bersih)}
                                     </TableCell>
-                                    <TableCell className="tabular p-3">
+                                    <TableCell
+                                        data-label="Saldo kas & bank"
+                                        className="tabular p-3"
+                                    >
                                         {formatRupiah(row.saldo_kas_bank)}
                                     </TableCell>
-                                    <TableCell className="min-w-32 p-3">
+                                    <TableCell
+                                        data-label="Porsi saldo"
+                                        className="min-w-32 p-3"
+                                    >
                                         <div
                                             aria-hidden="true"
                                             className="h-1.5 overflow-hidden rounded-full bg-muted"

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Keuangan;
 use App\Http\Controllers\Concerns\FlashesToast;
 use App\Http\Controllers\Concerns\ScopesToUnit;
 use App\Http\Controllers\Controller;
+use App\Models\Anggaran;
 use App\Models\HutangVendor;
 use App\Models\KasBankAccount;
 use App\Models\Transaksi;
@@ -32,6 +33,12 @@ class HutangVendorController extends Controller
             'units' => Unit::query()->orderBy('nama')->get(['id', 'nama']),
             'vendors' => Vendor::query()->orderBy('nama')->get(['id', 'nama']),
             'kasBankAccounts' => KasBankAccount::query()->when($unitId, fn ($q) => $q->where('unit_id', $unitId))->get(['id', 'nama', 'unit_id']),
+            'anggarans' => Anggaran::query()
+                ->where('jenis', 'pengeluaran')
+                ->where('status', 'disetujui')
+                ->when($unitId, fn ($q) => $q->where('unit_id', $unitId))
+                ->orderBy('kategori')
+                ->get(['id', 'unit_id', 'kategori', 'periode_mulai', 'periode_selesai']),
             'filterUnitId' => $unitId,
         ]);
     }
@@ -84,10 +91,29 @@ class HutangVendorController extends Controller
         $data = $request->validate([
             'kas_bank_account_id' => ['required', 'exists:kas_bank_accounts,id'],
             'tanggal_lunas' => ['required', 'date'],
+            'anggaran_id' => ['nullable', 'exists:anggarans,id'],
         ]);
+
+        // Hubungkan ke RAB yang dipilih atau RAB hutang vendor yang berlaku agar ikut realisasi & EWS.
+        $anggaran = filled($data['anggaran_id'] ?? null)
+            ? Anggaran::query()
+                ->where('id', $data['anggaran_id'])
+                ->where('unit_id', $hutangVendor->unit_id)
+                ->where('jenis', 'pengeluaran')
+                ->where('status', 'disetujui')
+                ->first()
+            : Anggaran::query()
+                ->where('unit_id', $hutangVendor->unit_id)
+                ->where('jenis', 'pengeluaran')
+                ->where('status', 'disetujui')
+                ->whereIn('kategori', ['Pembayaran Hutang Vendor', 'Hutang Vendor'])
+                ->whereDate('periode_mulai', '<=', $data['tanggal_lunas'])
+                ->whereDate('periode_selesai', '>=', $data['tanggal_lunas'])
+                ->first();
 
         $transaksi = Transaksi::query()->create([
             'unit_id' => $hutangVendor->unit_id,
+            'anggaran_id' => $anggaran?->id,
             'vendor_id' => $hutangVendor->vendor_id,
             'kas_bank_account_id' => $data['kas_bank_account_id'],
             'created_by' => $request->user()->id,

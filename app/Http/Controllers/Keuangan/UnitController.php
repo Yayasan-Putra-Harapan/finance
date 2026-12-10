@@ -5,20 +5,49 @@ namespace App\Http\Controllers\Keuangan;
 use App\Http\Controllers\Concerns\FlashesToast;
 use App\Http\Controllers\Controller;
 use App\Models\Unit;
+use App\Services\MasterDataClient;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class UnitController extends Controller
 {
     use FlashesToast;
 
-    public function index(): Response
+    public function index(MasterDataClient $client): Response
     {
         return Inertia::render('keuangan/units/index', [
             'units' => Unit::query()->orderBy('nama')->get(),
+            'mdmConfigured' => $client->isConfigured(),
         ]);
+    }
+
+    public function sync(MasterDataClient $client): RedirectResponse
+    {
+        if (! $client->isConfigured()) {
+            $this->toastError('Integrasi MDM belum dikonfigurasi.');
+
+            return to_route('keuangan.units.index');
+        }
+
+        try {
+            $exit = Artisan::call('master:sync-all');
+        } catch (Throwable) {
+            $this->toastError('Sinkronisasi MDM gagal. Periksa koneksi atau token MDM.');
+
+            return to_route('keuangan.units.index');
+        }
+
+        if ($exit === 0) {
+            $this->toastSuccess('Data master berhasil disinkronkan dari MDM.');
+        } else {
+            $this->toastError('Sinkronisasi MDM gagal. Periksa konfigurasi MDM.');
+        }
+
+        return to_route('keuangan.units.index');
     }
 
     public function store(Request $request): RedirectResponse

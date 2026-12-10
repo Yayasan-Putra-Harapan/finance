@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth', 'verified', 'unit.assigned'])->prefix('keuangan')->name('keuangan.')->group(function () {
     // Admin saja: struktur organisasi & konfigurasi sistem.
     Route::middleware('role:admin')->group(function () {
+        Route::post('master/sync', [UnitController::class, 'sync'])->name('master.sync');
         Route::post('units', [UnitController::class, 'store'])->middleware('master.local')->name('units.store');
         Route::put('units/{unit}', [UnitController::class, 'update'])->middleware('master.local')->name('units.update');
         Route::delete('units/{unit}', [UnitController::class, 'destroy'])->middleware('master.local')->name('units.destroy');
@@ -104,6 +105,7 @@ Route::middleware(['auth', 'verified', 'unit.assigned'])->prefix('keuangan')->na
 
         // Laporan per unit & proyeksi SES.
         Route::get('laporan/unit/{unit}', [LaporanController::class, 'perUnit'])->name('laporan.per-unit');
+        Route::get('laporan/unit/{unit}/export', [LaporanController::class, 'exportPerUnit'])->name('laporan.per-unit.export');
         Route::get('laporan/unit/{unit}/proyeksi-ses', [LaporanController::class, 'proyeksiSes'])->name('laporan.proyeksi-ses');
         Route::post('laporan/unit/{unit}/proyeksi-ses', [LaporanController::class, 'simpanProyeksiSes'])->name('laporan.proyeksi-ses.store');
     });
@@ -117,9 +119,11 @@ Route::middleware(['auth', 'verified', 'unit.assigned'])->prefix('keuangan')->na
     // Laporan konsolidasi & dashboard EWS: tingkat yayasan.
     Route::middleware('role:admin,pimpinan_yayasan,bendahara_yayasan')->group(function () {
         Route::get('laporan/konsolidasi', [LaporanController::class, 'konsolidasi'])->name('laporan.konsolidasi');
+        Route::get('laporan/konsolidasi/export', [LaporanController::class, 'exportKonsolidasi'])->name('laporan.konsolidasi.export');
     });
 
     Route::get('laporan/dashboard-ews', [LaporanController::class, 'dashboardEws'])->name('laporan.dashboard-ews');
+    Route::get('laporan/dashboard-ews/export', [LaporanController::class, 'exportDashboardEws'])->name('laporan.dashboard-ews.export');
 
     Route::post('notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
     Route::post('notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
