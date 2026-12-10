@@ -1,4 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
     Table,
     TableBody,
@@ -36,8 +37,16 @@ export default function PenggajianIndex({
     kasBankAccounts,
     filterUnitId,
     karyawans,
+    presensiConfigured = false,
+    tarifDefault = {
+        tarif_hadir: 25000,
+        tarif_lembur: 50000,
+        potongan_terlambat: 25000,
+        potongan_alpha: 100000,
+    },
 }) {
     const [editingId, setEditingId] = useState(null);
+    const [hitungOtomatis, setHitungOtomatis] = useState(false);
     const draft = penggajians.filter((p) => p.status === 'draft');
     const dibayar = penggajians.filter((p) => p.status === 'dibayar');
     const total = (rows) => rows.reduce((n, r) => n + Number(r.total_gaji), 0);
@@ -70,6 +79,134 @@ export default function PenggajianIndex({
                     },
                 ]}
             />
+            <FormPanel judul="Hitung gaji dari API Presensi (Paket H)">
+                <Form
+                    {...PenggajianController.hitungPresensi.form()}
+                    className="grid grid-cols-1 gap-4 p-5 md:grid-cols-4"
+                >
+                    {({ processing, errors }) => (
+                        <>
+                            {!presensiConfigured && (
+                                <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 md:col-span-4">
+                                    API Sistem Presensi (Paket H) belum
+                                    dikonfigurasi di server. Anda tetap dapat
+                                    menghitung gaji berbasis presensi per
+                                    pegawai melalui form Tambah data gaji di
+                                    bawah.
+                                </p>
+                            )}
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="presensi_unit_id">Unit</Label>
+                                <NativeSelect
+                                    id="presensi_unit_id"
+                                    name="unit_id"
+                                    defaultValue={filterUnitId ?? ''}
+                                    required
+                                >
+                                    <option value="" disabled>
+                                        Pilih unit
+                                    </option>
+                                    {units.map((unit) => (
+                                        <option key={unit.id} value={unit.id}>
+                                            {unit.nama}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                                <InputError message={errors.unit_id} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="presensi_periode">
+                                    Periode (YYYY-MM)
+                                </Label>
+                                <Input
+                                    id="presensi_periode"
+                                    name="periode"
+                                    defaultValue={hariIni().slice(0, 7)}
+                                    required
+                                />
+                                <InputError message={errors.periode} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="gaji_pokok_default">
+                                    Gaji Pokok Default
+                                </Label>
+                                <Input
+                                    id="gaji_pokok_default"
+                                    name="gaji_pokok_default"
+                                    type="number"
+                                    min={0}
+                                    defaultValue={3500000}
+                                    required
+                                />
+                                <InputError
+                                    message={errors.gaji_pokok_default}
+                                />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="tarif_hadir">
+                                    Uang Hadir / Hari
+                                </Label>
+                                <Input
+                                    id="tarif_hadir"
+                                    name="tarif_hadir"
+                                    type="number"
+                                    min={0}
+                                    defaultValue={tarifDefault.tarif_hadir}
+                                />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="tarif_lembur">
+                                    Tarif Lembur / Jam
+                                </Label>
+                                <Input
+                                    id="tarif_lembur"
+                                    name="tarif_lembur"
+                                    type="number"
+                                    min={0}
+                                    defaultValue={tarifDefault.tarif_lembur}
+                                />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="potongan_terlambat">
+                                    Potongan Telat / Kali
+                                </Label>
+                                <Input
+                                    id="potongan_terlambat"
+                                    name="potongan_terlambat"
+                                    type="number"
+                                    min={0}
+                                    defaultValue={
+                                        tarifDefault.potongan_terlambat
+                                    }
+                                />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="potongan_alpha">
+                                    Potongan Alpha / Hari
+                                </Label>
+                                <Input
+                                    id="potongan_alpha"
+                                    name="potongan_alpha"
+                                    type="number"
+                                    min={0}
+                                    defaultValue={tarifDefault.potongan_alpha}
+                                />
+                            </div>
+                            <div className="flex items-end">
+                                <Button
+                                    disabled={processing || !presensiConfigured}
+                                    className="w-full"
+                                >
+                                    {processing
+                                        ? 'Menarik presensi...'
+                                        : 'Tarik & Hitung Gaji'}
+                                </Button>
+                            </div>
+                        </>
+                    )}
+                </Form>
+            </FormPanel>
+
             <FormPanel judul="Tambah data gaji">
                 <Form
                     {...PenggajianController.store.form()}
@@ -213,6 +350,77 @@ export default function PenggajianIndex({
                                     required
                                 />
                             </div>
+                            <div className="flex items-center gap-2 md:col-span-4">
+                                <Checkbox
+                                    id="hitung_otomatis"
+                                    name="hitung_otomatis"
+                                    value="1"
+                                    checked={hitungOtomatis}
+                                    onCheckedChange={(v) =>
+                                        setHitungOtomatis(Boolean(v))
+                                    }
+                                />
+                                <Label htmlFor="hitung_otomatis">
+                                    Hitung tunjangan &amp; potongan otomatis
+                                    dari rekap presensi
+                                </Label>
+                            </div>
+                            {hitungOtomatis && (
+                                <>
+                                    <div className="grid gap-1.5">
+                                        <Label htmlFor="hari_hadir">
+                                            Hari Hadir
+                                        </Label>
+                                        <Input
+                                            id="hari_hadir"
+                                            name="hari_hadir"
+                                            type="number"
+                                            min={0}
+                                            max={31}
+                                            defaultValue={22}
+                                        />
+                                    </div>
+                                    <div className="grid gap-1.5">
+                                        <Label htmlFor="jumlah_terlambat">
+                                            Terlambat (kali)
+                                        </Label>
+                                        <Input
+                                            id="jumlah_terlambat"
+                                            name="jumlah_terlambat"
+                                            type="number"
+                                            min={0}
+                                            max={31}
+                                            defaultValue={0}
+                                        />
+                                    </div>
+                                    <div className="grid gap-1.5">
+                                        <Label htmlFor="jumlah_alpha">
+                                            Alpha (hari)
+                                        </Label>
+                                        <Input
+                                            id="jumlah_alpha"
+                                            name="jumlah_alpha"
+                                            type="number"
+                                            min={0}
+                                            max={31}
+                                            defaultValue={0}
+                                        />
+                                    </div>
+                                    <div className="grid gap-1.5">
+                                        <Label htmlFor="jam_lembur">
+                                            Lembur (jam)
+                                        </Label>
+                                        <Input
+                                            id="jam_lembur"
+                                            name="jam_lembur"
+                                            type="number"
+                                            min={0}
+                                            step="0.5"
+                                            defaultValue={0}
+                                        />
+                                    </div>
+                                </>
+                            )}
                             <div className="flex items-end">
                                 <Button
                                     disabled={processing}
@@ -391,7 +599,15 @@ export default function PenggajianIndex({
                                         data-label="Total gaji"
                                         className="p-3"
                                     >
-                                        {formatRupiah(p.total_gaji)}
+                                        <div>{formatRupiah(p.total_gaji)}</div>
+                                        {p.hari_hadir !== null && (
+                                            <div className="text-xs text-muted-foreground">
+                                                Hadir {p.hari_hadir}h · Telat{' '}
+                                                {p.jumlah_terlambat ?? 0} ·
+                                                Alpha {p.jumlah_alpha ?? 0} ·
+                                                Lembur {p.jam_lembur ?? 0}j
+                                            </div>
+                                        )}
                                     </TableCell>
                                     <TableCell
                                         data-label="Status"

@@ -55,6 +55,17 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | REST API Sistem Presensi Yayasan (Paket H)
+    |--------------------------------------------------------------------------
+    */
+    'yayasan_presensi' => [
+        'base_url' => env('YAYASAN_PRESENSI_API_URL'),
+        'token' => env('YAYASAN_PRESENSI_API_TOKEN'),
+        'ca_bundle' => env('YAYASAN_PRESENSI_API_CA_BUNDLE', env('YAYASAN_MASTER_API_CA_BUNDLE')),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Single Sign-On (OpenID Connect) Yayasan
     |--------------------------------------------------------------------------
     */

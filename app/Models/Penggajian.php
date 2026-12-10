@@ -9,7 +9,8 @@ class Penggajian extends Model
 {
     protected $fillable = [
         'unit_id', 'transaksi_id', 'kode_pegawai', 'nama_pegawai', 'periode',
-        'gaji_pokok', 'tunjangan', 'potongan', 'total_gaji', 'status', 'tanggal_bayar',
+        'gaji_pokok', 'tunjangan', 'potongan', 'hari_hadir', 'jumlah_terlambat',
+        'jumlah_alpha', 'jam_lembur', 'sumber_presensi', 'total_gaji', 'status', 'tanggal_bayar',
     ];
 
     protected function casts(): array
@@ -18,6 +19,10 @@ class Penggajian extends Model
             'gaji_pokok' => 'decimal:2',
             'tunjangan' => 'decimal:2',
             'potongan' => 'decimal:2',
+            'hari_hadir' => 'integer',
+            'jumlah_terlambat' => 'integer',
+            'jumlah_alpha' => 'integer',
+            'jam_lembur' => 'float',
             'total_gaji' => 'decimal:2',
             'tanggal_bayar' => 'date:Y-m-d',
         ];

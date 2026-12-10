@@ -12,16 +12,19 @@ use App\Models\KasBankAccount;
 use App\Models\Penggajian;
 use App\Models\Transaksi;
 use App\Models\Unit;
+use App\Services\PayrollCalculatorService;
+use App\Services\PresensiClient;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class PenggajianController extends Controller
 {
     use FlashesToast, ResolvesMasterData, ScopesToUnit;
 
-    public function index(Request $request): Response
+    public function index(Request $request, PresensiClient $presensiClient): Response
     {
         $unitId = $this->resolveUnitId($request);
 
@@ -37,10 +40,17 @@ class PenggajianController extends Controller
             'karyawans' => Karyawan::query()->where('status_aktif', true)
                 ->when($unitId, fn ($q) => $q->where('kode_unit', Unit::query()->find($unitId)?->kode_unit))
                 ->orderBy('kode_pegawai')->get(['kode_pegawai', 'nama_pegawai']),
+            'presensiConfigured' => $presensiClient->isConfigured(),
+            'tarifDefault' => [
+                'tarif_hadir' => PayrollCalculatorService::DEFAULT_TARIF_HADIR,
+                'tarif_lembur' => PayrollCalculatorService::DEFAULT_TARIF_LEMBUR,
+                'potongan_terlambat' => PayrollCalculatorService::DEFAULT_POTONGAN_TERLAMBAT,
+                'potongan_alpha' => PayrollCalculatorService::DEFAULT_POTONGAN_ALPHA,
+            ],
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, PayrollCalculatorService $calculator): RedirectResponse
     {
         $data = $request->validate([
             'unit_id' => ['required', 'exists:units,id'],
@@ -50,17 +60,112 @@ class PenggajianController extends Controller
             'gaji_pokok' => ['required', 'numeric', 'min:0'],
             'tunjangan' => ['required', 'numeric', 'min:0'],
             'potongan' => ['required', 'numeric', 'min:0'],
+            'hitung_otomatis' => ['nullable', 'boolean'],
+            'hari_hadir' => ['nullable', 'integer', 'min:0', 'max:31'],
+            'jumlah_terlambat' => ['nullable', 'integer', 'min:0', 'max:31'],
+            'jumlah_alpha' => ['nullable', 'integer', 'min:0', 'max:31'],
+            'jam_lembur' => ['nullable', 'numeric', 'min:0', 'max:200'],
+            'tarif_hadir' => ['nullable', 'numeric', 'min:0'],
+            'tarif_lembur' => ['nullable', 'numeric', 'min:0'],
+            'potongan_terlambat' => ['nullable', 'numeric', 'min:0'],
+            'potongan_alpha' => ['nullable', 'numeric', 'min:0'],
         ]);
 
         $this->authorizeUnit($request, (int) $data['unit_id']);
         $data['nama_pegawai'] = $this->namaDariMaster(Karyawan::class, (int) $data['unit_id'], $data['kode_pegawai'] ?? null, $data['nama_pegawai'] ?? null, 'kode_pegawai');
 
+        $tunjangan = (float) $data['tunjangan'];
+        $potongan = (float) $data['potongan'];
+        $totalGaji = max(0.0, (float) $data['gaji_pokok'] + $tunjangan - $potongan);
+        $sumberPresensi = null;
+
+        if ($request->boolean('hitung_otomatis')) {
+            $hasil = $calculator->hitungDariPresensi((float) $data['gaji_pokok'], [
+                'hari_hadir' => (int) ($data['hari_hadir'] ?? 0),
+                'jumlah_terlambat' => (int) ($data['jumlah_terlambat'] ?? 0),
+                'jumlah_alpha' => (int) ($data['jumlah_alpha'] ?? 0),
+                'jam_lembur' => (float) ($data['jam_lembur'] ?? 0),
+                'tunjangan_tetap' => $tunjangan,
+                'potongan_lain' => $potongan,
+            ], [
+                'tarif_hadir' => (float) ($data['tarif_hadir'] ?? PayrollCalculatorService::DEFAULT_TARIF_HADIR),
+                'tarif_lembur' => (float) ($data['tarif_lembur'] ?? PayrollCalculatorService::DEFAULT_TARIF_LEMBUR),
+                'potongan_terlambat' => (float) ($data['potongan_terlambat'] ?? PayrollCalculatorService::DEFAULT_POTONGAN_TERLAMBAT),
+                'potongan_alpha' => (float) ($data['potongan_alpha'] ?? PayrollCalculatorService::DEFAULT_POTONGAN_ALPHA),
+            ]);
+
+            $tunjangan = $hasil['tunjangan'];
+            $potongan = $hasil['potongan'];
+            $totalGaji = $hasil['total_gaji'];
+            $sumberPresensi = 'manual';
+        }
+
         Penggajian::query()->create([
-            ...$data,
-            'total_gaji' => $data['gaji_pokok'] + $data['tunjangan'] - $data['potongan'],
+            'unit_id' => $data['unit_id'],
+            'kode_pegawai' => $data['kode_pegawai'] ?? null,
+            'nama_pegawai' => $data['nama_pegawai'],
+            'periode' => $data['periode'],
+            'gaji_pokok' => $data['gaji_pokok'],
+            'tunjangan' => $tunjangan,
+            'potongan' => $potongan,
+            'hari_hadir' => $data['hari_hadir'] ?? null,
+            'jumlah_terlambat' => $data['jumlah_terlambat'] ?? null,
+            'jumlah_alpha' => $data['jumlah_alpha'] ?? null,
+            'jam_lembur' => $data['jam_lembur'] ?? null,
+            'sumber_presensi' => $sumberPresensi,
+            'total_gaji' => $totalGaji,
             'status' => 'draft',
         ]);
         $this->toastSuccess('Data penggajian berhasil ditambahkan.');
+
+        return to_route('keuangan.penggajian.index');
+    }
+
+    public function hitungPresensi(
+        Request $request,
+        PresensiClient $client,
+        PayrollCalculatorService $calculator,
+    ): RedirectResponse {
+        $data = $request->validate([
+            'unit_id' => ['required', 'exists:units,id'],
+            'periode' => ['required', 'regex:/^\d{4}-\d{2}$/'],
+            'gaji_pokok_default' => ['required', 'numeric', 'min:0'],
+            'tarif_hadir' => ['nullable', 'numeric', 'min:0'],
+            'tarif_lembur' => ['nullable', 'numeric', 'min:0'],
+            'potongan_terlambat' => ['nullable', 'numeric', 'min:0'],
+            'potongan_alpha' => ['nullable', 'numeric', 'min:0'],
+        ]);
+
+        $this->authorizeUnit($request, (int) $data['unit_id']);
+
+        if (! $client->isConfigured()) {
+            $this->toastError('API Sistem Presensi belum dikonfigurasi. Gunakan hitung otomatis per pegawai di form tambah gaji.');
+
+            return to_route('keuangan.penggajian.index');
+        }
+
+        $unit = Unit::query()->findOrFail((int) $data['unit_id']);
+
+        try {
+            $hasil = $calculator->generateDariApi(
+                $client,
+                $unit,
+                $data['periode'],
+                (float) $data['gaji_pokok_default'],
+                [
+                    'tarif_hadir' => (float) ($data['tarif_hadir'] ?? PayrollCalculatorService::DEFAULT_TARIF_HADIR),
+                    'tarif_lembur' => (float) ($data['tarif_lembur'] ?? PayrollCalculatorService::DEFAULT_TARIF_LEMBUR),
+                    'potongan_terlambat' => (float) ($data['potongan_terlambat'] ?? PayrollCalculatorService::DEFAULT_POTONGAN_TERLAMBAT),
+                    'potongan_alpha' => (float) ($data['potongan_alpha'] ?? PayrollCalculatorService::DEFAULT_POTONGAN_ALPHA),
+                ],
+            );
+        } catch (Throwable) {
+            $this->toastError('Gagal menarik data dari API Sistem Presensi. Periksa koneksi atau token.');
+
+            return to_route('keuangan.penggajian.index');
+        }
+
+        $this->toastSuccess("{$hasil['diproses']} draf gaji berhasil dihitung dari presensi ({$hasil['dilewati_dibayar']} sudah dibayar dilewati).");
 
         return to_route('keuangan.penggajian.index');
     }

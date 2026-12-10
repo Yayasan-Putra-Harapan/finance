@@ -92,6 +92,7 @@ Route::middleware(['auth', 'verified', 'unit.assigned'])->prefix('keuangan')->na
         // Penggajian.
         Route::get('penggajian', [PenggajianController::class, 'index'])->name('penggajian.index');
         Route::post('penggajian', [PenggajianController::class, 'store'])->name('penggajian.store');
+        Route::post('penggajian/hitung-presensi', [PenggajianController::class, 'hitungPresensi'])->name('penggajian.hitung-presensi');
         Route::put('penggajian/{penggajian}', [PenggajianController::class, 'update'])->name('penggajian.update');
         Route::post('penggajian/{penggajian}/bayar', [PenggajianController::class, 'bayar'])->name('penggajian.bayar');
         Route::delete('penggajian/{penggajian}', [PenggajianController::class, 'destroy'])->name('penggajian.destroy');
