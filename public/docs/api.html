@@ -604,6 +604,32 @@
                     <a href="#laporan-ringkasan"
                         ><span class="m">GET</span> Ringkasan Laporan</a
                     >
+                    <a href="#anggaran"
+                        ><span class="m">GET</span> Anggaran (RAB)</a
+                    >
+                    <a href="#transaksi"
+                        ><span class="m">GET</span> Transaksi</a
+                    >
+                    <a href="#kas-bank"
+                        ><span class="m">GET</span> Kas &amp; Bank</a
+                    >
+                    <a href="#ews"><span class="m">GET</span> Status EWS</a>
+                    <a href="#laporan-piutang-aging"
+                        ><span class="m">GET</span> Aging Piutang</a
+                    >
+                    <a href="#laporan-arus-kas"
+                        ><span class="m">GET</span> Arus Kas Bulanan</a
+                    >
+                    <a href="#proyeksi-ses"
+                        ><span class="m">GET</span> Proyeksi SES</a
+                    >
+                    <a href="#buku-besar"
+                        ><span class="m">GET</span> Buku Besar</a
+                    >
+                    <a href="#master-referensi"
+                        ><span class="m">GET</span> Master
+                        (Unit/Vendor/Metode)</a
+                    >
                 </div>
                 <div class="grp">
                     <div class="grp-label">Lainnya</div>
@@ -616,13 +642,15 @@
                     <h1>API Integrasi Keuangan</h1>
                     <p class="lede">
                         Modul <b>Finance &amp; Accounting</b> dalam Sistem
-                        Informasi Terintegrasi Yayasan menyediakan lima endpoint
+                        Informasi Terintegrasi Yayasan menyediakan 16 endpoint
                         baca-saja di bawah <code>/api/v1/*</code> untuk paket
                         lain — Parent App, PPDB/Admission, Boarding Management,
                         Teacher/Employee App, Procurement, dan Data Integration
                         &amp; Analytics / Executive Dashboard — menarik data
-                        yang sudah dicatat bendahara. Sistem ini tidak menerima
-                        data masuk lewat API ini.
+                        yang sudah dicatat bendahara. Untuk membuat token secara
+                        mandiri via SSO, gunakan
+                        <a href="/api-portal"><b>Portal API Developer</b></a
+                        >.
                     </p>
 
                     <table class="overview">
@@ -681,16 +709,113 @@
                                 >
                             </td>
                         </tr>
+                        <tr>
+                            <td class="ep">GET /anggaran</td>
+                            <td class="ab"><code>read:anggaran</code></td>
+                            <td>
+                                <a href="#anggaran"
+                                    >Executive Dashboard — RAB &amp;
+                                    realisasi</a
+                                >
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="ep">GET /transaksi</td>
+                            <td class="ab"><code>read:transaksi</code></td>
+                            <td>
+                                <a href="#transaksi"
+                                    >Analytics &amp; audit transaksi</a
+                                >
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="ep">GET /kas-bank</td>
+                            <td class="ab"><code>read:kas-bank</code></td>
+                            <td>
+                                <a href="#kas-bank"
+                                    >Executive Dashboard — saldo kas &amp;
+                                    bank</a
+                                >
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="ep">GET /ews</td>
+                            <td class="ab"><code>read:ews</code></td>
+                            <td>
+                                <a href="#ews"
+                                    >Executive Dashboard — status EWS</a
+                                >
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="ep">GET /laporan/piutang-aging</td>
+                            <td class="ab">
+                                <code>read:tagihan-siswa</code> /
+                                <code>read:laporan-ringkasan</code>
+                            </td>
+                            <td>
+                                <a href="#laporan-piutang-aging"
+                                    >BI — tunggakan &amp; aging piutang SPP</a
+                                >
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="ep">GET /laporan/arus-kas</td>
+                            <td class="ab">
+                                <code>read:laporan-ringkasan</code>
+                            </td>
+                            <td>
+                                <a href="#laporan-arus-kas"
+                                    >BI — tren arus kas bulanan &amp;
+                                    kategori</a
+                                >
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="ep">GET /proyeksi-ses</td>
+                            <td class="ab"><code>read:ews</code></td>
+                            <td>
+                                <a href="#proyeksi-ses"
+                                    >BI — proyeksi SES &amp; akurasi MAPE</a
+                                >
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="ep">GET /buku-besar</td>
+                            <td class="ab"><code>read:transaksi</code></td>
+                            <td>
+                                <a href="#buku-besar"
+                                    >BI &amp; audit — jurnal debit/kredit</a
+                                >
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="ep">
+                                GET /units, /vendors, /metode-pembayaran
+                            </td>
+                            <td class="ab">
+                                <code>read:units</code>,
+                                <code>read:vendors</code>,
+                                <code>read:metode-pembayaran</code>
+                            </td>
+                            <td>
+                                <a href="#master-referensi"
+                                    >Referensi master data keuangan</a
+                                >
+                            </td>
+                        </tr>
                     </table>
                 </section>
 
                 <section class="doc-section" id="akses">
                     <h2>Klien &amp; ability</h2>
                     <p class="used-by">
-                        Sistem eksternal tidak login sebagai pengguna manusia.
-                        Setiap sistem didaftarkan sebagai satu
-                        <b>Klien API</b> oleh admin di
-                        <b>Keuangan &gt; Klien API</b>.
+                        Developer/PIC sistem lain dapat membuat token sendiri
+                        lewat
+                        <a href="/api-portal"><b>Portal API Developer</b></a>
+                        (login dengan SSO Yayasan — otomatis mendapat akses baca
+                        ke seluruh endpoint), atau meminta admin keuangan di
+                        <code>Keuangan &gt; Klien API</code>.
                     </p>
                     <ol class="steps">
                         <li>
@@ -840,7 +965,7 @@
                             </button>
                         </div>
                         <pre><code>curl -H "Authorization: Bearer &lt;token&gt;" \
-  "https://finance.yayasan.test/api/v1/pembayaran-spp?kode_unit=U1&amp;periode=2026-10"</code></pre>
+  "https://finance.putraharapan.my.id/api/v1/pembayaran-spp?kode_unit=U1&amp;periode=2026-10"</code></pre>
                     </div>
 
                     <h3>Contoh response</h3>
@@ -947,7 +1072,7 @@
                             </button>
                         </div>
                         <pre><code>curl -H "Authorization: Bearer &lt;token&gt;" \
-  "https://finance.yayasan.test/api/v1/tagihan-siswa?kode_siswa=S-0001&amp;jenis_tagihan=uang_pangkal"</code></pre>
+  "https://finance.putraharapan.my.id/api/v1/tagihan-siswa?kode_siswa=S-0001&amp;jenis_tagihan=uang_pangkal"</code></pre>
                     </div>
 
                     <h3>Contoh response</h3>
@@ -1036,7 +1161,7 @@
                             </button>
                         </div>
                         <pre><code>curl -H "Authorization: Bearer &lt;token&gt;" \
-  "https://finance.yayasan.test/api/v1/hutang-vendor?status=belum_lunas"</code></pre>
+  "https://finance.putraharapan.my.id/api/v1/hutang-vendor?status=belum_lunas"</code></pre>
                     </div>
 
                     <h3>Contoh response</h3>
@@ -1135,7 +1260,7 @@
                             </button>
                         </div>
                         <pre><code>curl -H "Authorization: Bearer &lt;token&gt;" \
-  "https://finance.yayasan.test/api/v1/penggajian?kode_pegawai=P-001&amp;periode=2026-10"</code></pre>
+  "https://finance.putraharapan.my.id/api/v1/penggajian?kode_pegawai=P-001&amp;periode=2026-10"</code></pre>
                     </div>
 
                     <h3>Contoh response</h3>
@@ -1224,7 +1349,7 @@
                             </button>
                         </div>
                         <pre><code>curl -H "Authorization: Bearer &lt;token&gt;" \
-  "https://finance.yayasan.test/api/v1/laporan/ringkasan?dari=2026-01-01&amp;sampai=2026-12-31"</code></pre>
+  "https://finance.putraharapan.my.id/api/v1/laporan/ringkasan?dari=2026-01-01&amp;sampai=2026-12-31"</code></pre>
                     </div>
 
                     <h3>Contoh response</h3>
@@ -1255,6 +1380,143 @@
   }
 }</code></pre>
                     </div>
+                </section>
+
+                <section class="doc-section" id="anggaran">
+                    <div class="ep-head">
+                        <span class="method">GET</span
+                        ><span class="path">/api/v1/anggaran</span
+                        ><span class="ab-pill">read:anggaran</span>
+                    </div>
+                    <p class="used-by">
+                        Daftar RAB/anggaran per unit beserta pagu, realisasi,
+                        dan status EWS. Filter: <code>kode_unit</code>,
+                        <code>tahun</code>, <code>jenis</code>,
+                        <code>status</code>, <code>per_page</code>.
+                    </p>
+                </section>
+
+                <section class="doc-section" id="transaksi">
+                    <div class="ep-head">
+                        <span class="method">GET</span
+                        ><span class="path">/api/v1/transaksi</span
+                        ><span class="ab-pill">read:transaksi</span>
+                    </div>
+                    <p class="used-by">
+                        Daftar transaksi masuk dan keluar terpaginasi. Filter:
+                        <code>kode_unit</code>, <code>jenis</code>,
+                        <code>kategori</code>, <code>dari</code>,
+                        <code>sampai</code>, <code>per_page</code>.
+                    </p>
+                </section>
+
+                <section class="doc-section" id="kas-bank">
+                    <div class="ep-head">
+                        <span class="method">GET</span
+                        ><span class="path">/api/v1/kas-bank</span
+                        ><span class="ab-pill">read:kas-bank</span>
+                    </div>
+                    <p class="used-by">
+                        Saldo akun kas dan bank per unit (tanpa nomor rekening).
+                        Filter: <code>kode_unit</code>,
+                        <code>jenis</code> (<code>kas</code> /
+                        <code>bank</code>).
+                    </p>
+                </section>
+
+                <section class="doc-section" id="ews">
+                    <div class="ep-head">
+                        <span class="method">GET</span
+                        ><span class="path">/api/v1/ews</span
+                        ><span class="ab-pill">read:ews</span>
+                    </div>
+                    <p class="used-by">
+                        Status Early Warning System (<code>aman</code>,
+                        <code>waspada</code>, <code>kritis</code>,
+                        <code>melebihi_anggaran</code>) beserta rasio serapan
+                        dan rasio proyeksi SES. Filter: <code>kode_unit</code>,
+                        <code>tahun</code>, <code>status_ews</code>,
+                        <code>per_page</code>.
+                    </p>
+                </section>
+
+                <section class="doc-section" id="laporan-piutang-aging">
+                    <div class="ep-head">
+                        <span class="method">GET</span
+                        ><span class="path">/api/v1/laporan/piutang-aging</span
+                        ><span class="ab-pill"
+                            >read:tagihan-siswa / read:laporan-ringkasan</span
+                        >
+                    </div>
+                    <p class="used-by">
+                        Ringkasan total tunggakan tagihan siswa dan
+                        pengelompokan umur piutang
+                        (<code>belum_jatuh_tempo</code>, <code>1_30_hari</code>,
+                        <code>31_60_hari</code>, <code>61_90_hari</code>,
+                        <code>lebih_90_hari</code>) serta rincian per unit.
+                        Filter: <code>kode_unit</code>,
+                        <code>jenis_tagihan</code>, <code>tanggal_acuan</code>.
+                    </p>
+                </section>
+
+                <section class="doc-section" id="laporan-arus-kas">
+                    <div class="ep-head">
+                        <span class="method">GET</span
+                        ><span class="path">/api/v1/laporan/arus-kas</span
+                        ><span class="ab-pill">read:laporan-ringkasan</span>
+                    </div>
+                    <p class="used-by">
+                        Deret waktu arus kas bulanan (12 bulan) berisi
+                        pemasukan, pengeluaran, surplus/defisit, dan total
+                        pengeluaran per kategori. Filter: <code>tahun</code>,
+                        <code>kode_unit</code>.
+                    </p>
+                </section>
+
+                <section class="doc-section" id="proyeksi-ses">
+                    <div class="ep-head">
+                        <span class="method">GET</span
+                        ><span class="path">/api/v1/proyeksi-ses</span
+                        ><span class="ab-pill">read:ews</span>
+                    </div>
+                    <p class="used-by">
+                        Hasil proyeksi
+                        <i>Single Exponential Smoothing</i> tersimpan beserta
+                        nilai <code>alpha</code> dan <code>mape</code>. Filter:
+                        <code>kode_unit</code>, <code>kategori</code>,
+                        <code>periode</code>, <code>per_page</code>.
+                    </p>
+                </section>
+
+                <section class="doc-section" id="buku-besar">
+                    <div class="ep-head">
+                        <span class="method">GET</span
+                        ><span class="path">/api/v1/buku-besar</span
+                        ><span class="ab-pill">read:transaksi</span>
+                    </div>
+                    <p class="used-by">
+                        Entri jurnal buku besar (debit/kredit) per unit dan
+                        tanggal. Filter: <code>kode_unit</code>,
+                        <code>akun</code>, <code>dari</code>,
+                        <code>sampai</code>, <code>per_page</code>.
+                    </p>
+                </section>
+
+                <section class="doc-section" id="master-referensi">
+                    <div class="ep-head">
+                        <span class="method">GET</span
+                        ><span class="path"
+                            >/api/v1/units &middot; /vendors &middot;
+                            /metode-pembayaran</span
+                        ><span class="ab-pill"
+                            >read:units / read:vendors /
+                            read:metode-pembayaran</span
+                        >
+                    </div>
+                    <p class="used-by">
+                        Daftar referensi unit sekolah, rekanan vendor, dan
+                        metode pembayaran aktif.
+                    </p>
                 </section>
 
                 <section class="doc-section" id="scope">

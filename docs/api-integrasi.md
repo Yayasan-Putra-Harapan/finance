@@ -30,9 +30,10 @@ ini — hanya menyediakan data yang sudah dicatat bendahara.
 
 ## Model akses: klien & ability
 
-Sistem eksternal **tidak** login sebagai pengguna manusia. Setiap sistem didaftarkan
-sebagai satu **Klien API** (`App\Models\ApiClient`) oleh admin di
-**Keuangan > Klien API** (`/keuangan/api-clients`):
+Sistem eksternal **tidak** login sebagai pengguna manusia saat memanggil API. Token Sanctum diterbitkan melalui dua jalur:
+
+- **Mandiri (Developer/PIC sistem lain):** Buka `/api-portal` dan login memakai **SSO Yayasan** untuk membuat & mengelola Klien API milik sendiri (otomatis mendapat akses baca ke seluruh endpoint `/api/v1/*`, tanpa masuk ke dashboard keuangan).
+- **Admin Keuangan:** Mengelola seluruh Klien API beserta pembatasan ability & IP secara rinci di **Keuangan > Klien API** (`/keuangan/api-clients`).
 
 1. Admin memberi nama klien (mis. "PPDB" atau "Parent App") dan mencentang ability
    mana saja yang boleh diakses klien itu — hanya yang dibutuhkan, tidak semua.
