@@ -1390,10 +1390,91 @@
                     </div>
                     <p class="used-by">
                         Daftar RAB/anggaran per unit beserta pagu, realisasi,
-                        dan status EWS. Filter: <code>kode_unit</code>,
-                        <code>tahun</code>, <code>jenis</code>,
-                        <code>status</code>, <code>per_page</code>.
+                        dan status EWS.
                     </p>
+                    <h3>Parameter query (semua opsional)</h3>
+                    <table class="params">
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Tipe</th>
+                            <th>Keterangan</th>
+                        </tr>
+                        <tr>
+                            <td class="param">kode_unit</td>
+                            <td class="type">string</td>
+                            <td>
+                                Filter kode unit dari MDM (mis. <code>SD</code>,
+                                <code>SMP</code>).
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="param">tahun</td>
+                            <td class="type">integer</td>
+                            <td>
+                                Filter tahun periode anggaran (mis.
+                                <code>2026</code>).
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="param">jenis</td>
+                            <td class="type">string</td>
+                            <td>
+                                <code>pemasukan</code> atau
+                                <code>pengeluaran</code>.
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="param">status</td>
+                            <td class="type">string</td>
+                            <td>
+                                <code>draft</code>, <code>diajukan</code>,
+                                <code>disetujui</code>, atau
+                                <code>ditolak</code>.
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="param">per_page</td>
+                            <td class="type">integer</td>
+                            <td>1–100 (default <code>25</code>).</td>
+                        </tr>
+                    </table>
+                    <h3>Contoh request</h3>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>bash</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>curl -H "Authorization: Bearer &lt;token&gt;" \
+  "https://finance.putraharapan.my.id/api/v1/anggaran?kode_unit=SD&amp;tahun=2026&amp;jenis=pengeluaran"</code></pre>
+                    </div>
+                    <h3>Contoh response</h3>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>json</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>{
+  <span class="tok-key">"data"</span>: [
+    {
+      <span class="tok-key">"id"</span>: 3,
+      <span class="tok-key">"unit"</span>: { <span class="tok-key">"kode_unit"</span>: <span class="tok-str">"SD"</span>, <span class="tok-key">"nama"</span>: <span class="tok-str">"SD Putra Harapan"</span> },
+      <span class="tok-key">"jenis"</span>: <span class="tok-str">"pengeluaran"</span>,
+      <span class="tok-key">"kategori"</span>: <span class="tok-str">"Operasional"</span>,
+      <span class="tok-key">"pagu"</span>: 120000000,
+      <span class="tok-key">"realisasi"</span>: 45000000,
+      <span class="tok-key">"periode_mulai"</span>: <span class="tok-str">"2026-01-01"</span>,
+      <span class="tok-key">"periode_selesai"</span>: <span class="tok-str">"2026-12-31"</span>,
+      <span class="tok-key">"status"</span>: <span class="tok-str">"disetujui"</span>,
+      <span class="tok-key">"status_ews"</span>: <span class="tok-str">"aman"</span>
+    }
+  ],
+  <span class="tok-key">"meta"</span>: { <span class="tok-key">"current_page"</span>: 1, <span class="tok-key">"per_page"</span>: 25, <span class="tok-key">"total"</span>: 1 }
+}</code></pre>
+                    </div>
                 </section>
 
                 <section class="doc-section" id="transaksi">
@@ -1403,11 +1484,86 @@
                         ><span class="ab-pill">read:transaksi</span>
                     </div>
                     <p class="used-by">
-                        Daftar transaksi masuk dan keluar terpaginasi. Filter:
-                        <code>kode_unit</code>, <code>jenis</code>,
-                        <code>kategori</code>, <code>dari</code>,
-                        <code>sampai</code>, <code>per_page</code>.
+                        Daftar transaksi pemasukan dan pengeluaran yang sudah
+                        dicatat bendahara.
                     </p>
+                    <h3>Parameter query (semua opsional)</h3>
+                    <table class="params">
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Tipe</th>
+                            <th>Keterangan</th>
+                        </tr>
+                        <tr>
+                            <td class="param">kode_unit</td>
+                            <td class="type">string</td>
+                            <td>Filter kode unit.</td>
+                        </tr>
+                        <tr>
+                            <td class="param">jenis</td>
+                            <td class="type">string</td>
+                            <td>
+                                <code>masuk</code> atau <code>keluar</code>.
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="param">kategori</td>
+                            <td class="type">string</td>
+                            <td>
+                                Nama kategori transaksi (mis. <code>SPP</code>,
+                                <code>Operasional</code>).
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="param">dari</td>
+                            <td class="type">date</td>
+                            <td>Tanggal mulai (<code>Y-m-d</code>).</td>
+                        </tr>
+                        <tr>
+                            <td class="param">sampai</td>
+                            <td class="type">date</td>
+                            <td>Tanggal akhir (<code>Y-m-d</code>).</td>
+                        </tr>
+                        <tr>
+                            <td class="param">per_page</td>
+                            <td class="type">integer</td>
+                            <td>1–100 (default <code>25</code>).</td>
+                        </tr>
+                    </table>
+                    <h3>Contoh request</h3>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>bash</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>curl -H "Authorization: Bearer &lt;token&gt;" \
+  "https://finance.putraharapan.my.id/api/v1/transaksi?kode_unit=SD&amp;jenis=keluar&amp;dari=2026-01-01"</code></pre>
+                    </div>
+                    <h3>Contoh response</h3>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>json</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>{
+  <span class="tok-key">"data"</span>: [
+    {
+      <span class="tok-key">"id"</span>: 18,
+      <span class="tok-key">"unit"</span>: { <span class="tok-key">"kode_unit"</span>: <span class="tok-str">"SD"</span>, <span class="tok-key">"nama"</span>: <span class="tok-str">"SD Putra Harapan"</span> },
+      <span class="tok-key">"jenis"</span>: <span class="tok-str">"keluar"</span>,
+      <span class="tok-key">"kategori"</span>: <span class="tok-str">"Operasional"</span>,
+      <span class="tok-key">"nominal"</span>: 1500000,
+      <span class="tok-key">"tanggal"</span>: <span class="tok-str">"2026-10-12"</span>,
+      <span class="tok-key">"keterangan"</span>: <span class="tok-str">"Pembelian ATK bulan Oktober"</span>
+    }
+  ],
+  <span class="tok-key">"meta"</span>: { <span class="tok-key">"current_page"</span>: 1, <span class="tok-key">"per_page"</span>: 25, <span class="tok-key">"total"</span>: 1 }
+}</code></pre>
+                    </div>
                 </section>
 
                 <section class="doc-section" id="kas-bank">
@@ -1417,11 +1573,59 @@
                         ><span class="ab-pill">read:kas-bank</span>
                     </div>
                     <p class="used-by">
-                        Saldo akun kas dan bank per unit (tanpa nomor rekening).
-                        Filter: <code>kode_unit</code>,
-                        <code>jenis</code> (<code>kas</code> /
-                        <code>bank</code>).
+                        Saldo terkini akun kas dan bank per unit (nomor rekening
+                        tidak disertakan).
                     </p>
+                    <h3>Parameter query (semua opsional)</h3>
+                    <table class="params">
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Tipe</th>
+                            <th>Keterangan</th>
+                        </tr>
+                        <tr>
+                            <td class="param">kode_unit</td>
+                            <td class="type">string</td>
+                            <td>Filter kode unit.</td>
+                        </tr>
+                        <tr>
+                            <td class="param">jenis</td>
+                            <td class="type">string</td>
+                            <td><code>kas</code> atau <code>bank</code>.</td>
+                        </tr>
+                    </table>
+                    <h3>Contoh request</h3>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>bash</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>curl -H "Authorization: Bearer &lt;token&gt;" \
+  "https://finance.putraharapan.my.id/api/v1/kas-bank?kode_unit=SD"</code></pre>
+                    </div>
+                    <h3>Contoh response</h3>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>json</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>{
+  <span class="tok-key">"data"</span>: [
+    {
+      <span class="tok-key">"id"</span>: 1,
+      <span class="tok-key">"unit"</span>: { <span class="tok-key">"kode_unit"</span>: <span class="tok-str">"SD"</span>, <span class="tok-key">"nama"</span>: <span class="tok-str">"SD Putra Harapan"</span> },
+      <span class="tok-key">"nama"</span>: <span class="tok-str">"Kas Tunai SD"</span>,
+      <span class="tok-key">"jenis"</span>: <span class="tok-str">"kas"</span>,
+      <span class="tok-key">"saldo"</span>: 25000000
+    }
+  ],
+  <span class="tok-key">"meta"</span>: { <span class="tok-key">"total_saldo"</span>: 25000000 }
+}</code></pre>
+                    </div>
                 </section>
 
                 <section class="doc-section" id="ews">
@@ -1433,11 +1637,77 @@
                     <p class="used-by">
                         Status Early Warning System (<code>aman</code>,
                         <code>waspada</code>, <code>kritis</code>,
-                        <code>melebihi_anggaran</code>) beserta rasio serapan
-                        dan rasio proyeksi SES. Filter: <code>kode_unit</code>,
-                        <code>tahun</code>, <code>status_ews</code>,
-                        <code>per_page</code>.
+                        <code>melebihi_anggaran</code>) per RAB pengeluaran yang
+                        disetujui.
                     </p>
+                    <h3>Parameter query (semua opsional)</h3>
+                    <table class="params">
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Tipe</th>
+                            <th>Keterangan</th>
+                        </tr>
+                        <tr>
+                            <td class="param">kode_unit</td>
+                            <td class="type">string</td>
+                            <td>Filter kode unit.</td>
+                        </tr>
+                        <tr>
+                            <td class="param">status_ews</td>
+                            <td class="type">string</td>
+                            <td>
+                                <code>aman</code>, <code>waspada</code>,
+                                <code>kritis</code>, atau
+                                <code>melebihi_anggaran</code>.
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="param">tahun</td>
+                            <td class="type">integer</td>
+                            <td>Filter tahun anggaran.</td>
+                        </tr>
+                        <tr>
+                            <td class="param">per_page</td>
+                            <td class="type">integer</td>
+                            <td>1–100 (default <code>25</code>).</td>
+                        </tr>
+                    </table>
+                    <h3>Contoh request</h3>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>bash</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>curl -H "Authorization: Bearer &lt;token&gt;" \
+  "https://finance.putraharapan.my.id/api/v1/ews?tahun=2026"</code></pre>
+                    </div>
+                    <h3>Contoh response</h3>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>json</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>{
+  <span class="tok-key">"data"</span>: [
+    {
+      <span class="tok-key">"id"</span>: 3,
+      <span class="tok-key">"unit"</span>: { <span class="tok-key">"kode_unit"</span>: <span class="tok-str">"SD"</span>, <span class="tok-key">"nama"</span>: <span class="tok-str">"SD Putra Harapan"</span> },
+      <span class="tok-key">"kategori"</span>: <span class="tok-str">"Operasional"</span>,
+      <span class="tok-key">"pagu"</span>: 120000000,
+      <span class="tok-key">"realisasi"</span>: 96000000,
+      <span class="tok-key">"rasio_serapan"</span>: 1.05,
+      <span class="tok-key">"rasio_proyeksi"</span>: 0.88,
+      <span class="tok-key">"status_ews"</span>: <span class="tok-str">"waspada"</span>,
+      <span class="tok-key">"status_label"</span>: <span class="tok-str">"Waspada"</span>
+    }
+  ],
+  <span class="tok-key">"meta"</span>: { <span class="tok-key">"current_page"</span>: 1, <span class="tok-key">"last_page"</span>: 1, <span class="tok-key">"per_page"</span>: 25, <span class="tok-key">"total"</span>: 1 }
+}</code></pre>
+                    </div>
                 </section>
 
                 <section class="doc-section" id="laporan-piutang-aging">
@@ -1450,13 +1720,77 @@
                     </div>
                     <p class="used-by">
                         Ringkasan total tunggakan tagihan siswa dan
-                        pengelompokan umur piutang
-                        (<code>belum_jatuh_tempo</code>, <code>1_30_hari</code>,
-                        <code>31_60_hari</code>, <code>61_90_hari</code>,
-                        <code>lebih_90_hari</code>) serta rincian per unit.
-                        Filter: <code>kode_unit</code>,
-                        <code>jenis_tagihan</code>, <code>tanggal_acuan</code>.
+                        pengelompokan umur piutang (<i>aging buckets</i>) per
+                        tanggal acuan dan per unit untuk Executive Dashboard /
+                        BI.
                     </p>
+                    <h3>Parameter query (semua opsional)</h3>
+                    <table class="params">
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Tipe</th>
+                            <th>Keterangan</th>
+                        </tr>
+                        <tr>
+                            <td class="param">kode_unit</td>
+                            <td class="type">string</td>
+                            <td>Filter kode unit.</td>
+                        </tr>
+                        <tr>
+                            <td class="param">jenis_tagihan</td>
+                            <td class="type">string</td>
+                            <td>
+                                <code>spp</code>, <code>uang_pangkal</code>,
+                                <code>boarding_fee</code>, atau
+                                <code>kegiatan</code>.
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="param">tanggal_acuan</td>
+                            <td class="type">date</td>
+                            <td>
+                                Tanggal acuan hitung keterlambatan
+                                (<code>Y-m-d</code>). Default: hari ini.
+                            </td>
+                        </tr>
+                    </table>
+                    <h3>Contoh request</h3>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>bash</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>curl -H "Authorization: Bearer &lt;token&gt;" \
+  "https://finance.putraharapan.my.id/api/v1/laporan/piutang-aging?jenis_tagihan=spp"</code></pre>
+                    </div>
+                    <h3>Contoh response</h3>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>json</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>{
+  <span class="tok-key">"data"</span>: {
+    <span class="tok-key">"tanggal_acuan"</span>: <span class="tok-str">"2026-12-11"</span>,
+    <span class="tok-key">"jumlah_tagihan"</span>: 3,
+    <span class="tok-key">"total_tunggakan"</span>: 1400000,
+    <span class="tok-key">"aging"</span>: {
+      <span class="tok-key">"belum_jatuh_tempo"</span>: { <span class="tok-key">"jumlah"</span>: 1, <span class="tok-key">"total"</span>: 500000 },
+      <span class="tok-key">"1_30_hari"</span>: { <span class="tok-key">"jumlah"</span>: 1, <span class="tok-key">"total"</span>: 300000 },
+      <span class="tok-key">"31_60_hari"</span>: { <span class="tok-key">"jumlah"</span>: 0, <span class="tok-key">"total"</span>: 0 },
+      <span class="tok-key">"61_90_hari"</span>: { <span class="tok-key">"jumlah"</span>: 0, <span class="tok-key">"total"</span>: 0 },
+      <span class="tok-key">"lebih_90_hari"</span>: { <span class="tok-key">"jumlah"</span>: 1, <span class="tok-key">"total"</span>: 600000 }
+    },
+    <span class="tok-key">"per_unit"</span>: [
+      { <span class="tok-key">"kode_unit"</span>: <span class="tok-str">"SD"</span>, <span class="tok-key">"nama"</span>: <span class="tok-str">"SD Putra Harapan"</span>, <span class="tok-key">"jumlah_tagihan"</span>: 3, <span class="tok-key">"total_tunggakan"</span>: 1400000 }
+    ]
+  }
+}</code></pre>
+                    </div>
                 </section>
 
                 <section class="doc-section" id="laporan-arus-kas">
@@ -1466,11 +1800,62 @@
                         ><span class="ab-pill">read:laporan-ringkasan</span>
                     </div>
                     <p class="used-by">
-                        Deret waktu arus kas bulanan (12 bulan) berisi
-                        pemasukan, pengeluaran, surplus/defisit, dan total
-                        pengeluaran per kategori. Filter: <code>tahun</code>,
-                        <code>kode_unit</code>.
+                        Deret waktu arus kas bulanan (12 bulan) beserta total
+                        pengeluaran per kategori dalam satu tahun.
                     </p>
+                    <h3>Parameter query (semua opsional)</h3>
+                    <table class="params">
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Tipe</th>
+                            <th>Keterangan</th>
+                        </tr>
+                        <tr>
+                            <td class="param">tahun</td>
+                            <td class="type">integer</td>
+                            <td>Tahun laporan (default: tahun berjalan).</td>
+                        </tr>
+                        <tr>
+                            <td class="param">kode_unit</td>
+                            <td class="type">string</td>
+                            <td>Filter kode unit.</td>
+                        </tr>
+                    </table>
+                    <h3>Contoh request</h3>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>bash</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>curl -H "Authorization: Bearer &lt;token&gt;" \
+  "https://finance.putraharapan.my.id/api/v1/laporan/arus-kas?tahun=2026&amp;kode_unit=SMP"</code></pre>
+                    </div>
+                    <h3>Contoh response</h3>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>json</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>{
+  <span class="tok-key">"data"</span>: [
+    { <span class="tok-key">"bulan"</span>: <span class="tok-str">"2026-01"</span>, <span class="tok-key">"pemasukan"</span>: 45000000, <span class="tok-key">"pengeluaran"</span>: 32000000, <span class="tok-key">"surplus_defisit"</span>: 13000000 }
+  ],
+  <span class="tok-key">"kategori_pengeluaran"</span>: [
+    { <span class="tok-key">"kategori"</span>: <span class="tok-str">"Penggajian"</span>, <span class="tok-key">"total"</span>: 24000000 }
+  ],
+  <span class="tok-key">"meta"</span>: {
+    <span class="tok-key">"tahun"</span>: 2026,
+    <span class="tok-key">"kode_unit"</span>: <span class="tok-str">"SMP"</span>,
+    <span class="tok-key">"total_pemasukan"</span>: 45000000,
+    <span class="tok-key">"total_pengeluaran"</span>: 32000000,
+    <span class="tok-key">"surplus_defisit"</span>: 13000000
+  }
+}</code></pre>
+                    </div>
                 </section>
 
                 <section class="doc-section" id="proyeksi-ses">
@@ -1482,10 +1867,73 @@
                     <p class="used-by">
                         Hasil proyeksi
                         <i>Single Exponential Smoothing</i> tersimpan beserta
-                        nilai <code>alpha</code> dan <code>mape</code>. Filter:
-                        <code>kode_unit</code>, <code>kategori</code>,
-                        <code>periode</code>, <code>per_page</code>.
+                        nilai <code>alpha</code> dan <code>mape</code>.
                     </p>
+                    <h3>Parameter query (semua opsional)</h3>
+                    <table class="params">
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Tipe</th>
+                            <th>Keterangan</th>
+                        </tr>
+                        <tr>
+                            <td class="param">kode_unit</td>
+                            <td class="type">string</td>
+                            <td>Filter kode unit.</td>
+                        </tr>
+                        <tr>
+                            <td class="param">kategori</td>
+                            <td class="type">string</td>
+                            <td>Filter kategori anggaran.</td>
+                        </tr>
+                        <tr>
+                            <td class="param">periode</td>
+                            <td class="type">string</td>
+                            <td>
+                                Periode target proyeksi (<code>YYYY-MM</code>).
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="param">per_page</td>
+                            <td class="type">integer</td>
+                            <td>1–100 (default <code>25</code>).</td>
+                        </tr>
+                    </table>
+                    <h3>Contoh request</h3>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>bash</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>curl -H "Authorization: Bearer &lt;token&gt;" \
+  "https://finance.putraharapan.my.id/api/v1/proyeksi-ses?kode_unit=SMP"</code></pre>
+                    </div>
+                    <h3>Contoh response</h3>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>json</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>{
+  <span class="tok-key">"data"</span>: [
+    {
+      <span class="tok-key">"id"</span>: 4,
+      <span class="tok-key">"unit"</span>: { <span class="tok-key">"kode_unit"</span>: <span class="tok-str">"SMP"</span>, <span class="tok-key">"nama"</span>: <span class="tok-str">"SMP Putra Harapan"</span> },
+      <span class="tok-key">"kategori"</span>: <span class="tok-str">"Operasional"</span>,
+      <span class="tok-key">"periode_proyeksi"</span>: <span class="tok-str">"2026-12"</span>,
+      <span class="tok-key">"alpha"</span>: 0.3,
+      <span class="tok-key">"proyeksi"</span>: 8500000,
+      <span class="tok-key">"mape"</span>: 5.5,
+      <span class="tok-key">"computed_at"</span>: <span class="tok-str">"2026-12-10T01:00:00+00:00"</span>
+    }
+  ],
+  <span class="tok-key">"total"</span>: 1
+}</code></pre>
+                    </div>
                 </section>
 
                 <section class="doc-section" id="buku-besar">
@@ -1496,10 +1944,78 @@
                     </div>
                     <p class="used-by">
                         Entri jurnal buku besar (debit/kredit) per unit dan
-                        tanggal. Filter: <code>kode_unit</code>,
-                        <code>akun</code>, <code>dari</code>,
-                        <code>sampai</code>, <code>per_page</code>.
+                        tanggal untuk audit dan analytics.
                     </p>
+                    <h3>Parameter query (semua opsional)</h3>
+                    <table class="params">
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Tipe</th>
+                            <th>Keterangan</th>
+                        </tr>
+                        <tr>
+                            <td class="param">kode_unit</td>
+                            <td class="type">string</td>
+                            <td>Filter kode unit.</td>
+                        </tr>
+                        <tr>
+                            <td class="param">akun</td>
+                            <td class="type">string</td>
+                            <td>
+                                Nama akun buku besar (mis.
+                                <code>Pendapatan - SPP</code>).
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="param">dari</td>
+                            <td class="type">date</td>
+                            <td>Tanggal mulai (<code>Y-m-d</code>).</td>
+                        </tr>
+                        <tr>
+                            <td class="param">sampai</td>
+                            <td class="type">date</td>
+                            <td>Tanggal akhir (<code>Y-m-d</code>).</td>
+                        </tr>
+                        <tr>
+                            <td class="param">per_page</td>
+                            <td class="type">integer</td>
+                            <td>1–100 (default <code>25</code>).</td>
+                        </tr>
+                    </table>
+                    <h3>Contoh request</h3>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>bash</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>curl -H "Authorization: Bearer &lt;token&gt;" \
+  "https://finance.putraharapan.my.id/api/v1/buku-besar?kode_unit=SMP"</code></pre>
+                    </div>
+                    <h3>Contoh response</h3>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>json</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>{
+  <span class="tok-key">"data"</span>: [
+    {
+      <span class="tok-key">"id"</span>: 12,
+      <span class="tok-key">"unit"</span>: { <span class="tok-key">"kode_unit"</span>: <span class="tok-str">"SMP"</span>, <span class="tok-key">"nama"</span>: <span class="tok-str">"SMP Putra Harapan"</span> },
+      <span class="tok-key">"transaksi_id"</span>: 6,
+      <span class="tok-key">"tanggal"</span>: <span class="tok-str">"2026-12-05"</span>,
+      <span class="tok-key">"akun"</span>: <span class="tok-str">"Pendapatan - SPP"</span>,
+      <span class="tok-key">"debit"</span>: 0,
+      <span class="tok-key">"kredit"</span>: 2000000
+    }
+  ],
+  <span class="tok-key">"total"</span>: 1
+}</code></pre>
+                    </div>
                 </section>
 
                 <section class="doc-section" id="master-referensi">
@@ -1515,8 +2031,52 @@
                     </div>
                     <p class="used-by">
                         Daftar referensi unit sekolah, rekanan vendor, dan
-                        metode pembayaran aktif.
+                        metode pembayaran aktif (tanpa parameter query).
                     </p>
+                    <h3>Contoh request</h3>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>bash</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>curl -H "Authorization: Bearer &lt;token&gt;" "https://finance.putraharapan.my.id/api/v1/units"
+curl -H "Authorization: Bearer &lt;token&gt;" "https://finance.putraharapan.my.id/api/v1/vendors"
+curl -H "Authorization: Bearer &lt;token&gt;" "https://finance.putraharapan.my.id/api/v1/metode-pembayaran"</code></pre>
+                    </div>
+                    <h3>
+                        Contoh response (<code>/units</code>,
+                        <code>/vendors</code>, <code>/metode-pembayaran</code>)
+                    </h3>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>json</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>// GET /api/v1/units
+{
+  <span class="tok-key">"data"</span>: [
+    { <span class="tok-key">"id"</span>: 1, <span class="tok-key">"kode_unit"</span>: <span class="tok-str">"SD"</span>, <span class="tok-key">"nama"</span>: <span class="tok-str">"SD Putra Harapan"</span>, <span class="tok-key">"jenjang"</span>: <span class="tok-str">"SD"</span>, <span class="tok-key">"jumlah_siswa"</span>: 120 }
+  ]
+}
+
+// GET /api/v1/vendors
+{
+  <span class="tok-key">"data"</span>: [
+    { <span class="tok-key">"id"</span>: 1, <span class="tok-key">"kode_vendor"</span>: <span class="tok-str">"V-01"</span>, <span class="tok-key">"nama"</span>: <span class="tok-str">"CV Berkah ATK"</span>, <span class="tok-key">"kontak"</span>: <span class="tok-str">"081234567890"</span> }
+  ]
+}
+
+// GET /api/v1/metode-pembayaran
+{
+  <span class="tok-key">"data"</span>: [
+    { <span class="tok-key">"id"</span>: 1, <span class="tok-key">"nama"</span>: <span class="tok-str">"Transfer Bank"</span>, <span class="tok-key">"tipe"</span>: <span class="tok-str">"transfer"</span> }
+  ]
+}</code></pre>
+                    </div>
                 </section>
 
                 <section class="doc-section" id="scope">
