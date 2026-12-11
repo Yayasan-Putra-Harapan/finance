@@ -12,7 +12,7 @@
                 --border: #e2e8f0;
                 --fg: #0f172a;
                 --fg-muted: #475569;
-                --fg-faint: #94a3b8;
+                --fg-faint: #64748b;
                 --accent: #1d4ed8;
                 --accent-fg: #ffffff;
                 --accent-soft: #eff6ff;
@@ -105,6 +105,11 @@
             }
             a {
                 color: var(--accent);
+            }
+            :where(a, button, input, summary, [tabindex]):focus-visible {
+                outline: 2px solid var(--accent);
+                outline-offset: 2px;
+                border-radius: 6px;
             }
             table {
                 border-collapse: collapse;
@@ -318,6 +323,22 @@
                 border-radius: 4px;
                 padding: 1px 5px;
                 flex: none;
+            }
+            nav.side a .m-post,
+            .ep-head .method-post {
+                color: #047857;
+                border-color: #a7f3d0;
+                background: #ecfdf5;
+            }
+            .side-empty {
+                display: none;
+                font-size: 12.5px;
+                color: var(--fg-muted);
+                padding: 8px 10px;
+                margin: 0;
+            }
+            .side-empty.show {
+                display: block;
             }
 
             main {
@@ -632,6 +653,25 @@
                     grid-template-columns: 1fr;
                 }
             }
+            @media (max-width: 640px) {
+                .topbar .sub,
+                .topbar .ver {
+                    display: none;
+                }
+                .topbar-btn {
+                    min-height: 40px;
+                    padding: 6px 10px;
+                }
+                .req-tab {
+                    min-height: 36px;
+                    padding: 6px 14px;
+                }
+                table.overview,
+                table.params {
+                    display: block;
+                    overflow-x: auto;
+                }
+            }
         </style>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
@@ -672,6 +712,9 @@
                     placeholder="Cari endpoint..."
                     aria-label="Cari endpoint"
                 />
+                <p id="side-empty" class="side-empty">
+                    Tidak ada endpoint yang cocok.
+                </p>
                 <div class="grp">
                     <div class="grp-label">Mulai di sini</div>
                     <a href="#ringkasan">Ringkasan</a>
@@ -725,13 +768,14 @@
                 <div class="grp">
                     <div class="grp-label">Endpoint Tulis (POST)</div>
                     <a href="#post-tagihan-siswa"
-                        ><span class="m">POST</span> Tagihan Siswa</a
+                        ><span class="m m-post">POST</span> Tagihan Siswa</a
                     >
                     <a href="#post-hutang-vendor"
-                        ><span class="m">POST</span> Hutang Vendor</a
+                        ><span class="m m-post">POST</span> Hutang Vendor</a
                     >
                     <a href="#post-penggajian-presensi"
-                        ><span class="m">POST</span> Rekap Presensi Gaji</a
+                        ><span class="m m-post">POST</span> Rekap Presensi
+                        Gaji</a
                     >
                 </div>
                 <div class="grp">
@@ -765,7 +809,7 @@
                             <td class="ab"><code>read:pembayaran-spp</code></td>
                             <td>
                                 <a href="#pembayaran-spp"
-                                    >Parent App — riwayat bayar SPP</a
+                                    >Parent App: riwayat bayar SPP</a
                                 >
                             </td>
                         </tr>
@@ -784,7 +828,7 @@
                             <td class="ab"><code>read:hutang-vendor</code></td>
                             <td>
                                 <a href="#hutang-vendor"
-                                    >Procurement — status pembayaran invoice
+                                    >Procurement: status pembayaran invoice
                                     vendor</a
                                 >
                             </td>
@@ -794,7 +838,7 @@
                             <td class="ab"><code>read:penggajian</code></td>
                             <td>
                                 <a href="#penggajian"
-                                    >Teacher/Employee App — slip gaji</a
+                                    >Teacher/Employee App: slip gaji</a
                                 >
                             </td>
                         </tr>
@@ -815,8 +859,7 @@
                             <td class="ab"><code>read:anggaran</code></td>
                             <td>
                                 <a href="#anggaran"
-                                    >Executive Dashboard — RAB &amp;
-                                    realisasi</a
+                                    >Executive Dashboard: RAB &amp; realisasi</a
                                 >
                             </td>
                         </tr>
@@ -834,7 +877,7 @@
                             <td class="ab"><code>read:kas-bank</code></td>
                             <td>
                                 <a href="#kas-bank"
-                                    >Executive Dashboard — saldo kas &amp;
+                                    >Executive Dashboard: saldo kas &amp;
                                     bank</a
                                 >
                             </td>
@@ -844,7 +887,7 @@
                             <td class="ab"><code>read:ews</code></td>
                             <td>
                                 <a href="#ews"
-                                    >Executive Dashboard — status EWS</a
+                                    >Executive Dashboard: status EWS</a
                                 >
                             </td>
                         </tr>
@@ -856,7 +899,7 @@
                             </td>
                             <td>
                                 <a href="#laporan-piutang-aging"
-                                    >BI — tunggakan &amp; aging piutang SPP</a
+                                    >BI: tunggakan &amp; aging piutang SPP</a
                                 >
                             </td>
                         </tr>
@@ -867,8 +910,7 @@
                             </td>
                             <td>
                                 <a href="#laporan-arus-kas"
-                                    >BI — tren arus kas bulanan &amp;
-                                    kategori</a
+                                    >BI: tren arus kas bulanan &amp; kategori</a
                                 >
                             </td>
                         </tr>
@@ -877,7 +919,7 @@
                             <td class="ab"><code>read:ews</code></td>
                             <td>
                                 <a href="#proyeksi-ses"
-                                    >BI — proyeksi SES &amp; akurasi MAPE</a
+                                    >BI: proyeksi SES &amp; akurasi MAPE</a
                                 >
                             </td>
                         </tr>
@@ -886,7 +928,7 @@
                             <td class="ab"><code>read:transaksi</code></td>
                             <td>
                                 <a href="#buku-besar"
-                                    >BI &amp; audit — jurnal debit/kredit</a
+                                    >BI &amp; audit: jurnal debit/kredit</a
                                 >
                             </td>
                         </tr>
@@ -910,7 +952,7 @@
                             <td class="ab"><code>write:tagihan-siswa</code></td>
                             <td>
                                 <a href="#post-tagihan-siswa"
-                                    >PPDB, SiBoard, Beasiswa — buat tagihan
+                                    >PPDB, SiBoard, Beasiswa: buat tagihan
                                     baru</a
                                 >
                             </td>
@@ -920,7 +962,7 @@
                             <td class="ab"><code>write:hutang-vendor</code></td>
                             <td>
                                 <a href="#post-hutang-vendor"
-                                    >Katering (Sikat), Sarpras (SISET) — kirim
+                                    >Katering (Sikat), Sarpras (SISET): kirim
                                     invoice vendor</a
                                 >
                             </td>
@@ -930,8 +972,8 @@
                             <td class="ab"><code>write:penggajian</code></td>
                             <td>
                                 <a href="#post-penggajian-presensi"
-                                    >Presensi (Nabil), SDM — kirim rekap
-                                    presensi gaji</a
+                                    >Presensi (Nabil), SDM: kirim rekap presensi
+                                    gaji</a
                                 >
                             </td>
                         </tr>
@@ -944,7 +986,7 @@
                         Developer/PIC sistem lain dapat membuat token sendiri
                         lewat
                         <a href="/api-portal"><b>Portal API Developer</b></a>
-                        (login dengan SSO Yayasan — otomatis mendapat akses baca
+                        (login dengan SSO Yayasan: otomatis mendapat akses baca
                         ke seluruh endpoint), atau meminta admin keuangan di
                         <code>Keuangan &gt; Klien API</code>.
                     </p>
@@ -953,18 +995,18 @@
                             <b>Daftarkan klien.</b> Admin memberi nama (mis.
                             &ldquo;PPDB&rdquo; atau &ldquo;Parent App&rdquo;)
                             dan mencentang ability mana saja yang boleh diakses
-                            klien itu — hanya yang dibutuhkan, tidak semua.
+                            klien itu: hanya yang dibutuhkan, tidak semua.
                         </li>
                         <li>
                             <b>Simpan tokennya.</b> Token Sanctum terbit
                             terkunci ke ability yang dicentang, dan ditampilkan
-                            satu kali saja — salin segera, token tidak bisa
+                            satu kali saja: salin segera, token tidak bisa
                             dilihat ulang.
                         </li>
                         <li>
                             <b>Ubah ability bila perlu.</b> Mengubah ability
                             klien tidak otomatis mengubah token yang sudah
-                            beredar (ability terkunci saat token dibuat) — klik
+                            beredar (ability terkunci saat token dibuat): klik
                             &ldquo;Terbitkan Ulang&rdquo; agar token baru
                             memakai ability terbaru; token lama langsung tidak
                             berlaku.
@@ -1156,7 +1198,7 @@
                         <span class="ability">read:tagihan-siswa</span>
                     </h2>
                     <p class="used-by">
-                        Status tagihan siswa untuk semua jenis — bukan cuma SPP,
+                        Status tagihan siswa untuk semua jenis: bukan cuma SPP,
                         juga uang pangkal, boarding fee, dan tagihan kegiatan.
                         Dipakai oleh <b>Parent App</b> (cek tagihan anak),
                         <b>PPDB/Admission</b> (verifikasi uang pangkal sebelum
@@ -1283,7 +1325,7 @@
                     </h2>
                     <p class="used-by">
                         Status pembayaran invoice vendor. Dipakai oleh modul
-                        <b>Procurement</b> — setelah Purchase Order diterima dan
+                        <b>Procurement</b>: setelah Purchase Order diterima dan
                         dicatat sebagai hutang di sini, Procurement perlu tahu
                         kapan invoice vendornya sudah dibayar.
                     </p>
@@ -1397,7 +1439,7 @@
                         sistem yang benar-benar perlu menampilkannya, dan
                         pastikan sistem pemanggil memfilter
                         <code>kode_pegawai</code> sesuai pegawai yang login di
-                        sisi mereka — endpoint ini sendiri tidak membatasi
+                        sisi mereka: endpoint ini sendiri tidak membatasi
                         per-pegawai.
                     </div>
                     <div class="route">
@@ -1521,7 +1563,7 @@
                         ><span class="path">/api/v1/laporan/ringkasan</span>
                     </div>
                     <p class="used-by">
-                        Tidak dipaginasi — jumlah unit yayasan kecil, seluruh
+                        Tidak dipaginasi: jumlah unit yayasan kecil, seluruh
                         unit dikembalikan sekaligus.
                     </p>
 
@@ -2496,7 +2538,7 @@ curl -H "Authorization: Bearer &lt;token&gt;" "https://finance.putraharapan.my.i
 
                 <section class="doc-section" id="post-tagihan-siswa">
                     <div class="ep-head">
-                        <span class="method">POST</span
+                        <span class="method method-post">POST</span
                         ><span class="path">/api/v1/tagihan-siswa</span
                         ><span class="ab-pill">write:tagihan-siswa</span>
                     </div>
@@ -2623,7 +2665,7 @@ curl -H "Authorization: Bearer &lt;token&gt;" "https://finance.putraharapan.my.i
 
                 <section class="doc-section" id="post-hutang-vendor">
                     <div class="ep-head">
-                        <span class="method">POST</span
+                        <span class="method method-post">POST</span
                         ><span class="path">/api/v1/hutang-vendor</span
                         ><span class="ab-pill">write:hutang-vendor</span>
                     </div>
@@ -2736,7 +2778,7 @@ curl -H "Authorization: Bearer &lt;token&gt;" "https://finance.putraharapan.my.i
 
                 <section class="doc-section" id="post-penggajian-presensi">
                     <div class="ep-head">
-                        <span class="method">POST</span
+                        <span class="method method-post">POST</span
                         ><span class="path"
                             >/api/v1/penggajian/hitung-presensi</span
                         ><span class="ab-pill">write:penggajian</span>
@@ -2872,131 +2914,145 @@ curl -H "Authorization: Bearer &lt;token&gt;" "https://finance.putraharapan.my.i
         </footer>
 
         <script>
-                        document
-                            .querySelectorAll('.codeblock .copy-btn')
-                            .forEach(function (btn) {
-                                btn.addEventListener('click', function () {
-                                    var pre = btn
-                                        .closest('.codeblock')
-                                        .querySelector('pre');
-                                    var text = pre.innerText;
-                                    function done() {
-                                        btn.textContent = 'Disalin';
-                                        btn.classList.add('copied');
-                                        setTimeout(function () {
-                                            btn.textContent = 'Salin';
-                                            btn.classList.remove('copied');
-                                        }, 1400);
-                                    }
-                                    try {
-                                        navigator.clipboard
-                                            .writeText(text)
-                                            .then(done, function () {
-                                                fallbackCopy(pre);
-                                                done();
-                                            });
-                                    } catch (e) {
-                                        fallbackCopy(pre);
-                                        done();
-                                    }
-                                });
-                            });
-                        function fallbackCopy(el) {
-                            var r = document.createRange();
-                            r.selectNodeContents(el);
-                            var s = window.getSelection();
-                            s.removeAllRanges();
-                            s.addRange(r);
+            document
+                .querySelectorAll('.codeblock .copy-btn')
+                .forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var pre = btn
+                            .closest('.codeblock')
+                            .querySelector('pre');
+                        var text = pre.innerText;
+                        function done() {
+                            btn.textContent = 'Disalin';
+                            btn.classList.add('copied');
+                            setTimeout(function () {
+                                btn.textContent = 'Salin';
+                                btn.classList.remove('copied');
+                            }, 1400);
                         }
-                        document.querySelectorAll('nav.side a').forEach(function (a) {
-                            a.addEventListener('click', function () {
-                                var t = document.getElementById('nav-toggle');
-                                if (t) t.checked = false;
+                        try {
+                            navigator.clipboard
+                                .writeText(text)
+                                .then(done, function () {
+                                    fallbackCopy(pre);
+                                    done();
+                                });
+                        } catch (e) {
+                            fallbackCopy(pre);
+                            done();
+                        }
+                    });
+                });
+            function fallbackCopy(el) {
+                var r = document.createRange();
+                r.selectNodeContents(el);
+                var s = window.getSelection();
+                s.removeAllRanges();
+                s.addRange(r);
+            }
+            document.querySelectorAll('nav.side a').forEach(function (a) {
+                a.addEventListener('click', function () {
+                    var t = document.getElementById('nav-toggle');
+                    if (t) t.checked = false;
+                });
+            });
+            document
+                .querySelectorAll('section.doc-section')
+                .forEach(function (sec) {
+                    var blocks = Array.from(
+                        sec.querySelectorAll('.codeblock'),
+                    ).filter(function (b) {
+                        var lbl = b.querySelector('.label span');
+                        return (
+                            lbl &&
+                            (lbl.textContent.trim() === 'bash' ||
+                                lbl.textContent.trim() === 'json (request)')
+                        );
+                    });
+                    if (blocks.length !== 2) return;
+                    var tabs = document.createElement('div');
+                    tabs.className = 'req-tabs';
+                    tabs.setAttribute('role', 'tablist');
+                    ['cURL', 'JSON'].forEach(function (label, idx) {
+                        var btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.role = 'tab';
+                        btn.setAttribute(
+                            'aria-selected',
+                            idx === 0 ? 'true' : 'false',
+                        );
+                        btn.className =
+                            'req-tab' + (idx === 0 ? ' active' : '');
+                        btn.textContent = label;
+                        btn.addEventListener('click', function () {
+                            tabs.querySelectorAll('.req-tab').forEach(
+                                function (b, j) {
+                                    b.classList.toggle('active', j === idx);
+                                    b.setAttribute(
+                                        'aria-selected',
+                                        j === idx ? 'true' : 'false',
+                                    );
+                                },
+                            );
+                            blocks.forEach(function (blk, j) {
+                                blk.hidden = j !== idx;
                             });
                         });
-                        document
-                            .querySelectorAll('section.doc-section')
-                            .forEach(function (sec) {
-                                var blocks = Array.from(
-                                    sec.querySelectorAll('.codeblock'),
-                                ).filter(function (b) {
-                                    var lbl = b.querySelector('.label span');
-                                    return (
-                                        lbl &&
-                                        (lbl.textContent.trim() === 'bash' ||
-                                            lbl.textContent.trim() === 'json (request)')
-                                    );
-                                });
-                                if (blocks.length !== 2) return;
-                                var tabs = document.createElement('div');
-                                tabs.className = 'req-tabs';
-                                tabs.setAttribute('role', 'tablist');
-                                ['cURL', 'JSON'].forEach(function (label, idx) {
-                                    var btn = document.createElement('button');
-                                    btn.type = 'button';
-                                    btn.className =
-                                        'req-tab' + (idx === 0 ? ' active' : '');
-                                    btn.textContent = label;
-                                    btn.addEventListener('click', function () {
-                                        tabs.querySelectorAll('.req-tab').forEach(
-                                            function (b, j) {
-                                                b.classList.toggle('active', j === idx);
-                                            },
-                                        );
-                                        blocks.forEach(function (blk, j) {
-                                            blk.hidden = j !== idx;
-                                        });
-                                    });
-                                    tabs.appendChild(btn);
-                                });
-                                blocks[1].hidden = true;
-                                blocks[0].parentNode.insertBefore(tabs, blocks[0]);
-                            });
-                        var search = document.getElementById('side-search');
-                        if (search) {
-                            search.addEventListener('input', function () {
-                                var q = search.value.trim().toLowerCase();
-                                document
-                                    .querySelectorAll('nav.side a')
-                                    .forEach(function (a) {
-                                        var match =
-                                            !q ||
-                                            a.textContent.toLowerCase().includes(q) ||
-                                            (a.getAttribute('href') || '')
-                                                .toLowerCase()
-                                                .includes(q);
-                                        a.style.display = match ? 'flex' : 'none';
-                                    });
-                            });
-                        }
-                        if ('IntersectionObserver' in window) {
-                            var navMap = {};
-                            document.querySelectorAll('nav.side a').forEach(function (a) {
-                                navMap[a.getAttribute('href')] = a;
-                            });
-                            var obs = new IntersectionObserver(
-                                function (entries) {
-                                    entries.forEach(function (entry) {
-                                        if (!entry.isIntersecting) return;
-                                        var link = navMap['#' + entry.target.id];
-                                        if (!link) return;
-                                        document
-                                            .querySelectorAll('nav.side a.active')
-                                            .forEach(function (x) {
-                                                x.classList.remove('active');
-                                            });
-                                        link.classList.add('active');
-                                    });
-                                },
-                                { rootMargin: '-20% 0px -70% 0px' },
-                            );
+                        tabs.appendChild(btn);
+                    });
+                    blocks[1].hidden = true;
+                    blocks[0].parentNode.insertBefore(tabs, blocks[0]);
+                });
+            var search = document.getElementById('side-search');
+            var sideEmpty = document.getElementById('side-empty');
+            if (search) {
+                search.addEventListener('input', function () {
+                    var q = search.value.trim().toLowerCase();
+                    var visible = 0;
+                    document
+                        .querySelectorAll('nav.side a')
+                        .forEach(function (a) {
+                            var match =
+                                !q ||
+                                a.textContent.toLowerCase().includes(q) ||
+                                (a.getAttribute('href') || '')
+                                    .toLowerCase()
+                                    .includes(q);
+                            a.style.display = match ? 'flex' : 'none';
+                            if (match) visible++;
+                        });
+                    if (sideEmpty) {
+                        sideEmpty.classList.toggle('show', visible === 0);
+                    }
+                });
+            }
+            if ('IntersectionObserver' in window) {
+                var navMap = {};
+                document.querySelectorAll('nav.side a').forEach(function (a) {
+                    navMap[a.getAttribute('href')] = a;
+                });
+                var obs = new IntersectionObserver(
+                    function (entries) {
+                        entries.forEach(function (entry) {
+                            if (!entry.isIntersecting) return;
+                            var link = navMap['#' + entry.target.id];
+                            if (!link) return;
                             document
-                                .querySelectorAll('main section[id]')
-                                .forEach(function (s) {
-                                    obs.observe(s);
+                                .querySelectorAll('nav.side a.active')
+                                .forEach(function (x) {
+                                    x.classList.remove('active');
                                 });
-                        }
-            ,k
+                            link.classList.add('active');
+                        });
+                    },
+                    { rootMargin: '-20% 0px -70% 0px' },
+                );
+                document
+                    .querySelectorAll('main section[id]')
+                    .forEach(function (s) {
+                        obs.observe(s);
+                    });
+            }
         </script>
     </body>
 </html>
