@@ -13,7 +13,6 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -44,12 +43,7 @@ function useFlashApiToken() {
     return [token, setToken];
 }
 
-export default function ApiPortalIndex({
-    portalUser,
-    ssoEnabled,
-    clients,
-    abilityOptions,
-}) {
+export default function ApiPortalIndex({ portalUser, ssoEnabled, clients }) {
     const [apiToken, setApiToken] = useFlashApiToken();
     const [disalin, setDisalin] = useState(false);
 
@@ -172,8 +166,9 @@ export default function ApiPortalIndex({
                                     {portalUser.email
                                         ? ` (${portalUser.email})`
                                         : ''}
-                                    . Pilih hanya hak akses (ability) yang
-                                    dibutuhkan sistem Anda.
+                                    . Token yang diterbitkan otomatis memiliki
+                                    akses baca ke seluruh endpoint{' '}
+                                    <code>/api/v1/*</code>.
                                 </CardDescription>
                             </CardHeader>
                             <CardContent>
@@ -224,64 +219,14 @@ export default function ApiPortalIndex({
                                                 </div>
                                             </div>
 
-                                            <div className="grid gap-4 sm:grid-cols-2">
-                                                <div className="grid gap-1.5">
-                                                    <Label htmlFor="deskripsi">
-                                                        Deskripsi / Keperluan
-                                                    </Label>
-                                                    <Input
-                                                        id="deskripsi"
-                                                        name="deskripsi"
-                                                        placeholder="Integrasi data piutang & arus kas"
-                                                    />
-                                                </div>
-                                                <div className="grid gap-1.5">
-                                                    <Label htmlFor="ip_diizinkan">
-                                                        IP Diizinkan (opsional)
-                                                    </Label>
-                                                    <Input
-                                                        id="ip_diizinkan"
-                                                        name="ip_diizinkan"
-                                                        placeholder="Kosongkan untuk semua IP, atau pisah koma"
-                                                    />
-                                                    <InputError
-                                                        message={
-                                                            errors.ip_diizinkan
-                                                        }
-                                                    />
-                                                </div>
-                                            </div>
-
-                                            <div className="grid gap-2">
-                                                <span className="text-sm font-medium">
-                                                    Akses Data (Ability)
-                                                </span>
-                                                <div className="grid gap-2 sm:grid-cols-2">
-                                                    {abilityOptions.map(
-                                                        (ability) => (
-                                                            <Label
-                                                                key={
-                                                                    ability.value
-                                                                }
-                                                                className="flex items-center gap-2 text-sm font-normal"
-                                                            >
-                                                                <Checkbox
-                                                                    name="abilities[]"
-                                                                    value={
-                                                                        ability.value
-                                                                    }
-                                                                />
-                                                                <span>
-                                                                    {
-                                                                        ability.label
-                                                                    }
-                                                                </span>
-                                                            </Label>
-                                                        ),
-                                                    )}
-                                                </div>
-                                                <InputError
-                                                    message={errors.abilities}
+                                            <div className="grid gap-1.5">
+                                                <Label htmlFor="deskripsi">
+                                                    Deskripsi / Keperluan
+                                                </Label>
+                                                <Input
+                                                    id="deskripsi"
+                                                    name="deskripsi"
+                                                    placeholder="Integrasi data piutang & arus kas"
                                                 />
                                             </div>
 

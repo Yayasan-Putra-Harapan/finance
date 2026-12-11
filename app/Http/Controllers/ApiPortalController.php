@@ -49,12 +49,18 @@ class ApiPortalController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $portalUser = $this->requirePortalUser($request);
-        $data = $this->validateClient($request);
+        $data = $request->validate([
+            'nama' => ['required', 'string', 'max:255'],
+            'deskripsi' => ['nullable', 'string'],
+        ]);
 
         $client = ApiClient::query()->create([
-            ...$data,
-            'pic_nama' => $data['pic_nama'] ?? $portalUser['name'],
-            'pic_kontak' => $data['pic_kontak'] ?? $portalUser['email'],
+            'nama' => $data['nama'],
+            'deskripsi' => $data['deskripsi'] ?? null,
+            'abilities' => ApiAbility::values(),
+            'ip_diizinkan' => null,
+            'pic_nama' => $portalUser['name'],
+            'pic_kontak' => $portalUser['email'],
             'created_by' => $portalUser['user_id'],
             'sso_owner_sub' => $portalUser['sub'],
         ]);

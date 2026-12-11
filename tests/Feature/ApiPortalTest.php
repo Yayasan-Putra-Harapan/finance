@@ -137,7 +137,6 @@ PEM;
             ->post('/api-portal/clients', [
                 'nama' => 'PPDB',
                 'deskripsi' => 'Cek uang pangkal',
-                'abilities' => [ApiAbility::TagihanSiswa->value],
                 'masa_berlaku_hari' => 90,
             ])
             ->assertRedirect(route('api-portal.index'));
@@ -145,6 +144,8 @@ PEM;
         $own = ApiClient::query()->where('sso_owner_sub', 'pic-1')->first();
         $this->assertNotNull($own);
         $this->assertSame('Eka PPDB', $own->pic_nama);
+        $this->assertSame(ApiAbility::values(), $own->abilities);
+        $this->assertNull($own->ip_diizinkan);
         $this->assertCount(1, $own->tokens);
 
         $other = ApiClient::query()->create([
