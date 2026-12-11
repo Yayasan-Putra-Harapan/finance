@@ -6,6 +6,7 @@ use App\Enums\ApiAbility;
 use App\Http\Controllers\Concerns\FlashesToast;
 use App\Http\Controllers\Concerns\ManagesApiClients;
 use App\Http\Controllers\Controller;
+use App\Models\ApiAccessLog;
 use App\Models\ApiClient;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,11 +17,21 @@ class ApiClientController extends Controller
 {
     use FlashesToast, ManagesApiClients;
 
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $aksi = $request->string('aksi')->toString();
+
         return Inertia::render('keuangan/api-clients/index', [
             'clients' => ApiClient::query()->withMax('tokens as token_expires_at', 'expires_at')->orderByDesc('created_at')->get(),
             'abilityOptions' => ApiAbility::options(),
+            'logs' => ApiAccessLog::query()
+                ->with('apiClient:id,nama,pic_nama,pic_kontak')
+                ->when(in_array($aksi, ['ambil_data', 'ubah_data'], true), fn ($q) => $q->where('aksi', $aksi))
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->limit(100)
+                ->get(),
+            'filterAksi' => in_array($aksi, ['ambil_data', 'ubah_data'], true) ? $aksi : 'semua',
         ]);
     }
 

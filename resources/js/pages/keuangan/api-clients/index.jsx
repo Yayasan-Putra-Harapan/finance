@@ -1,4 +1,5 @@
-import { Form, Head, router } from '@inertiajs/react';
+import { Form, Head, Link, router } from '@inertiajs/react';
+import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
     Table,
@@ -178,7 +179,12 @@ function AbilityBadges({ abilities, abilityOptions }) {
     );
 }
 
-export default function ApiClientsIndex({ clients, abilityOptions }) {
+export default function ApiClientsIndex({
+    clients,
+    abilityOptions,
+    logs = [],
+    filterAksi = 'semua',
+}) {
     const [token, setToken] = useFlashApiToken();
     const [editingId, setEditingId] = useState(null);
 
@@ -530,6 +536,155 @@ export default function ApiClientsIndex({ clients, abilityOptions }) {
                         )}
                     </TableBody>
                 </Table>
+            </div>
+
+            <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 className="text-base font-semibold">
+                            Log Aktivitas API (100 terbaru)
+                        </h2>
+                        <p className="text-sm text-muted-foreground">
+                            Mencatat siapa yang mengambil data (GET) maupun
+                            mengirim/mengubah data (POST) lewat API.
+                        </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                        {[
+                            ['semua', 'Semua'],
+                            ['ambil_data', 'Ambil data (GET)'],
+                            ['ubah_data', 'Ubah data (POST)'],
+                        ].map(([kode, label]) => (
+                            <Button
+                                key={kode}
+                                asChild
+                                size="sm"
+                                variant={
+                                    filterAksi === kode ? 'default' : 'outline'
+                                }
+                            >
+                                <Link
+                                    href={
+                                        kode === 'semua'
+                                            ? apiClientsIndex().url
+                                            : `${apiClientsIndex().url}?aksi=${kode}`
+                                    }
+                                    preserveScroll
+                                >
+                                    {label}
+                                </Link>
+                            </Button>
+                        ))}
+                    </div>
+                </div>
+
+                <div className="overflow-x-auto rounded-lg border bg-card">
+                    <Table className="tabel-kartu w-full text-sm">
+                        <TableHeader className="bg-muted/50 text-left">
+                            <TableRow>
+                                <TableHead className="p-3 font-medium">
+                                    Waktu
+                                </TableHead>
+                                <TableHead className="p-3 font-medium">
+                                    Klien / PIC
+                                </TableHead>
+                                <TableHead className="p-3 font-medium">
+                                    Aksi
+                                </TableHead>
+                                <TableHead className="p-3 font-medium">
+                                    Endpoint
+                                </TableHead>
+                                <TableHead className="p-3 font-medium">
+                                    Status
+                                </TableHead>
+                                <TableHead className="p-3 font-medium">
+                                    IP
+                                </TableHead>
+                                <TableHead className="p-3 font-medium">
+                                    Detail
+                                </TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {logs.map((log) => (
+                                <TableRow key={log.id} className="border-t">
+                                    <TableCell
+                                        data-label="Waktu"
+                                        className="p-3 text-xs whitespace-nowrap text-muted-foreground"
+                                    >
+                                        {new Date(
+                                            log.created_at,
+                                        ).toLocaleString('id-ID')}
+                                    </TableCell>
+                                    <TableCell
+                                        data-label="Klien / PIC"
+                                        className="p-3"
+                                    >
+                                        <div className="font-medium">
+                                            {log.api_client?.nama ?? '—'}
+                                        </div>
+                                        {log.api_client?.pic_nama && (
+                                            <div className="text-xs text-muted-foreground">
+                                                {log.api_client.pic_nama}
+                                            </div>
+                                        )}
+                                    </TableCell>
+                                    <TableCell
+                                        data-label="Aksi"
+                                        className="p-3"
+                                    >
+                                        <Badge
+                                            variant={
+                                                log.aksi === 'ubah_data'
+                                                    ? 'default'
+                                                    : 'secondary'
+                                            }
+                                        >
+                                            {log.aksi === 'ubah_data'
+                                                ? `Ubah data (${log.method})`
+                                                : `Ambil data (${log.method})`}
+                                        </Badge>
+                                    </TableCell>
+                                    <TableCell
+                                        data-label="Endpoint"
+                                        className="p-3 font-mono text-xs"
+                                    >
+                                        {log.endpoint}
+                                    </TableCell>
+                                    <TableCell
+                                        data-label="Status"
+                                        className="tabular p-3"
+                                    >
+                                        {log.status_code}
+                                    </TableCell>
+                                    <TableCell
+                                        data-label="IP"
+                                        className="p-3 font-mono text-xs"
+                                    >
+                                        {log.ip_address ?? '—'}
+                                    </TableCell>
+                                    <TableCell
+                                        data-label="Detail"
+                                        className="max-w-xs truncate p-3 font-mono text-xs text-muted-foreground"
+                                        title={log.ringkasan ?? ''}
+                                    >
+                                        {log.ringkasan ?? '—'}
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                            {logs.length === 0 && (
+                                <TableRow>
+                                    <TableCell
+                                        className="p-3 text-muted-foreground"
+                                        colSpan={7}
+                                    >
+                                        Belum ada aktivitas API tercatat.
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
+                </div>
             </div>
         </div>
     );
