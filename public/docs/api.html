@@ -655,7 +655,7 @@
                 <div class="sub">Sistem Keuangan Yayasan Pendidikan</div>
             </div>
             <div class="topbar-actions">
-                <div class="ver">v1 &middot; baca-saja</div>
+                <div class="ver">v1 &middot; read &amp; write</div>
                 <a class="topbar-btn" href="/">Beranda</a>
                 <a class="topbar-btn primary" href="/api-portal"
                     >Portal API Developer</a
@@ -723,6 +723,18 @@
                     >
                 </div>
                 <div class="grp">
+                    <div class="grp-label">Endpoint Tulis (POST)</div>
+                    <a href="#post-tagihan-siswa"
+                        ><span class="m">POST</span> Tagihan Siswa</a
+                    >
+                    <a href="#post-hutang-vendor"
+                        ><span class="m">POST</span> Hutang Vendor</a
+                    >
+                    <a href="#post-penggajian-presensi"
+                        ><span class="m">POST</span> Rekap Presensi Gaji</a
+                    >
+                </div>
+                <div class="grp">
                     <div class="grp-label">Lainnya</div>
                     <a href="#scope">Di luar scope</a>
                 </div>
@@ -733,13 +745,11 @@
                     <h1>API Integrasi Keuangan</h1>
                     <p class="lede">
                         Modul <b>Finance &amp; Accounting</b> dalam Sistem
-                        Informasi Terintegrasi Yayasan menyediakan 16 endpoint
-                        baca-saja di bawah <code>/api/v1/*</code> untuk paket
-                        lain — Parent App, PPDB/Admission, Boarding Management,
-                        Teacher/Employee App, Procurement, dan Data Integration
-                        &amp; Analytics / Executive Dashboard — menarik data
-                        yang sudah dicatat bendahara. Untuk membuat token secara
-                        mandiri via SSO, gunakan
+                        Informasi Terintegrasi Yayasan menyediakan 19 endpoint
+                        di bawah <code>/api/v1/*</code> (16 endpoint baca
+                        <code>GET</code> + 3 endpoint kirim data
+                        <code>POST</code>) untuk seluruh paket dalam ekosistem.
+                        Untuk membuat token secara mandiri via SSO, gunakan
                         <a href="/api-portal"><b>Portal API Developer</b></a
                         >.
                     </p>
@@ -892,6 +902,36 @@
                             <td>
                                 <a href="#master-referensi"
                                     >Referensi master data keuangan</a
+                                >
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="ep">POST /tagihan-siswa</td>
+                            <td class="ab"><code>write:tagihan-siswa</code></td>
+                            <td>
+                                <a href="#post-tagihan-siswa"
+                                    >PPDB, SiBoard, Beasiswa — buat tagihan
+                                    baru</a
+                                >
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="ep">POST /hutang-vendor</td>
+                            <td class="ab"><code>write:hutang-vendor</code></td>
+                            <td>
+                                <a href="#post-hutang-vendor"
+                                    >Katering (Sikat), Sarpras (SISET) — kirim
+                                    invoice vendor</a
+                                >
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="ep">POST /penggajian/hitung-presensi</td>
+                            <td class="ab"><code>write:penggajian</code></td>
+                            <td>
+                                <a href="#post-penggajian-presensi"
+                                    >Presensi (Nabil), SDM — kirim rekap
+                                    presensi gaji</a
                                 >
                             </td>
                         </tr>
@@ -2454,29 +2494,371 @@ curl -H "Authorization: Bearer &lt;token&gt;" "https://finance.putraharapan.my.i
                     </div>
                 </section>
 
-                <section class="doc-section" id="scope">
-                    <h2>Di luar scope</h2>
+                <section class="doc-section" id="post-tagihan-siswa">
+                    <div class="ep-head">
+                        <span class="method">POST</span
+                        ><span class="path">/api/v1/tagihan-siswa</span
+                        ><span class="ab-pill">write:tagihan-siswa</span>
+                    </div>
                     <p class="used-by">
-                        Ini murni jalur baca. Sistem ini tidak menerima data
-                        masuk lewat API — integrasi payment gateway pihak ketiga
-                        hanya opsi konfigurasi, bukan kewajiban.
+                        Membuat tagihan siswa baru berstatus
+                        <code>belum_bayar</code> (untuk PPDB uang pangkal,
+                        SiBoard boarding fee, atau SPP). Pembayaran tetap
+                        dicatat bendahara di SiKeu.
+                    </p>
+                    <h3>Body JSON</h3>
+                    <table class="params">
+                        <tr>
+                            <th>Field</th>
+                            <th>Tipe</th>
+                            <th>Keterangan</th>
+                        </tr>
+                        <tr>
+                            <td class="param">kode_unit</td>
+                            <td class="type">string (wajib)</td>
+                            <td>
+                                Kode unit dari MDM (<code>SD</code>,
+                                <code>SMP</code>, <code>SMA</code>,
+                                <code>BOARDING</code>, dll.).
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="param">kode_siswa</td>
+                            <td class="type">string (wajib)</td>
+                            <td>NIS atau <code>MDM-{id}</code> siswa.</td>
+                        </tr>
+                        <tr>
+                            <td class="param">nama_siswa</td>
+                            <td class="type">string (opsional)</td>
+                            <td>
+                                Otomatis diambil dari master siswa jika sudah
+                                tersinkron.
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="param">jenis_tagihan</td>
+                            <td class="type">string (wajib)</td>
+                            <td>
+                                <code>spp</code>, <code>uang_pangkal</code>,
+                                <code>boarding_fee</code>, atau
+                                <code>kegiatan</code>.
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="param">periode</td>
+                            <td class="type">string (wajib)</td>
+                            <td>
+                                Periode tagihan (mis. <code>2026-12</code>).
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="param">nominal</td>
+                            <td class="type">number (wajib)</td>
+                            <td>Nominal tagihan (&gt; 0).</td>
+                        </tr>
+                        <tr>
+                            <td class="param">jatuh_tempo</td>
+                            <td class="type">date (wajib)</td>
+                            <td>Tanggal jatuh tempo (<code>Y-m-d</code>).</td>
+                        </tr>
+                    </table>
+                    <h3>Contoh request</h3>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>bash</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>curl -X POST "https://finance.putraharapan.my.id/api/v1/tagihan-siswa" \
+  -H "Authorization: Bearer &lt;token&gt;" \
+  -H "Content-Type: application/json" \
+  -d '{"kode_unit":"SD","kode_siswa":"S-0001","jenis_tagihan":"uang_pangkal","periode":"2026-07","nominal":3500000,"jatuh_tempo":"2026-07-15"}'</code></pre>
+                    </div>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>json (request)</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>{
+  "method": "POST",
+  "url": "https://finance.putraharapan.my.id/api/v1/tagihan-siswa",
+  "headers": { "Accept": "application/json", "Content-Type": "application/json", "Authorization": "Bearer &lt;token&gt;" },
+  "body": {
+    "kode_unit": "SD",
+    "kode_siswa": "S-0001",
+    "jenis_tagihan": "uang_pangkal",
+    "periode": "2026-07",
+    "nominal": 3500000,
+    "jatuh_tempo": "2026-07-15"
+  }
+}</code></pre>
+                    </div>
+                    <h3>Contoh response (201 Created)</h3>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>json</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>{
+  <span class="tok-key">"data"</span>: {
+    <span class="tok-key">"id"</span>: 25,
+    <span class="tok-key">"unit"</span>: { <span class="tok-key">"kode_unit"</span>: <span class="tok-str">"SD"</span>, <span class="tok-key">"nama"</span>: <span class="tok-str">"SD Putra Harapan"</span> },
+    <span class="tok-key">"kode_siswa"</span>: <span class="tok-str">"S-0001"</span>,
+    <span class="tok-key">"nama_siswa"</span>: <span class="tok-str">"Ahmad Fajar"</span>,
+    <span class="tok-key">"jenis_tagihan"</span>: <span class="tok-str">"uang_pangkal"</span>,
+    <span class="tok-key">"periode"</span>: <span class="tok-str">"2026-07"</span>,
+    <span class="tok-key">"nominal"</span>: 3500000,
+    <span class="tok-key">"sisa_tagihan"</span>: 3500000,
+    <span class="tok-key">"status"</span>: <span class="tok-str">"belum_bayar"</span>,
+    <span class="tok-key">"jatuh_tempo"</span>: <span class="tok-str">"2026-07-15"</span>
+  }
+}</code></pre>
+                    </div>
+                </section>
+
+                <section class="doc-section" id="post-hutang-vendor">
+                    <div class="ep-head">
+                        <span class="method">POST</span
+                        ><span class="path">/api/v1/hutang-vendor</span
+                        ><span class="ab-pill">write:hutang-vendor</span>
+                    </div>
+                    <p class="used-by">
+                        Mengirim invoice/tagihan pembelian dari Katering (Sikat)
+                        atau pengadaan Sarpras (SISET) ke daftar Hutang Vendor
+                        SiKeu (status awal <code>belum_lunas</code>) agar dapat
+                        dilunasi bendahara.
+                    </p>
+                    <h3>Body JSON</h3>
+                    <table class="params">
+                        <tr>
+                            <th>Field</th>
+                            <th>Tipe</th>
+                            <th>Keterangan</th>
+                        </tr>
+                        <tr>
+                            <td class="param">kode_unit</td>
+                            <td class="type">string (wajib)</td>
+                            <td>Kode unit dari MDM.</td>
+                        </tr>
+                        <tr>
+                            <td class="param">kode_vendor</td>
+                            <td class="type">string (wajib*)</td>
+                            <td>
+                                Kode vendor dari MDM/<code
+                                    >/api/v1/vendors</code
+                                >
+                                (atau kirim <code>vendor_id</code>).
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="param">nomor_invoice</td>
+                            <td class="type">string (opsional)</td>
+                            <td>Nomor invoice/PO (maks. 100 karakter).</td>
+                        </tr>
+                        <tr>
+                            <td class="param">deskripsi</td>
+                            <td class="type">string (wajib)</td>
+                            <td>Uraian pembelian/pengadaan.</td>
+                        </tr>
+                        <tr>
+                            <td class="param">nominal</td>
+                            <td class="type">number (wajib)</td>
+                            <td>Nominal tagihan (&gt; 0).</td>
+                        </tr>
+                        <tr>
+                            <td class="param">jatuh_tempo</td>
+                            <td class="type">date (wajib)</td>
+                            <td>Tanggal jatuh tempo (<code>Y-m-d</code>).</td>
+                        </tr>
+                    </table>
+                    <h3>Contoh request</h3>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>bash</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>curl -X POST "https://finance.putraharapan.my.id/api/v1/hutang-vendor" \
+  -H "Authorization: Bearer &lt;token&gt;" \
+  -H "Content-Type: application/json" \
+  -d '{"kode_unit":"BOARDING","kode_vendor":"V-01","nomor_invoice":"INV-2026-01","deskripsi":"Pembelian bahan makan minggu 1","nominal":2400000,"jatuh_tempo":"2026-12-20"}'</code></pre>
+                    </div>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>json (request)</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>{
+  "method": "POST",
+  "url": "https://finance.putraharapan.my.id/api/v1/hutang-vendor",
+  "headers": { "Accept": "application/json", "Content-Type": "application/json", "Authorization": "Bearer &lt;token&gt;" },
+  "body": {
+    "kode_unit": "BOARDING",
+    "kode_vendor": "V-01",
+    "nomor_invoice": "INV-2026-01",
+    "deskripsi": "Pembelian bahan makan minggu 1",
+    "nominal": 2400000,
+    "jatuh_tempo": "2026-12-20"
+  }
+}</code></pre>
+                    </div>
+                    <h3>Contoh response (201 Created)</h3>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>json</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>{
+  <span class="tok-key">"data"</span>: {
+    <span class="tok-key">"id"</span>: 12,
+    <span class="tok-key">"unit"</span>: { <span class="tok-key">"kode_unit"</span>: <span class="tok-str">"BOARDING"</span>, <span class="tok-key">"nama"</span>: <span class="tok-str">"Boarding School"</span> },
+    <span class="tok-key">"vendor"</span>: { <span class="tok-key">"nama"</span>: <span class="tok-str">"CV Berkah Pangan"</span> },
+    <span class="tok-key">"nomor_invoice"</span>: <span class="tok-str">"INV-2026-01"</span>,
+    <span class="tok-key">"deskripsi"</span>: <span class="tok-str">"Pembelian bahan makan minggu 1"</span>,
+    <span class="tok-key">"nominal"</span>: 2400000,
+    <span class="tok-key">"jatuh_tempo"</span>: <span class="tok-str">"2026-12-20"</span>,
+    <span class="tok-key">"status"</span>: <span class="tok-str">"belum_lunas"</span>,
+    <span class="tok-key">"tanggal_lunas"</span>: null
+  }
+}</code></pre>
+                    </div>
+                </section>
+
+                <section class="doc-section" id="post-penggajian-presensi">
+                    <div class="ep-head">
+                        <span class="method">POST</span
+                        ><span class="path"
+                            >/api/v1/penggajian/hitung-presensi</span
+                        ><span class="ab-pill">write:penggajian</span>
+                    </div>
+                    <p class="used-by">
+                        Menerima rekap presensi bulanan guru &amp; karyawan dari
+                        Sistem Presensi (Nabil) untuk otomatis menghitung draf
+                        gaji (status <code>draft</code>; gaji yang sudah
+                        <code>dibayar</code> tidak ditimpa).
+                    </p>
+                    <h3>Body JSON</h3>
+                    <table class="params">
+                        <tr>
+                            <th>Field</th>
+                            <th>Tipe</th>
+                            <th>Keterangan</th>
+                        </tr>
+                        <tr>
+                            <td class="param">kode_unit</td>
+                            <td class="type">string (wajib)</td>
+                            <td>Kode unit dari MDM.</td>
+                        </tr>
+                        <tr>
+                            <td class="param">periode</td>
+                            <td class="type">string (wajib)</td>
+                            <td>Periode bulan (<code>YYYY-MM</code>).</td>
+                        </tr>
+                        <tr>
+                            <td class="param">gaji_pokok_default</td>
+                            <td class="type">number (opsional)</td>
+                            <td>
+                                Dipakai bila pegawai belum punya riwayat gaji
+                                sebelumnya (default <code>3500000</code>).
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="param">items</td>
+                            <td class="type">array (wajib)</td>
+                            <td>
+                                Daftar presensi pegawai:
+                                <code>kode_pegawai</code>, <code>hadir</code>,
+                                <code>terlambat</code>, <code>alpha</code>,
+                                <code>lembur_jam</code>,
+                                <code>gaji_pokok</code> (opsional).
+                            </td>
+                        </tr>
+                    </table>
+                    <h3>Contoh request</h3>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>bash</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>curl -X POST "https://finance.putraharapan.my.id/api/v1/penggajian/hitung-presensi" \
+  -H "Authorization: Bearer &lt;token&gt;" \
+  -H "Content-Type: application/json" \
+  -d '{"kode_unit":"SD","periode":"2026-12","items":[{"kode_pegawai":"198701012015011001","hadir":22,"terlambat":1,"alpha":0,"lembur_jam":2}]}'</code></pre>
+                    </div>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>json (request)</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>{
+  "method": "POST",
+  "url": "https://finance.putraharapan.my.id/api/v1/penggajian/hitung-presensi",
+  "headers": { "Accept": "application/json", "Content-Type": "application/json", "Authorization": "Bearer &lt;token&gt;" },
+  "body": {
+    "kode_unit": "SD",
+    "periode": "2026-12",
+    "items": [
+      { "kode_pegawai": "198701012015011001", "hadir": 22, "terlambat": 1, "alpha": 0, "lembur_jam": 2 }
+    ]
+  }
+}</code></pre>
+                    </div>
+                    <h3>Contoh response (200 OK)</h3>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>json</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>{
+  <span class="tok-key">"data"</span>: {
+    <span class="tok-key">"kode_unit"</span>: <span class="tok-str">"SD"</span>,
+    <span class="tok-key">"periode"</span>: <span class="tok-str">"2026-12"</span>,
+    <span class="tok-key">"diproses"</span>: 1,
+    <span class="tok-key">"dilewati_dibayar"</span>: 0
+  }
+}</code></pre>
+                    </div>
+                </section>
+
+                <section class="doc-section" id="scope">
+                    <h2>Batasan keamanan</h2>
+                    <p class="used-by">
+                        Endpoint <code>POST</code> hanya membuat catatan
+                        tagihan/draf (<code>belum_bayar</code>,
+                        <code>belum_lunas</code>, <code>draft</code>). Eksekusi
+                        pembayaran kas/bank dan pelunasan tetap dilakukan
+                        bendahara di aplikasi web SiKeu.
                     </p>
                     <div class="scope-out">
                         <div class="card">
-                            <h4>Tidak ada jalur tulis</h4>
+                            <h4>Tidak memotong kas/bank langsung</h4>
                             <p>
-                                Tidak ada endpoint untuk sistem lain membuat
-                                tagihan, menandai pembayaran, atau memproses
-                                uang lewat API ini.
+                                Sistem luar tidak bisa menandai lunas atau
+                                mengurangi saldo kas/bank lewat API, sehingga
+                                kontrol bendahara dan EWS tetap terjaga.
                             </p>
                         </div>
                         <div class="card">
-                            <h4>Belum ada endpoint create</h4>
+                            <h4>Tanpa payment gateway</h4>
                             <p>
-                                Kalau PPDB/Boarding perlu <b>membuat</b> tagihan
-                                uang pangkal atau boarding fee lewat API (bukan
-                                cuma baca status), itu endpoint tambahan yang
-                                belum dibangun dan perlu keputusan terpisah.
+                                Integrasi payment gateway / VA pihak ketiga
+                                tetap berada di luar scope proyek.
                             </p>
                         </div>
                     </div>
@@ -2490,130 +2872,131 @@ curl -H "Authorization: Bearer &lt;token&gt;" "https://finance.putraharapan.my.i
         </footer>
 
         <script>
-            document
-                .querySelectorAll('.codeblock .copy-btn')
-                .forEach(function (btn) {
-                    btn.addEventListener('click', function () {
-                        var pre = btn
-                            .closest('.codeblock')
-                            .querySelector('pre');
-                        var text = pre.innerText;
-                        function done() {
-                            btn.textContent = 'Disalin';
-                            btn.classList.add('copied');
-                            setTimeout(function () {
-                                btn.textContent = 'Salin';
-                                btn.classList.remove('copied');
-                            }, 1400);
-                        }
-                        try {
-                            navigator.clipboard
-                                .writeText(text)
-                                .then(done, function () {
-                                    fallbackCopy(pre);
-                                    done();
+                        document
+                            .querySelectorAll('.codeblock .copy-btn')
+                            .forEach(function (btn) {
+                                btn.addEventListener('click', function () {
+                                    var pre = btn
+                                        .closest('.codeblock')
+                                        .querySelector('pre');
+                                    var text = pre.innerText;
+                                    function done() {
+                                        btn.textContent = 'Disalin';
+                                        btn.classList.add('copied');
+                                        setTimeout(function () {
+                                            btn.textContent = 'Salin';
+                                            btn.classList.remove('copied');
+                                        }, 1400);
+                                    }
+                                    try {
+                                        navigator.clipboard
+                                            .writeText(text)
+                                            .then(done, function () {
+                                                fallbackCopy(pre);
+                                                done();
+                                            });
+                                    } catch (e) {
+                                        fallbackCopy(pre);
+                                        done();
+                                    }
                                 });
-                        } catch (e) {
-                            fallbackCopy(pre);
-                            done();
+                            });
+                        function fallbackCopy(el) {
+                            var r = document.createRange();
+                            r.selectNodeContents(el);
+                            var s = window.getSelection();
+                            s.removeAllRanges();
+                            s.addRange(r);
                         }
-                    });
-                });
-            function fallbackCopy(el) {
-                var r = document.createRange();
-                r.selectNodeContents(el);
-                var s = window.getSelection();
-                s.removeAllRanges();
-                s.addRange(r);
-            }
-            document.querySelectorAll('nav.side a').forEach(function (a) {
-                a.addEventListener('click', function () {
-                    var t = document.getElementById('nav-toggle');
-                    if (t) t.checked = false;
-                });
-            });
-            document
-                .querySelectorAll('section.doc-section')
-                .forEach(function (sec) {
-                    var blocks = Array.from(
-                        sec.querySelectorAll('.codeblock'),
-                    ).filter(function (b) {
-                        var lbl = b.querySelector('.label span');
-                        return (
-                            lbl &&
-                            (lbl.textContent.trim() === 'bash' ||
-                                lbl.textContent.trim() === 'json (request)')
-                        );
-                    });
-                    if (blocks.length !== 2) return;
-                    var tabs = document.createElement('div');
-                    tabs.className = 'req-tabs';
-                    tabs.setAttribute('role', 'tablist');
-                    ['cURL', 'JSON'].forEach(function (label, idx) {
-                        var btn = document.createElement('button');
-                        btn.type = 'button';
-                        btn.className =
-                            'req-tab' + (idx === 0 ? ' active' : '');
-                        btn.textContent = label;
-                        btn.addEventListener('click', function () {
-                            tabs.querySelectorAll('.req-tab').forEach(
-                                function (b, j) {
-                                    b.classList.toggle('active', j === idx);
-                                },
-                            );
-                            blocks.forEach(function (blk, j) {
-                                blk.hidden = j !== idx;
+                        document.querySelectorAll('nav.side a').forEach(function (a) {
+                            a.addEventListener('click', function () {
+                                var t = document.getElementById('nav-toggle');
+                                if (t) t.checked = false;
                             });
                         });
-                        tabs.appendChild(btn);
-                    });
-                    blocks[1].hidden = true;
-                    blocks[0].parentNode.insertBefore(tabs, blocks[0]);
-                });
-            var search = document.getElementById('side-search');
-            if (search) {
-                search.addEventListener('input', function () {
-                    var q = search.value.trim().toLowerCase();
-                    document
-                        .querySelectorAll('nav.side a')
-                        .forEach(function (a) {
-                            var match =
-                                !q ||
-                                a.textContent.toLowerCase().includes(q) ||
-                                (a.getAttribute('href') || '')
-                                    .toLowerCase()
-                                    .includes(q);
-                            a.style.display = match ? 'flex' : 'none';
-                        });
-                });
-            }
-            if ('IntersectionObserver' in window) {
-                var navMap = {};
-                document.querySelectorAll('nav.side a').forEach(function (a) {
-                    navMap[a.getAttribute('href')] = a;
-                });
-                var obs = new IntersectionObserver(
-                    function (entries) {
-                        entries.forEach(function (entry) {
-                            if (!entry.isIntersecting) return;
-                            var link = navMap['#' + entry.target.id];
-                            if (!link) return;
-                            document
-                                .querySelectorAll('nav.side a.active')
-                                .forEach(function (x) {
-                                    x.classList.remove('active');
+                        document
+                            .querySelectorAll('section.doc-section')
+                            .forEach(function (sec) {
+                                var blocks = Array.from(
+                                    sec.querySelectorAll('.codeblock'),
+                                ).filter(function (b) {
+                                    var lbl = b.querySelector('.label span');
+                                    return (
+                                        lbl &&
+                                        (lbl.textContent.trim() === 'bash' ||
+                                            lbl.textContent.trim() === 'json (request)')
+                                    );
                                 });
-                            link.classList.add('active');
-                        });
-                    },
-                    { rootMargin: '-20% 0px -70% 0px' },
-                );
-                document
-                    .querySelectorAll('main section[id]')
-                    .forEach(function (s) {
-                        obs.observe(s);
-                    });
-            }
+                                if (blocks.length !== 2) return;
+                                var tabs = document.createElement('div');
+                                tabs.className = 'req-tabs';
+                                tabs.setAttribute('role', 'tablist');
+                                ['cURL', 'JSON'].forEach(function (label, idx) {
+                                    var btn = document.createElement('button');
+                                    btn.type = 'button';
+                                    btn.className =
+                                        'req-tab' + (idx === 0 ? ' active' : '');
+                                    btn.textContent = label;
+                                    btn.addEventListener('click', function () {
+                                        tabs.querySelectorAll('.req-tab').forEach(
+                                            function (b, j) {
+                                                b.classList.toggle('active', j === idx);
+                                            },
+                                        );
+                                        blocks.forEach(function (blk, j) {
+                                            blk.hidden = j !== idx;
+                                        });
+                                    });
+                                    tabs.appendChild(btn);
+                                });
+                                blocks[1].hidden = true;
+                                blocks[0].parentNode.insertBefore(tabs, blocks[0]);
+                            });
+                        var search = document.getElementById('side-search');
+                        if (search) {
+                            search.addEventListener('input', function () {
+                                var q = search.value.trim().toLowerCase();
+                                document
+                                    .querySelectorAll('nav.side a')
+                                    .forEach(function (a) {
+                                        var match =
+                                            !q ||
+                                            a.textContent.toLowerCase().includes(q) ||
+                                            (a.getAttribute('href') || '')
+                                                .toLowerCase()
+                                                .includes(q);
+                                        a.style.display = match ? 'flex' : 'none';
+                                    });
+                            });
+                        }
+                        if ('IntersectionObserver' in window) {
+                            var navMap = {};
+                            document.querySelectorAll('nav.side a').forEach(function (a) {
+                                navMap[a.getAttribute('href')] = a;
+                            });
+                            var obs = new IntersectionObserver(
+                                function (entries) {
+                                    entries.forEach(function (entry) {
+                                        if (!entry.isIntersecting) return;
+                                        var link = navMap['#' + entry.target.id];
+                                        if (!link) return;
+                                        document
+                                            .querySelectorAll('nav.side a.active')
+                                            .forEach(function (x) {
+                                                x.classList.remove('active');
+                                            });
+                                        link.classList.add('active');
+                                    });
+                                },
+                                { rootMargin: '-20% 0px -70% 0px' },
+                            );
+                            document
+                                .querySelectorAll('main section[id]')
+                                .forEach(function (s) {
+                                    obs.observe(s);
+                                });
+                        }
+            ,k
         </script>
     </body>
 </html>

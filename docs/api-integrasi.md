@@ -9,24 +9,27 @@ ini — hanya menyediakan data yang sudah dicatat bendahara.
 
 ## Endpoint yang tersedia
 
-| Endpoint                            | Ability                                         | Dipakai oleh (contoh)                                   | Dokumentasi                                              |
-| ----------------------------------- | ----------------------------------------------- | ------------------------------------------------------- | -------------------------------------------------------- |
-| `GET /api/v1/pembayaran-spp`        | `read:pembayaran-spp`                           | Parent App (riwayat bayar SPP)                          | [api-pembayaran-spp.md](./api-pembayaran-spp.md)         |
-| `GET /api/v1/tagihan-siswa`         | `read:tagihan-siswa`                            | Parent App, PPDB/Admission (cek uang pangkal), Boarding | [api-tagihan-siswa.md](./api-tagihan-siswa.md)           |
-| `GET /api/v1/hutang-vendor`         | `read:hutang-vendor`                            | Procurement (status pembayaran invoice vendor)          | [api-hutang-vendor.md](./api-hutang-vendor.md)           |
-| `GET /api/v1/penggajian`            | `read:penggajian`                               | Teacher/Employee App (slip gaji)                        | [api-penggajian.md](./api-penggajian.md)                 |
-| `GET /api/v1/laporan/ringkasan`     | `read:laporan-ringkasan`                        | Data Integration & Analytics, Executive Dashboard       | [api-laporan-ringkasan.md](./api-laporan-ringkasan.md)   |
-| `GET /api/v1/anggaran`              | `read:anggaran`                                 | Executive Dashboard, Analytics (RAB dan realisasi)      | [api-anggaran-transaksi.md](./api-anggaran-transaksi.md) |
-| `GET /api/v1/transaksi`             | `read:transaksi`                                | Analytics, audit                                        | [api-anggaran-transaksi.md](./api-anggaran-transaksi.md) |
-| `GET /api/v1/kas-bank`              | `read:kas-bank`                                 | Executive Dashboard (saldo kas dan bank)                | [api-anggaran-transaksi.md](./api-anggaran-transaksi.md) |
-| `GET /api/v1/ews`                   | `read:ews`                                      | Executive Dashboard (status anggaran)                   | [api-anggaran-transaksi.md](./api-anggaran-transaksi.md) |
-| `GET /api/v1/units`                 | `read:units`                                    | Referensi daftar unit sekolah                           | —                                                        |
-| `GET /api/v1/vendors`               | `read:vendors`                                  | Procurement, referensi rekanan vendor                   | —                                                        |
-| `GET /api/v1/metode-pembayaran`     | `read:metode-pembayaran`                        | Referensi metode pembayaran aktif                       | —                                                        |
-| `GET /api/v1/laporan/piutang-aging` | `read:tagihan-siswa` / `read:laporan-ringkasan` | BI / Executive Dashboard (tunggakan & aging piutang)    | [api-analitik-bi.md](./api-analitik-bi.md)               |
-| `GET /api/v1/laporan/arus-kas`      | `read:laporan-ringkasan`                        | BI / Executive Dashboard (arus kas bulanan & kategori)  | [api-analitik-bi.md](./api-analitik-bi.md)               |
-| `GET /api/v1/proyeksi-ses`          | `read:ews`                                      | BI / Executive Dashboard (proyeksi SES & MAPE)          | [api-analitik-bi.md](./api-analitik-bi.md)               |
-| `GET /api/v1/buku-besar`            | `read:transaksi`                                | BI / Analytics, audit jurnal debit-kredit               | [api-analitik-bi.md](./api-analitik-bi.md)               |
+| Endpoint                                  | Ability                                         | Dipakai oleh (contoh)                                      | Dokumentasi                                              |
+| ----------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------- |
+| `GET /api/v1/pembayaran-spp`              | `read:pembayaran-spp`                           | Parent App (riwayat bayar SPP)                             | [api-pembayaran-spp.md](./api-pembayaran-spp.md)         |
+| `GET /api/v1/tagihan-siswa`               | `read:tagihan-siswa`                            | Parent App, PPDB/Admission (cek uang pangkal), Boarding    | [api-tagihan-siswa.md](./api-tagihan-siswa.md)           |
+| `GET /api/v1/hutang-vendor`               | `read:hutang-vendor`                            | Procurement (status pembayaran invoice vendor)             | [api-hutang-vendor.md](./api-hutang-vendor.md)           |
+| `GET /api/v1/penggajian`                  | `read:penggajian`                               | Teacher/Employee App (slip gaji)                           | [api-penggajian.md](./api-penggajian.md)                 |
+| `GET /api/v1/laporan/ringkasan`           | `read:laporan-ringkasan`                        | Data Integration & Analytics, Executive Dashboard          | [api-laporan-ringkasan.md](./api-laporan-ringkasan.md)   |
+| `GET /api/v1/anggaran`                    | `read:anggaran`                                 | Executive Dashboard, Analytics (RAB dan realisasi)         | [api-anggaran-transaksi.md](./api-anggaran-transaksi.md) |
+| `GET /api/v1/transaksi`                   | `read:transaksi`                                | Analytics, audit                                           | [api-anggaran-transaksi.md](./api-anggaran-transaksi.md) |
+| `GET /api/v1/kas-bank`                    | `read:kas-bank`                                 | Executive Dashboard (saldo kas dan bank)                   | [api-anggaran-transaksi.md](./api-anggaran-transaksi.md) |
+| `GET /api/v1/ews`                         | `read:ews`                                      | Executive Dashboard (status anggaran)                      | [api-anggaran-transaksi.md](./api-anggaran-transaksi.md) |
+| `GET /api/v1/units`                       | `read:units`                                    | Referensi daftar unit sekolah                              | —                                                        |
+| `GET /api/v1/vendors`                     | `read:vendors`                                  | Procurement, referensi rekanan vendor                      | —                                                        |
+| `GET /api/v1/metode-pembayaran`           | `read:metode-pembayaran`                        | Referensi metode pembayaran aktif                          | —                                                        |
+| `GET /api/v1/laporan/piutang-aging`       | `read:tagihan-siswa` / `read:laporan-ringkasan` | BI / Executive Dashboard (tunggakan & aging piutang)       | [api-analitik-bi.md](./api-analitik-bi.md)               |
+| `GET /api/v1/laporan/arus-kas`            | `read:laporan-ringkasan`                        | BI / Executive Dashboard (arus kas bulanan & kategori)     | [api-analitik-bi.md](./api-analitik-bi.md)               |
+| `GET /api/v1/proyeksi-ses`                | `read:ews`                                      | BI / Executive Dashboard (proyeksi SES & MAPE)             | [api-analitik-bi.md](./api-analitik-bi.md)               |
+| `GET /api/v1/buku-besar`                  | `read:transaksi`                                | BI / Analytics, audit jurnal debit-kredit                  | [api-analitik-bi.md](./api-analitik-bi.md)               |
+| `POST /api/v1/tagihan-siswa`              | `write:tagihan-siswa`                           | PPDB, SiBoard, Beasiswa (kirim tagihan baru `belum_bayar`) | `/docs/api#post-tagihan-siswa`                           |
+| `POST /api/v1/hutang-vendor`              | `write:hutang-vendor`                           | Katering/Sikat, Sarpras/SISET (kirim invoice vendor)       | `/docs/api#post-hutang-vendor`                           |
+| `POST /api/v1/penggajian/hitung-presensi` | `write:penggajian`                              | Sistem Presensi / SDM (kirim rekap presensi bulanan)       | `/docs/api#post-penggajian-presensi`                     |
 
 ## Model akses: klien & ability
 
