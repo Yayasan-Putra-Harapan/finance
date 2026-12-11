@@ -6,18 +6,21 @@
         <title>API Integrasi Keuangan</title>
         <style>
             :root {
-                --bg: #f8fafc;
+                --bg: #f4f7fa;
                 --surface: #ffffff;
-                --surface-2: #f1f5f9;
-                --border: #e2e8f0;
-                --fg: #0f172a;
-                --fg-muted: #475569;
-                --fg-faint: #64748b;
-                --accent: #1d4ed8;
-                --accent-fg: #ffffff;
-                --accent-soft: #eff6ff;
-                --accent-soft-border: #bfdbfe;
-                --code-bg: #0f172a;
+                --surface-2: #edf0f6;
+                --border: #dfe3e8;
+                --fg: #141b24;
+                --fg-muted: #5b646f;
+                --fg-faint: #5b646f;
+                --accent: #0555b7;
+                --accent-fg: #f9fcff;
+                --accent-soft: #e1ecfc;
+                --accent-soft-fg: #0c3164;
+                --accent-soft-border: #c2d6f5;
+                --brand-bg: #0e213e;
+                --brand-fg: #e4b750;
+                --code-bg: #0e213e;
                 --code-fg: #e2e8f0;
                 --code-muted: #94a3b8;
                 --code-key: #7dd3fc;
@@ -25,50 +28,6 @@
                 --warn: #b45309;
                 --warn-soft: #fef3c7;
                 color-scheme: light;
-            }
-            @media (prefers-color-scheme: dark) {
-                :root:not([data-theme='light']) {
-                    --bg: #15161a;
-                    --surface: #1c1e24;
-                    --surface-2: #24262d;
-                    --border: #32343c;
-                    --fg: #eceef1;
-                    --fg-muted: #a3a7b1;
-                    --fg-faint: #767b87;
-                    --accent: #7fa6e8;
-                    --accent-fg: #11182b;
-                    --accent-soft: #212c42;
-                    --accent-soft-border: #334673;
-                    --code-bg: #0e1015;
-                    --code-fg: #e7e9ee;
-                    --code-muted: #8891a3;
-                    --code-key: #7fb7e0;
-                    --code-string: #b7d99a;
-                    --warn: #e3a362;
-                    --warn-soft: #3a2c18;
-                    color-scheme: dark;
-                }
-            }
-            :root[data-theme='dark'] {
-                --bg: #15161a;
-                --surface: #1c1e24;
-                --surface-2: #24262d;
-                --border: #32343c;
-                --fg: #eceef1;
-                --fg-muted: #a3a7b1;
-                --fg-faint: #767b87;
-                --accent: #7fa6e8;
-                --accent-fg: #11182b;
-                --accent-soft: #212c42;
-                --accent-soft-border: #334673;
-                --code-bg: #0e1015;
-                --code-fg: #e7e9ee;
-                --code-muted: #8891a3;
-                --code-key: #7fb7e0;
-                --code-string: #b7d99a;
-                --warn: #e3a362;
-                --warn-soft: #3a2c18;
-                color-scheme: dark;
             }
 
             * {
@@ -137,9 +96,9 @@
             .topbar .mark {
                 width: 28px;
                 height: 28px;
-                border-radius: 7px;
-                background: var(--accent);
-                color: var(--accent-fg);
+                border-radius: 8px;
+                background: var(--brand-bg);
+                color: var(--brand-fg);
                 display: flex;
                 align-items: center;
                 justify-content: center;
@@ -238,7 +197,7 @@
             }
             nav.side a.active {
                 background: var(--accent-soft);
-                color: var(--accent);
+                color: var(--accent-soft-fg);
                 font-weight: 600;
             }
             .side-search {
@@ -255,7 +214,7 @@
             .side-search:focus {
                 outline: none;
                 border-color: var(--accent);
-                box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+                box-shadow: 0 0 0 3px rgba(5, 85, 183, 0.16);
             }
             .topbar-actions {
                 margin-left: auto;
@@ -317,7 +276,7 @@
             nav.side a .m {
                 font-size: 9.5px;
                 font-weight: 700;
-                color: var(--accent);
+                color: var(--accent-soft-fg);
                 border: 1px solid var(--accent-soft-border);
                 background: var(--accent-soft);
                 border-radius: 4px;
@@ -375,10 +334,12 @@
                 display: inline-block;
                 margin-left: 10px;
                 vertical-align: middle;
-                font-family: 'IBM Plex Mono', monospace;
+                font-family:
+                    'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo,
+                    monospace;
                 font-size: 12px;
                 font-weight: 500;
-                color: var(--accent);
+                color: var(--accent-soft-fg);
                 background: var(--accent-soft);
                 border: 1px solid var(--accent-soft-border);
                 border-radius: 6px;
@@ -451,7 +412,9 @@
                 border-bottom: none;
             }
             table.params td.param {
-                font-family: 'IBM Plex Mono', monospace;
+                font-family:
+                    'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo,
+                    monospace;
                 font-size: 12.5px;
                 white-space: nowrap;
             }
@@ -488,7 +451,7 @@
                 line-height: 1.55;
             }
             .copy-btn {
-                font-family: 'IBM Plex Sans', sans-serif;
+                font-family: inherit;
                 background: transparent;
                 border: 1px solid rgba(255, 255, 255, 0.18);
                 color: var(--code-muted);
@@ -571,12 +534,14 @@
                 letter-spacing: 0.03em;
             }
             table.overview td.ep {
-                font-family: 'IBM Plex Mono', monospace;
+                font-family:
+                    'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo,
+                    monospace;
                 font-size: 12.5px;
             }
             table.overview td.ab code {
                 background: var(--accent-soft);
-                color: var(--accent);
+                color: var(--accent-soft-fg);
                 border-radius: 5px;
                 padding: 1px 6px;
                 font-size: 11.5px;
