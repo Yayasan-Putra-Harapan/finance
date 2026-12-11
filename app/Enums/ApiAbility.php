@@ -21,6 +21,9 @@ enum ApiAbility: string
     case Units = 'read:units';
     case Vendors = 'read:vendors';
     case MetodePembayaran = 'read:metode-pembayaran';
+    case WriteTagihanSiswa = 'write:tagihan-siswa';
+    case WriteHutangVendor = 'write:hutang-vendor';
+    case WritePenggajian = 'write:penggajian';
 
     public function label(): string
     {
@@ -37,6 +40,9 @@ enum ApiAbility: string
             self::Units => 'Daftar Unit Sekolah',
             self::Vendors => 'Daftar Vendor / Rekanan',
             self::MetodePembayaran => 'Daftar Metode Pembayaran',
+            self::WriteTagihanSiswa => 'Buat Tagihan Siswa (PPDB, Boarding, Beasiswa)',
+            self::WriteHutangVendor => 'Buat Tagihan Hutang Vendor (Katering, Sarpras)',
+            self::WritePenggajian => 'Kirim Rekap Presensi untuk Draf Penggajian (Presensi, SDM)',
         };
     }
 

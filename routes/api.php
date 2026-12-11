@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\PembayaranSppController;
 use App\Http\Controllers\Api\V1\PenggajianController;
 use App\Http\Controllers\Api\V1\TagihanSiswaController;
 use App\Http\Controllers\Api\V1\TransaksiController;
+use App\Http\Controllers\Api\V1\WriteController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')
@@ -33,4 +34,8 @@ Route::prefix('v1')
         Route::get('units', [MasterController::class, 'units'])->name('units.index');
         Route::get('vendors', [MasterController::class, 'vendors'])->name('vendors.index');
         Route::get('metode-pembayaran', [MasterController::class, 'metodePembayaran'])->name('metode-pembayaran.index');
+
+        Route::post('tagihan-siswa', [WriteController::class, 'storeTagihanSiswa'])->name('tagihan-siswa.store');
+        Route::post('hutang-vendor', [WriteController::class, 'storeHutangVendor'])->name('hutang-vendor.store');
+        Route::post('penggajian/hitung-presensi', [WriteController::class, 'pushPenggajianPresensi'])->name('penggajian.hitung-presensi');
     });
