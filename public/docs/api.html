@@ -967,6 +967,26 @@
                         <pre><code>curl -H "Authorization: Bearer &lt;token&gt;" \
   "https://finance.putraharapan.my.id/api/v1/pembayaran-spp?kode_unit=U1&amp;periode=2026-10"</code></pre>
                     </div>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>json (request)</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>{
+  "method": "GET",
+  "url": "https://finance.putraharapan.my.id/api/v1/pembayaran-spp",
+  "headers": {
+    "Accept": "application/json",
+    "Authorization": "Bearer &lt;token&gt;"
+  },
+  "query": {
+    "kode_unit": "U1",
+    "periode": "2026-10"
+  }
+}</code></pre>
+                    </div>
 
                     <h3>Contoh response</h3>
                     <div class="codeblock" data-copy>
@@ -1074,6 +1094,26 @@
                         <pre><code>curl -H "Authorization: Bearer &lt;token&gt;" \
   "https://finance.putraharapan.my.id/api/v1/tagihan-siswa?kode_siswa=S-0001&amp;jenis_tagihan=uang_pangkal"</code></pre>
                     </div>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>json (request)</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>{
+  "method": "GET",
+  "url": "https://finance.putraharapan.my.id/api/v1/tagihan-siswa",
+  "headers": {
+    "Accept": "application/json",
+    "Authorization": "Bearer &lt;token&gt;"
+  },
+  "query": {
+    "kode_siswa": "S-0001",
+    "jenis_tagihan": "uang_pangkal"
+  }
+}</code></pre>
+                    </div>
 
                     <h3>Contoh response</h3>
                     <div class="codeblock" data-copy>
@@ -1162,6 +1202,25 @@
                         </div>
                         <pre><code>curl -H "Authorization: Bearer &lt;token&gt;" \
   "https://finance.putraharapan.my.id/api/v1/hutang-vendor?status=belum_lunas"</code></pre>
+                    </div>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>json (request)</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>{
+  "method": "GET",
+  "url": "https://finance.putraharapan.my.id/api/v1/hutang-vendor",
+  "headers": {
+    "Accept": "application/json",
+    "Authorization": "Bearer &lt;token&gt;"
+  },
+  "query": {
+    "status": "belum_lunas"
+  }
+}</code></pre>
                     </div>
 
                     <h3>Contoh response</h3>
@@ -1262,6 +1321,26 @@
                         <pre><code>curl -H "Authorization: Bearer &lt;token&gt;" \
   "https://finance.putraharapan.my.id/api/v1/penggajian?kode_pegawai=P-001&amp;periode=2026-10"</code></pre>
                     </div>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>json (request)</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>{
+  "method": "GET",
+  "url": "https://finance.putraharapan.my.id/api/v1/penggajian",
+  "headers": {
+    "Accept": "application/json",
+    "Authorization": "Bearer &lt;token&gt;"
+  },
+  "query": {
+    "kode_pegawai": "P-001",
+    "periode": "2026-10"
+  }
+}</code></pre>
+                    </div>
 
                     <h3>Contoh response</h3>
                     <div class="codeblock" data-copy>
@@ -1350,6 +1429,26 @@
                         </div>
                         <pre><code>curl -H "Authorization: Bearer &lt;token&gt;" \
   "https://finance.putraharapan.my.id/api/v1/laporan/ringkasan?dari=2026-01-01&amp;sampai=2026-12-31"</code></pre>
+                    </div>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>json (request)</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>{
+  "method": "GET",
+  "url": "https://finance.putraharapan.my.id/api/v1/laporan/ringkasan",
+  "headers": {
+    "Accept": "application/json",
+    "Authorization": "Bearer &lt;token&gt;"
+  },
+  "query": {
+    "dari": "2026-01-01",
+    "sampai": "2026-12-31"
+  }
+}</code></pre>
                     </div>
 
                     <h3>Contoh response</h3>
@@ -1449,6 +1548,27 @@
                         <pre><code>curl -H "Authorization: Bearer &lt;token&gt;" \
   "https://finance.putraharapan.my.id/api/v1/anggaran?kode_unit=SD&amp;tahun=2026&amp;jenis=pengeluaran"</code></pre>
                     </div>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>json (request)</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>{
+  "method": "GET",
+  "url": "https://finance.putraharapan.my.id/api/v1/anggaran",
+  "headers": {
+    "Accept": "application/json",
+    "Authorization": "Bearer &lt;token&gt;"
+  },
+  "query": {
+    "kode_unit": "SD",
+    "tahun": "2026",
+    "jenis": "pengeluaran"
+  }
+}</code></pre>
+                    </div>
                     <h3>Contoh response</h3>
                     <div class="codeblock" data-copy>
                         <div class="label">
@@ -1541,6 +1661,27 @@
                         <pre><code>curl -H "Authorization: Bearer &lt;token&gt;" \
   "https://finance.putraharapan.my.id/api/v1/transaksi?kode_unit=SD&amp;jenis=keluar&amp;dari=2026-01-01"</code></pre>
                     </div>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>json (request)</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>{
+  "method": "GET",
+  "url": "https://finance.putraharapan.my.id/api/v1/transaksi",
+  "headers": {
+    "Accept": "application/json",
+    "Authorization": "Bearer &lt;token&gt;"
+  },
+  "query": {
+    "kode_unit": "SD",
+    "jenis": "keluar",
+    "dari": "2026-01-01"
+  }
+}</code></pre>
+                    </div>
                     <h3>Contoh response</h3>
                     <div class="codeblock" data-copy>
                         <div class="label">
@@ -1604,6 +1745,25 @@
                         </div>
                         <pre><code>curl -H "Authorization: Bearer &lt;token&gt;" \
   "https://finance.putraharapan.my.id/api/v1/kas-bank?kode_unit=SD"</code></pre>
+                    </div>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>json (request)</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>{
+  "method": "GET",
+  "url": "https://finance.putraharapan.my.id/api/v1/kas-bank",
+  "headers": {
+    "Accept": "application/json",
+    "Authorization": "Bearer &lt;token&gt;"
+  },
+  "query": {
+    "kode_unit": "SD"
+  }
+}</code></pre>
                     </div>
                     <h3>Contoh response</h3>
                     <div class="codeblock" data-copy>
@@ -1682,6 +1842,25 @@
                         </div>
                         <pre><code>curl -H "Authorization: Bearer &lt;token&gt;" \
   "https://finance.putraharapan.my.id/api/v1/ews?tahun=2026"</code></pre>
+                    </div>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>json (request)</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>{
+  "method": "GET",
+  "url": "https://finance.putraharapan.my.id/api/v1/ews",
+  "headers": {
+    "Accept": "application/json",
+    "Authorization": "Bearer &lt;token&gt;"
+  },
+  "query": {
+    "tahun": "2026"
+  }
+}</code></pre>
                     </div>
                     <h3>Contoh response</h3>
                     <div class="codeblock" data-copy>
@@ -1765,6 +1944,25 @@
                         <pre><code>curl -H "Authorization: Bearer &lt;token&gt;" \
   "https://finance.putraharapan.my.id/api/v1/laporan/piutang-aging?jenis_tagihan=spp"</code></pre>
                     </div>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>json (request)</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>{
+  "method": "GET",
+  "url": "https://finance.putraharapan.my.id/api/v1/laporan/piutang-aging",
+  "headers": {
+    "Accept": "application/json",
+    "Authorization": "Bearer &lt;token&gt;"
+  },
+  "query": {
+    "jenis_tagihan": "spp"
+  }
+}</code></pre>
+                    </div>
                     <h3>Contoh response</h3>
                     <div class="codeblock" data-copy>
                         <div class="label">
@@ -1831,6 +2029,26 @@
                         </div>
                         <pre><code>curl -H "Authorization: Bearer &lt;token&gt;" \
   "https://finance.putraharapan.my.id/api/v1/laporan/arus-kas?tahun=2026&amp;kode_unit=SMP"</code></pre>
+                    </div>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>json (request)</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>{
+  "method": "GET",
+  "url": "https://finance.putraharapan.my.id/api/v1/laporan/arus-kas",
+  "headers": {
+    "Accept": "application/json",
+    "Authorization": "Bearer &lt;token&gt;"
+  },
+  "query": {
+    "tahun": "2026",
+    "kode_unit": "SMP"
+  }
+}</code></pre>
                     </div>
                     <h3>Contoh response</h3>
                     <div class="codeblock" data-copy>
@@ -1909,6 +2127,25 @@
                         </div>
                         <pre><code>curl -H "Authorization: Bearer &lt;token&gt;" \
   "https://finance.putraharapan.my.id/api/v1/proyeksi-ses?kode_unit=SMP"</code></pre>
+                    </div>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>json (request)</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>{
+  "method": "GET",
+  "url": "https://finance.putraharapan.my.id/api/v1/proyeksi-ses",
+  "headers": {
+    "Accept": "application/json",
+    "Authorization": "Bearer &lt;token&gt;"
+  },
+  "query": {
+    "kode_unit": "SMP"
+  }
+}</code></pre>
                     </div>
                     <h3>Contoh response</h3>
                     <div class="codeblock" data-copy>
@@ -1993,6 +2230,25 @@
                         <pre><code>curl -H "Authorization: Bearer &lt;token&gt;" \
   "https://finance.putraharapan.my.id/api/v1/buku-besar?kode_unit=SMP"</code></pre>
                     </div>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>json (request)</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>{
+  "method": "GET",
+  "url": "https://finance.putraharapan.my.id/api/v1/buku-besar",
+  "headers": {
+    "Accept": "application/json",
+    "Authorization": "Bearer &lt;token&gt;"
+  },
+  "query": {
+    "kode_unit": "SMP"
+  }
+}</code></pre>
+                    </div>
                     <h3>Contoh response</h3>
                     <div class="codeblock" data-copy>
                         <div class="label">
@@ -2044,6 +2300,34 @@
                         <pre><code>curl -H "Authorization: Bearer &lt;token&gt;" "https://finance.putraharapan.my.id/api/v1/units"
 curl -H "Authorization: Bearer &lt;token&gt;" "https://finance.putraharapan.my.id/api/v1/vendors"
 curl -H "Authorization: Bearer &lt;token&gt;" "https://finance.putraharapan.my.id/api/v1/metode-pembayaran"</code></pre>
+                    </div>
+                    <div class="codeblock" data-copy>
+                        <div class="label">
+                            <span>json (request)</span
+                            ><button class="copy-btn" type="button">
+                                Salin
+                            </button>
+                        </div>
+                        <pre><code>[
+  {
+    "method": "GET",
+    "url": "https://finance.putraharapan.my.id/api/v1/units",
+    "headers": { "Accept": "application/json", "Authorization": "Bearer &lt;token&gt;" },
+    "query": {}
+  },
+  {
+    "method": "GET",
+    "url": "https://finance.putraharapan.my.id/api/v1/vendors",
+    "headers": { "Accept": "application/json", "Authorization": "Bearer &lt;token&gt;" },
+    "query": {}
+  },
+  {
+    "method": "GET",
+    "url": "https://finance.putraharapan.my.id/api/v1/metode-pembayaran",
+    "headers": { "Accept": "application/json", "Authorization": "Bearer &lt;token&gt;" },
+    "query": {}
+  }
+]</code></pre>
                     </div>
                     <h3>
                         Contoh response (<code>/units</code>,
