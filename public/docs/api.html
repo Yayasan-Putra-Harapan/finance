@@ -6,24 +6,24 @@
         <title>API Integrasi Keuangan</title>
         <style>
             :root {
-                --bg: #f6f5f2;
+                --bg: #f8fafc;
                 --surface: #ffffff;
-                --surface-2: #eeede8;
-                --border: #dddbd3;
-                --fg: #1d1c18;
-                --fg-muted: #68655d;
-                --fg-faint: #928e83;
-                --accent: #2c4a86;
+                --surface-2: #f1f5f9;
+                --border: #e2e8f0;
+                --fg: #0f172a;
+                --fg-muted: #475569;
+                --fg-faint: #94a3b8;
+                --accent: #1d4ed8;
                 --accent-fg: #ffffff;
-                --accent-soft: #e6ebf5;
-                --accent-soft-border: #c7d3e8;
-                --code-bg: #14171f;
-                --code-fg: #e7e9ee;
-                --code-muted: #8891a3;
-                --code-key: #7fb7e0;
-                --code-string: #b7d99a;
-                --warn: #a3621f;
-                --warn-soft: #f7ead9;
+                --accent-soft: #eff6ff;
+                --accent-soft-border: #bfdbfe;
+                --code-bg: #0f172a;
+                --code-fg: #e2e8f0;
+                --code-muted: #94a3b8;
+                --code-key: #7dd3fc;
+                --code-string: #86efac;
+                --warn: #b45309;
+                --warn-soft: #fef3c7;
                 color-scheme: light;
             }
             @media (prefers-color-scheme: dark) {
@@ -79,7 +79,7 @@
                 background: var(--bg);
                 color: var(--fg);
                 font-family:
-                    'IBM Plex Sans',
+                    'Plus Jakarta Sans',
                     -apple-system,
                     'Segoe UI',
                     sans-serif;
@@ -92,7 +92,7 @@
             .path,
             .badge-method {
                 font-family:
-                    'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo,
+                    'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo,
                     monospace;
             }
             h1,
@@ -230,6 +230,84 @@
             nav.side a:hover {
                 background: var(--surface-2);
                 color: var(--fg);
+            }
+            nav.side a.active {
+                background: var(--accent-soft);
+                color: var(--accent);
+                font-weight: 600;
+            }
+            .side-search {
+                width: 100%;
+                padding: 8px 10px;
+                margin-bottom: 14px;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                background: var(--surface);
+                color: var(--fg);
+                font-family: inherit;
+                font-size: 13px;
+            }
+            .side-search:focus {
+                outline: none;
+                border-color: var(--accent);
+                box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+            }
+            .topbar-actions {
+                margin-left: auto;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .topbar-btn {
+                display: inline-flex;
+                align-items: center;
+                padding: 6px 12px;
+                border-radius: 8px;
+                font-size: 12.5px;
+                font-weight: 600;
+                text-decoration: none;
+                border: 1px solid var(--border);
+                color: var(--fg);
+                background: var(--surface);
+            }
+            .topbar-btn:hover {
+                background: var(--surface-2);
+            }
+            .topbar-btn.primary {
+                background: var(--accent);
+                border-color: var(--accent);
+                color: var(--accent-fg);
+            }
+            .topbar-btn.primary:hover {
+                opacity: 0.92;
+            }
+            .req-tabs {
+                display: inline-flex;
+                gap: 4px;
+                padding: 3px;
+                border-radius: 8px;
+                background: var(--surface-2);
+                border: 1px solid var(--border);
+                margin: 8px 0 6px;
+            }
+            .req-tab {
+                border: none;
+                background: transparent;
+                color: var(--fg-muted);
+                font-family: inherit;
+                font-size: 12px;
+                font-weight: 600;
+                padding: 4px 12px;
+                border-radius: 6px;
+                cursor: pointer;
+            }
+            .req-tab.active {
+                background: var(--surface);
+                color: var(--fg);
+                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+            }
+            .req-pane[hidden] {
+                display: none;
             }
             nav.side a .m {
                 font-size: 9.5px;
@@ -558,7 +636,7 @@
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
             rel="stylesheet"
-            href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+            href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
         />
     </head>
     <body>
@@ -571,16 +649,29 @@
                 aria-label="Buka navigasi"
                 ><span></span
             ></label>
-            <div class="mark">KY</div>
+            <div class="mark">FY</div>
             <div>
                 <div class="name">API Integrasi Keuangan</div>
                 <div class="sub">Sistem Keuangan Yayasan Pendidikan</div>
             </div>
-            <div class="ver">v1 &middot; baca-saja</div>
+            <div class="topbar-actions">
+                <div class="ver">v1 &middot; baca-saja</div>
+                <a class="topbar-btn" href="/">Beranda</a>
+                <a class="topbar-btn primary" href="/api-portal"
+                    >Portal API Developer</a
+                >
+            </div>
         </div>
 
         <div class="shell">
             <nav class="side">
+                <input
+                    type="search"
+                    id="side-search"
+                    class="side-search"
+                    placeholder="Cari endpoint..."
+                    aria-label="Cari endpoint"
+                />
                 <div class="grp">
                     <div class="grp-label">Mulai di sini</div>
                     <a href="#ringkasan">Ringkasan</a>
@@ -2441,6 +2532,88 @@ curl -H "Authorization: Bearer &lt;token&gt;" "https://finance.putraharapan.my.i
                     if (t) t.checked = false;
                 });
             });
+            document
+                .querySelectorAll('section.doc-section')
+                .forEach(function (sec) {
+                    var blocks = Array.from(
+                        sec.querySelectorAll('.codeblock'),
+                    ).filter(function (b) {
+                        var lbl = b.querySelector('.label span');
+                        return (
+                            lbl &&
+                            (lbl.textContent.trim() === 'bash' ||
+                                lbl.textContent.trim() === 'json (request)')
+                        );
+                    });
+                    if (blocks.length !== 2) return;
+                    var tabs = document.createElement('div');
+                    tabs.className = 'req-tabs';
+                    tabs.setAttribute('role', 'tablist');
+                    ['cURL', 'JSON'].forEach(function (label, idx) {
+                        var btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className =
+                            'req-tab' + (idx === 0 ? ' active' : '');
+                        btn.textContent = label;
+                        btn.addEventListener('click', function () {
+                            tabs.querySelectorAll('.req-tab').forEach(
+                                function (b, j) {
+                                    b.classList.toggle('active', j === idx);
+                                },
+                            );
+                            blocks.forEach(function (blk, j) {
+                                blk.hidden = j !== idx;
+                            });
+                        });
+                        tabs.appendChild(btn);
+                    });
+                    blocks[1].hidden = true;
+                    blocks[0].parentNode.insertBefore(tabs, blocks[0]);
+                });
+            var search = document.getElementById('side-search');
+            if (search) {
+                search.addEventListener('input', function () {
+                    var q = search.value.trim().toLowerCase();
+                    document
+                        .querySelectorAll('nav.side a')
+                        .forEach(function (a) {
+                            var match =
+                                !q ||
+                                a.textContent.toLowerCase().includes(q) ||
+                                (a.getAttribute('href') || '')
+                                    .toLowerCase()
+                                    .includes(q);
+                            a.style.display = match ? 'flex' : 'none';
+                        });
+                });
+            }
+            if ('IntersectionObserver' in window) {
+                var navMap = {};
+                document.querySelectorAll('nav.side a').forEach(function (a) {
+                    navMap[a.getAttribute('href')] = a;
+                });
+                var obs = new IntersectionObserver(
+                    function (entries) {
+                        entries.forEach(function (entry) {
+                            if (!entry.isIntersecting) return;
+                            var link = navMap['#' + entry.target.id];
+                            if (!link) return;
+                            document
+                                .querySelectorAll('nav.side a.active')
+                                .forEach(function (x) {
+                                    x.classList.remove('active');
+                                });
+                            link.classList.add('active');
+                        });
+                    },
+                    { rootMargin: '-20% 0px -70% 0px' },
+                );
+                document
+                    .querySelectorAll('main section[id]')
+                    .forEach(function (s) {
+                        obs.observe(s);
+                    });
+            }
         </script>
     </body>
 </html>
