@@ -49,7 +49,7 @@ class AnggaranController extends Controller
             'unit_id' => ['required', 'exists:units,id'],
             'jenis' => ['required', 'in:pemasukan,pengeluaran'],
             'kategori' => ['required', 'string', 'max:255'],
-            'pagu' => ['required', 'numeric', 'min:0'],
+            'pagu' => ['required', 'numeric', 'min:1'],
             'periode_mulai' => ['required', 'date'],
             'periode_selesai' => ['required', 'date', 'after:periode_mulai'],
             'catatan' => ['nullable', 'string'],
@@ -69,13 +69,13 @@ class AnggaranController extends Controller
 
         $data = $request->validate([
             'kategori' => ['required', 'string', 'max:255'],
-            'pagu' => ['required', 'numeric', 'min:0'],
+            'pagu' => ['required', 'numeric', 'min:1'],
             'periode_mulai' => ['required', 'date'],
             'periode_selesai' => ['required', 'date', 'after:periode_mulai'],
             'catatan' => ['nullable', 'string'],
         ]);
 
-        $anggaran->update($data);
+        $anggaran->update([...$data, 'status' => 'draft']);
         $this->toastSuccess('RAB berhasil diperbarui.');
 
         return to_route('keuangan.anggaran.index');
@@ -88,7 +88,7 @@ class AnggaranController extends Controller
     {
         $this->authorize('ajukan', $anggaran);
 
-        $anggaran->update(['status' => 'diajukan']);
+        $anggaran->update(['status' => 'diajukan', 'alasan_penolakan' => null]);
 
         User::query()->where('role', User::ROLE_PIMPINAN_YAYASAN)->get()
             ->each(fn (User $pimpinan) => $pimpinan->notify(new RabMenungguPersetujuan($anggaran)));
@@ -115,7 +115,10 @@ class AnggaranController extends Controller
     {
         $this->authorize('approve', $anggaran);
 
+        $data = $request->validate(['alasan_penolakan' => ['required', 'string', 'max:1000']]);
+
         $anggaran->update([
+            ...$data,
             'status' => 'ditolak',
             'approved_by' => $request->user()->id,
             'approved_at' => now(),

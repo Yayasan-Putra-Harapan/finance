@@ -1,10 +1,13 @@
+import { Form } from '@inertiajs/react';
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
+    DialogClose,
     DialogContent,
     DialogDescription,
+    DialogFooter,
     DialogHeader,
     DialogTitle,
     DialogTrigger,
@@ -51,13 +54,15 @@ export function FormPanel({ judul, children }) {
 }
 
 /** Tombol di baris tabel yang membuka form kecil berlabel. */
-export function AksiDialog({ tombol, judul, keterangan, children }) {
+export function AksiDialog({ tombol, judul, keterangan, variant, children }) {
     const [open, setOpen] = useState(false);
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button size="sm">{tombol}</Button>
+                <Button size="sm" variant={variant}>
+                    {tombol}
+                </Button>
             </DialogTrigger>
             <DialogContent className="text-left">
                 <DialogHeader>
@@ -65,6 +70,45 @@ export function AksiDialog({ tombol, judul, keterangan, children }) {
                     <DialogDescription>{keterangan}</DialogDescription>
                 </DialogHeader>
                 {children(() => setOpen(false))}
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+/** Tombol hapus yang meminta konfirmasi dulu. `form` berasal dari Controller.destroy.form(id). */
+export function HapusDialog({ form, pesan }) {
+    const [open, setOpen] = useState(false);
+
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+                <Button size="sm" variant="destructive">
+                    Hapus
+                </Button>
+            </DialogTrigger>
+            <DialogContent role="alertdialog" className="text-left">
+                <DialogHeader>
+                    <DialogTitle>Konfirmasi hapus</DialogTitle>
+                    <DialogDescription>{pesan}</DialogDescription>
+                </DialogHeader>
+                <Form
+                    {...form}
+                    options={{ preserveScroll: true }}
+                    onSuccess={() => setOpen(false)}
+                >
+                    {({ processing }) => (
+                        <DialogFooter>
+                            <DialogClose asChild>
+                                <Button type="button" variant="outline">
+                                    Batal
+                                </Button>
+                            </DialogClose>
+                            <Button variant="destructive" disabled={processing}>
+                                Hapus
+                            </Button>
+                        </DialogFooter>
+                    )}
+                </Form>
             </DialogContent>
         </Dialog>
     );

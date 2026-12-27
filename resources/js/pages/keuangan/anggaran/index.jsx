@@ -18,7 +18,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { formatRupiah, formatTanggal } from '@/lib/utils';
-import { FormPanel, Ringkasan, Status } from '@/components/data-page';
+import {
+    AksiDialog,
+    FormPanel,
+    Ringkasan,
+    Status,
+    HapusDialog,
+} from '@/components/data-page';
 import { dashboard } from '@/routes';
 import { index as anggaranIndex } from '@/routes/keuangan/anggaran';
 const STATUS_LABEL = {
@@ -273,7 +279,7 @@ export default function AnggaranIndex({ anggarans, units, filterUnitId }) {
                                             onSuccess={() => setEditingId(null)}
                                             className="grid grid-cols-1 gap-3 md:grid-cols-4"
                                         >
-                                            {({ processing }) => (
+                                            {({ processing, errors }) => (
                                                 <>
                                                     <Input
                                                         name="kategori"
@@ -332,6 +338,13 @@ export default function AnggaranIndex({ anggarans, units, filterUnitId }) {
                                                             Batal
                                                         </Button>
                                                     </div>
+                                                    <InputError
+                                                        message={
+                                                            Object.values(
+                                                                errors,
+                                                            )[0]
+                                                        }
+                                                    />
                                                 </>
                                             )}
                                         </Form>
@@ -411,6 +424,11 @@ export default function AnggaranIndex({ anggarans, units, filterUnitId }) {
                                         >
                                             {STATUS_LABEL[a.status] ?? a.status}
                                         </Status>
+                                        {a.alasan_penolakan && (
+                                            <div className="mt-1 max-w-48 text-xs whitespace-normal text-muted-foreground">
+                                                {a.alasan_penolakan}
+                                            </div>
+                                        )}
                                     </TableCell>
                                     <TableCell data-label="EWS" className="p-3">
                                         {a.jenis === 'pengeluaran' &&
@@ -464,28 +482,67 @@ export default function AnggaranIndex({ anggarans, units, filterUnitId }) {
                                                                 </Button>
                                                             )}
                                                         </Form>
-                                                        <Form
-                                                            {...AnggaranController.reject.form(
-                                                                a.id,
-                                                            )}
+                                                        <AksiDialog
+                                                            tombol="Tolak"
+                                                            variant="outline"
+                                                            judul="Tolak RAB"
+                                                            keterangan={`${a.kategori}, ${a.unit.nama}. Alasan ini dibaca bendahara untuk merevisi RAB.`}
                                                         >
-                                                            {({
-                                                                processing,
-                                                            }) => (
-                                                                <Button
-                                                                    size="sm"
-                                                                    variant="outline"
-                                                                    disabled={
-                                                                        processing
+                                                            {(tutup) => (
+                                                                <Form
+                                                                    {...AnggaranController.reject.form(
+                                                                        a.id,
+                                                                    )}
+                                                                    onSuccess={
+                                                                        tutup
                                                                     }
+                                                                    className="grid gap-4"
                                                                 >
-                                                                    Tolak
-                                                                </Button>
+                                                                    {({
+                                                                        processing,
+                                                                        errors,
+                                                                    }) => (
+                                                                        <>
+                                                                            <div className="grid gap-1.5">
+                                                                                <Label
+                                                                                    htmlFor={`alasan-${a.id}`}
+                                                                                >
+                                                                                    Alasan
+                                                                                    penolakan
+                                                                                </Label>
+                                                                                <Input
+                                                                                    id={`alasan-${a.id}`}
+                                                                                    name="alasan_penolakan"
+                                                                                    maxLength={
+                                                                                        1000
+                                                                                    }
+                                                                                    required
+                                                                                />
+                                                                                <InputError
+                                                                                    message={
+                                                                                        errors.alasan_penolakan
+                                                                                    }
+                                                                                />
+                                                                            </div>
+                                                                            <Button
+                                                                                variant="destructive"
+                                                                                disabled={
+                                                                                    processing
+                                                                                }
+                                                                            >
+                                                                                Tolak
+                                                                                RAB
+                                                                            </Button>
+                                                                        </>
+                                                                    )}
+                                                                </Form>
                                                             )}
-                                                        </Form>
+                                                        </AksiDialog>
                                                     </div>
                                                 )}
-                                            {a.status === 'draft' &&
+                                            {['draft', 'ditolak'].includes(
+                                                a.status,
+                                            ) &&
                                                 (role === 'admin' ||
                                                     role ===
                                                         'bendahara_unit') && (
@@ -496,39 +553,21 @@ export default function AnggaranIndex({ anggarans, units, filterUnitId }) {
                                                             setEditingId(a.id)
                                                         }
                                                     >
-                                                        Edit
+                                                        Ubah
                                                     </Button>
                                                 )}
-                                            {a.status === 'draft' &&
+                                            {['draft', 'ditolak'].includes(
+                                                a.status,
+                                            ) &&
                                                 (role === 'admin' ||
                                                     role ===
                                                         'bendahara_unit') && (
-                                                    <Form
-                                                        {...AnggaranController.destroy.form(
+                                                    <HapusDialog
+                                                        form={AnggaranController.destroy.form(
                                                             a.id,
                                                         )}
-                                                        onSubmit={(e) => {
-                                                            if (
-                                                                !confirm(
-                                                                    `Hapus RAB ${a.kategori}?`,
-                                                                )
-                                                            )
-                                                                e.preventDefault();
-                                                        }}
-                                                    >
-                                                        {({ processing }) => (
-                                                            <Button
-                                                                type="submit"
-                                                                variant="destructive"
-                                                                size="sm"
-                                                                disabled={
-                                                                    processing
-                                                                }
-                                                            >
-                                                                Hapus
-                                                            </Button>
-                                                        )}
-                                                    </Form>
+                                                        pesan={`Hapus RAB ${a.kategori}?`}
+                                                    />
                                                 )}
                                         </div>
                                     </TableCell>

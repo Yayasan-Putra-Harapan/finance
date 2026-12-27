@@ -24,11 +24,9 @@ class AnggaranPolicy
 
     public function update(User $user, Anggaran $anggaran): bool
     {
-        if ($user->isAdmin()) {
-            return true;
-        }
-
-        return $user->isBendaharaUnit() && $user->unit_id === $anggaran->unit_id && $anggaran->status === 'draft';
+        // RAB yang diajukan atau disetujui terkunci, termasuk untuk admin; yang ditolak boleh direvisi.
+        return in_array($anggaran->status, ['draft', 'ditolak'], true)
+            && ($user->isAdmin() || ($user->isBendaharaUnit() && $user->unit_id === $anggaran->unit_id));
     }
 
     public function delete(User $user, Anggaran $anggaran): bool
