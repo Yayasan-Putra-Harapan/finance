@@ -30,6 +30,8 @@ class SesService
             ->where('unit_id', $unitId)
             ->where('kategori', $kategori)
             ->where('jenis', 'keluar')
+            // Bulan berjalan belum lengkap; mengikutkannya membuat proyeksi terlalu rendah.
+            ->whereDate('tanggal', '<', now()->startOfMonth())
             ->get()
             ->groupBy(fn (Transaksi $t) => Carbon::parse($t->tanggal)->format('Y-m'))
             ->map(fn ($rows) => (float) $rows->sum('nominal'))

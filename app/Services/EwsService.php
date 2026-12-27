@@ -59,7 +59,7 @@ class EwsService
 
     /**
      * Rasio serapan = persentase serapan aktual terhadap pace waktu periode anggaran.
-     * Expected Pace = waktu berjalan / total durasi periode.
+     * Expected Pace = waktu berjalan / total durasi periode, minimal 1/12.
      */
     public function hitungRasioSerapan(Anggaran $anggaran): float
     {
@@ -70,12 +70,10 @@ class EwsService
         $totalDurasi = max(1, $mulai->diffInDays($selesai));
         $waktuBerjalan = min($totalDurasi, max(0, $mulai->diffInDays($today->greaterThan($selesai) ? $selesai : $today)));
 
-        $expectedPace = $waktuBerjalan / $totalDurasi;
+        // Pace minimal seperduabelas periode (sebulan untuk RAB tahunan), supaya belanja wajar di hari-hari
+        // pertama tidak langsung berstatus Melebihi Anggaran.
+        $expectedPace = max(1 / 12, $waktuBerjalan / $totalDurasi);
         $persentaseSerapan = $anggaran->pagu > 0 ? $anggaran->realisasi() / (float) $anggaran->pagu : 0;
-
-        if ($expectedPace <= 0) {
-            return $persentaseSerapan > 0 ? PHP_FLOAT_MAX : 0.0;
-        }
 
         return $persentaseSerapan / $expectedPace;
     }

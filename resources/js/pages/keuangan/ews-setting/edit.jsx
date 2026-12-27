@@ -157,7 +157,7 @@ export default function EwsSettingEdit({ setting }) {
                         <p className="text-sm text-muted-foreground">
                             Rasio Serapan = Persentase Serapan Aktual &divide;
                             Expected Pace (waktu berjalan &divide; total durasi
-                            periode).
+                            periode, minimal 1/12).
                         </p>
                         <Button disabled={processing}>Simpan</Button>
                     </>
