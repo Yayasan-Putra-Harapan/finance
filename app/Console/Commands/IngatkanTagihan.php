@@ -22,7 +22,9 @@ class IngatkanTagihan extends Command
         TagihanSiswa::query()
             ->where('status', '!=', 'lunas')
             ->whereDate('jatuh_tempo', '<=', $batas)
-            ->each(function (TagihanSiswa $tagihan) use (&$terkirim) {
+            // Paling sering sekali seminggu per tagihan.
+            ->where(fn ($q) => $q->whereNull('diingatkan_at')->orWhere('diingatkan_at', '<=', now()->subDays(7)->addHour()))
+            ->eachById(function (TagihanSiswa $tagihan) use (&$terkirim) {
                 $email = Siswa::query()->where('kode_siswa', $tagihan->kode_siswa)->first()?->orangTua?->email;
 
                 if (! $email) {
@@ -30,6 +32,7 @@ class IngatkanTagihan extends Command
                 }
 
                 Notification::route('mail', $email)->notify(new TagihanJatuhTempo($tagihan));
+                $tagihan->update(['diingatkan_at' => now()]);
                 $terkirim++;
             });
 
