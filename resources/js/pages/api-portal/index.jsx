@@ -116,9 +116,8 @@ export default function ApiPortalIndex({ portalUser, ssoEnabled, clients }) {
                                 </p>
                             )}
                             <p className="text-xs text-muted-foreground">
-                                Token yang dibuat tetap tunduk pada pembatasan
-                                ability baca-saja dan dapat diawasi oleh admin
-                                keuangan.
+                                Token baru aktif setelah disetujui admin
+                                keuangan, dan hanya bisa membaca data.
                             </p>
                         </CardContent>
                     </Card>
@@ -166,9 +165,10 @@ export default function ApiPortalIndex({ portalUser, ssoEnabled, clients }) {
                                     {portalUser.email
                                         ? ` (${portalUser.email})`
                                         : ''}
-                                    . Token yang diterbitkan otomatis memiliki
-                                    akses baca ke seluruh endpoint{' '}
-                                    <code>/api/v1/*</code>.
+                                    . Token langsung terbit, tetapi baru bisa
+                                    dipakai setelah admin keuangan
+                                    menyetujuinya. Aksesnya baca saja; izin
+                                    kirim data diminta ke admin keuangan.
                                 </CardDescription>
                             </CardHeader>
                             <CardContent>
@@ -330,7 +330,9 @@ export default function ApiPortalIndex({ portalUser, ssoEnabled, clients }) {
                                                         >
                                                             {c.is_aktif
                                                                 ? 'Aktif'
-                                                                : 'Nonaktif'}
+                                                                : c.disetujui_at
+                                                                  ? 'Nonaktif'
+                                                                  : 'Menunggu persetujuan admin'}
                                                         </Badge>
                                                     </TableCell>
                                                     <TableCell
@@ -362,6 +364,10 @@ export default function ApiPortalIndex({ portalUser, ssoEnabled, clients }) {
                                                                     size="sm"
                                                                     variant="outline"
                                                                     type="submit"
+                                                                    disabled={
+                                                                        !c.is_aktif &&
+                                                                        !c.disetujui_at
+                                                                    }
                                                                 >
                                                                     {c.is_aktif
                                                                         ? 'Nonaktifkan'

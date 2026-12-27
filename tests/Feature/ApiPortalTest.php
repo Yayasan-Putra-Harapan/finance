@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\ApiAbility;
 use App\Models\ApiClient;
+use App\Models\User;
 use Firebase\JWT\JWT;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -144,7 +145,9 @@ PEM;
         $own = ApiClient::query()->where('sso_owner_sub', 'pic-1')->first();
         $this->assertNotNull($own);
         $this->assertSame('Eka PPDB', $own->pic_nama);
-        $this->assertSame(ApiAbility::values(), $own->abilities);
+        $this->assertSame(ApiAbility::baca(), $own->abilities);
+        $this->assertNotContains(ApiAbility::WritePenggajian->value, $own->abilities);
+        $this->assertFalse($own->is_aktif);
         $this->assertNull($own->ip_diizinkan);
         $this->assertCount(1, $own->tokens);
 
@@ -158,10 +161,25 @@ PEM;
             ->post("/api-portal/clients/{$other->id}/regenerate")
             ->assertForbidden();
 
+        // Belum disetujui (atau diblokir) admin: pemilik tidak bisa mengaktifkan sendiri, tokennya ditolak.
+        $this->withSession($session)->post("/api-portal/clients/{$own->id}/toggle")->assertForbidden();
+        $token = $own->createToken('uji', $own->abilities)->plainTextToken;
+        $this->withToken($token)->getJson('/api/v1/penggajian')->assertForbidden();
+        $this->flushHeaders();
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->post(route('keuangan.api-clients.toggle', $own))->assertRedirect();
+        $this->assertTrue($own->fresh()->is_aktif);
+
         $this->withSession($session)
             ->post("/api-portal/clients/{$own->id}/toggle")
             ->assertRedirect(route('api-portal.index'));
         $this->assertFalse($own->fresh()->is_aktif);
+
+        // Disetujui admin lalu dinonaktifkan sendiri: boleh diaktifkan lagi. Diblokir admin: tidak.
+        $this->withSession($session)->post("/api-portal/clients/{$own->id}/toggle")->assertRedirect();
+        $this->actingAs($admin)->post(route('keuangan.api-clients.toggle', $own));
+        $this->withSession($session)->post("/api-portal/clients/{$own->id}/toggle")->assertForbidden();
 
         $this->withSession($session)
             ->delete("/api-portal/clients/{$own->id}")

@@ -85,6 +85,28 @@ class ApiClientControllerTest extends TestCase
         $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->withToken($plain)->getJson('/api/v1/tagihan-siswa')->assertForbidden();
     }
 
+    public function test_daftar_ip_tidak_bisa_ditembus_dengan_x_forwarded_for_palsu(): void
+    {
+        $client = ApiClient::query()->create(['nama' => 'Terbatas', 'is_aktif' => true, 'abilities' => ['read:units'], 'ip_diizinkan' => '9.9.9.9']);
+        $plain = $client->createToken('default', $client->abilities)->plainTextToken;
+        $panggil = fn (string $xff) => $this->withServerVariables(['REMOTE_ADDR' => '172.18.0.2'])
+            ->withHeaders(['X-Forwarded-For' => $xff])->withToken($plain)->getJson('/api/v1/units');
+
+        // Alamat pertama dikirim klien; alamat Cloudflare (172.64/13) dan proxy internal dilewati.
+        $panggil('9.9.9.9, 8.8.4.4, 172.67.190.27')->assertForbidden();
+        $panggil('9.9.9.9, 172.67.190.27')->assertOk();
+    }
+
+    public function test_izin_yang_dicabut_admin_langsung_berlaku_pada_token_lama(): void
+    {
+        $client = ApiClient::query()->create(['nama' => 'X', 'is_aktif' => true, 'abilities' => ['read:units', 'read:penggajian']]);
+        $client->createToken('default', $client->abilities);
+
+        $this->actingAs($this->admin)->put(route('keuangan.api-clients.update', $client), ['nama' => 'X', 'abilities' => ['read:units']]);
+
+        $this->assertSame(['read:units'], $client->tokens()->first()->abilities);
+    }
+
     public function test_ip_tidak_valid_ditolak_validasi(): void
     {
         $this->actingAs($this->admin)->post(route('keuangan.api-clients.store'), [

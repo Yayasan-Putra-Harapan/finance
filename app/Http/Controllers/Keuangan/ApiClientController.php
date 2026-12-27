@@ -41,6 +41,7 @@ class ApiClientController extends Controller
 
         $client = ApiClient::query()->create([
             ...$data,
+            'disetujui_at' => now(),
             'created_by' => $request->user()->id,
         ]);
 
@@ -53,14 +54,14 @@ class ApiClientController extends Controller
     }
 
     /**
-     * Ubah nama/deskripsi/ability klien. Token yang sudah terbit tidak otomatis ikut
-     * berubah abilitynya — admin perlu klik "Terbitkan Ulang" setelahnya kalau ability
-     * berubah, karena ability token Sanctum terkunci saat token itu dibuat.
+     * Ubah nama/deskripsi/ability klien. Ability token yang sudah terbit ikut diperbarui,
+     * supaya izin yang dicabut admin langsung tidak berlaku.
      */
     public function update(Request $request, ApiClient $apiClient): RedirectResponse
     {
         $apiClient->update($this->validateClient($request));
-        $this->toastSuccess('Klien API berhasil diperbarui. Terbitkan ulang token agar perubahan ability berlaku.');
+        $apiClient->tokens()->update(['abilities' => json_encode($apiClient->abilities)]);
+        $this->toastSuccess('Klien API berhasil diperbarui. Perubahan izin langsung berlaku.');
 
         return to_route('keuangan.api-clients.index');
     }
@@ -82,7 +83,9 @@ class ApiClientController extends Controller
 
     public function toggleActive(ApiClient $apiClient): RedirectResponse
     {
-        $apiClient->update(['is_aktif' => ! $apiClient->is_aktif]);
+        $aktif = ! $apiClient->is_aktif;
+        // Dinonaktifkan admin = persetujuan dicabut, sehingga pemilik di portal tidak bisa mengaktifkannya lagi.
+        $apiClient->update(['is_aktif' => $aktif, 'disetujui_at' => $aktif ? now() : null]);
         $this->toastSuccess($apiClient->is_aktif ? 'Klien API diaktifkan.' : 'Klien API dinonaktifkan.');
 
         return to_route('keuangan.api-clients.index');

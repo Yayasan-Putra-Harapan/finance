@@ -52,6 +52,16 @@ enum ApiAbility: string
         return array_map(fn (self $ability) => $ability->value, self::cases());
     }
 
+    /**
+     * Izin baca saja; dipakai klien yang dibuat sendiri lewat Portal API. Izin tulis hanya diberikan admin.
+     *
+     * @return list<string>
+     */
+    public static function baca(): array
+    {
+        return array_values(array_filter(self::values(), fn (string $v) => str_starts_with($v, 'read:')));
+    }
+
     /** @return list<array{value: string, label: string}> */
     public static function options(): array
     {

@@ -35,7 +35,7 @@ ini — hanya menyediakan data yang sudah dicatat bendahara.
 
 Sistem eksternal **tidak** login sebagai pengguna manusia saat memanggil API. Token Sanctum diterbitkan melalui dua jalur:
 
-- **Mandiri (Developer/PIC sistem lain):** Buka `/api-portal` dan login memakai **SSO Yayasan** untuk membuat & mengelola Klien API milik sendiri (otomatis mendapat akses baca ke seluruh endpoint `/api/v1/*`, tanpa masuk ke dashboard keuangan).
+- **Mandiri (Developer/PIC sistem lain):** Buka `/api-portal` dan login memakai **SSO Yayasan** untuk membuat & mengelola Klien API milik sendiri (akses baca ke endpoint `/api/v1/*`, tanpa masuk ke dashboard keuangan). Klien baru berstatus **menunggu persetujuan** dan tokennya ditolak (403) sampai admin keuangan menekan **Setujui**. Izin kirim data (`write:*`) hanya bisa diberikan admin.
 - **Admin Keuangan:** Mengelola seluruh Klien API beserta pembatasan ability & IP secara rinci di **Keuangan > Klien API** (`/keuangan/api-clients`).
 
 1. Admin memberi nama klien (mis. "PPDB" atau "Parent App") dan mencentang ability
@@ -43,12 +43,12 @@ Sistem eksternal **tidak** login sebagai pengguna manusia saat memanggil API. To
 2. Sistem menerbitkan satu token Sanctum yang dikunci ke ability yang dicentang.
    Token ditampilkan **satu kali** saat dibuat — salin segera, token tidak bisa dilihat
    ulang.
-3. Kalau ability klien diubah belakangan, token yang sudah beredar **tidak** otomatis
-   ikut berubah (ability terkunci saat token dibuat) — admin perlu klik
-   **"Terbitkan Ulang"** supaya token baru memakai ability yang terbaru. Token lama
-   langsung tidak berlaku begitu token baru diterbitkan.
+3. Kalau ability klien diubah belakangan, token yang sudah beredar langsung ikut
+   berubah. **"Terbitkan Ulang"** hanya diperlukan untuk mengganti token yang bocor
+   atau kedaluwarsa; token lama langsung tidak berlaku.
 4. Admin bisa menonaktifkan klien kapan saja (tombol "Nonaktifkan") tanpa mencabut
-   tokennya — request dari klien nonaktif langsung ditolak (403) meski tokennya valid.
+   tokennya — request dari klien nonaktif langsung ditolak (403) meski tokennya valid,
+   dan pemiliknya di Portal API tidak bisa mengaktifkannya kembali.
 
 Setiap endpoint, selain dicek oleh middleware (token valid + klien aktif), juga
 mengecek sendiri apakah token punya ability yang sesuai — token dengan ability yang
@@ -67,9 +67,7 @@ salah ditolak (403) walau dia valid dan klien-nya aktif.
 
 ## Yang di luar scope API ini
 
-Ini murni jalur **baca**. Tidak ada endpoint untuk sistem lain membuat tagihan,
-menandai pembayaran, atau memproses uang lewat API ini — sesuai scope PRD yang
+Sistem lain bisa **mengirim** tagihan siswa, hutang vendor, dan rekap presensi, tetapi
+tidak bisa menandai pembayaran atau memproses uang lewat API ini — sesuai scope PRD yang
 menyebut integrasi payment gateway pihak ketiga hanya opsi konfigurasi, bukan
-kewajiban. Kalau PPDB/Boarding nantinya perlu **membuat** tagihan uang pangkal /
-boarding fee lewat API (bukan cuma baca statusnya), itu endpoint tambahan yang belum
-dibangun dan perlu keputusan terpisah.
+kewajiban.

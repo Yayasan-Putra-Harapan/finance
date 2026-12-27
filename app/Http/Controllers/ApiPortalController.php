@@ -57,7 +57,9 @@ class ApiPortalController extends Controller
         $client = ApiClient::query()->create([
             'nama' => $data['nama'],
             'deskripsi' => $data['deskripsi'] ?? null,
-            'abilities' => ApiAbility::values(),
+            'abilities' => ApiAbility::baca(),
+            // Login SSO saja tidak cukup untuk membaca data keuangan: admin harus menyetujui dulu.
+            'is_aktif' => false,
             'ip_diizinkan' => null,
             'pic_nama' => $portalUser['name'],
             'pic_kontak' => $portalUser['email'],
@@ -68,7 +70,7 @@ class ApiPortalController extends Controller
         $token = $client->createToken('default', $client->abilities, $this->kedaluwarsa($request));
 
         Inertia::flash('apiToken', $token->plainTextToken);
-        $this->toastSuccess('Klien API berhasil dibuat. Salin token sekarang, token tidak akan ditampilkan lagi.');
+        $this->toastSuccess('Klien API dibuat dan menunggu persetujuan admin keuangan. Salin token sekarang, token tidak akan ditampilkan lagi.');
 
         return to_route('api-portal.index');
     }
@@ -91,6 +93,8 @@ class ApiPortalController extends Controller
     {
         $portalUser = $this->requirePortalUser($request);
         abort_unless($this->ownsClient($portalUser, $apiClient), 403, 'Anda tidak berhak mengelola klien API ini.');
+
+        abort_if(! $apiClient->is_aktif && $apiClient->disetujui_at === null, 403, 'Klien API ini perlu disetujui admin keuangan.');
 
         $apiClient->update(['is_aktif' => ! $apiClient->is_aktif]);
         $this->toastSuccess($apiClient->is_aktif ? 'Klien API diaktifkan.' : 'Klien API dinonaktifkan.');

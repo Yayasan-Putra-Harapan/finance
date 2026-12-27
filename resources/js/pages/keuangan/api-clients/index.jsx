@@ -46,24 +46,37 @@ function useFlashApiToken() {
 function AbilityCheckboxes({ abilityOptions, defaultSelected = [], errors }) {
     return (
         <div className="grid gap-1.5">
-            <span className="text-sm font-medium">Akses Data (Ability)</span>
-            <div className="grid gap-1.5 sm:grid-cols-2">
-                {abilityOptions.map((ability) => (
-                    <Label
-                        key={ability.value}
-                        className="flex items-center gap-2 text-sm"
-                    >
-                        <Checkbox
-                            name="abilities[]"
-                            value={ability.value}
-                            defaultChecked={defaultSelected.includes(
-                                ability.value,
-                            )}
-                        />
-                        {ability.label}
-                    </Label>
-                ))}
-            </div>
+            {[
+                ['read:', 'Boleh membaca'],
+                ['write:', 'Boleh mengirim data'],
+            ].map(([awalan, judul]) => (
+                <fieldset key={awalan} className="mb-2">
+                    <legend className="mb-1.5 text-sm font-medium">
+                        {judul}
+                    </legend>
+                    <div className="grid gap-1.5 sm:grid-cols-2">
+                        {abilityOptions
+                            .filter((ability) =>
+                                ability.value.startsWith(awalan),
+                            )
+                            .map((ability) => (
+                                <Label
+                                    key={ability.value}
+                                    className="flex min-h-7 items-center gap-2 text-sm"
+                                >
+                                    <Checkbox
+                                        name="abilities[]"
+                                        value={ability.value}
+                                        defaultChecked={defaultSelected.includes(
+                                            ability.value,
+                                        )}
+                                    />
+                                    {ability.label}
+                                </Label>
+                            ))}
+                    </div>
+                </fieldset>
+            ))}
             <InputError message={errors?.abilities} />
         </div>
     );
@@ -260,8 +273,8 @@ export default function ApiClientsIndex({
                             <Input id="deskripsi" name="deskripsi" />
                             <InputError message={errors.deskripsi} />
                         </div>
-                        <div className="flex items-end gap-2 md:col-span-1">
-                            <MasaBerlaku />
+                        <div className="flex flex-wrap items-end gap-2 md:col-span-1">
+                            <MasaBerlaku className="w-40" />
                             <Button disabled={processing}>
                                 Buat Klien & Terbitkan Token
                             </Button>
@@ -390,6 +403,11 @@ export default function ApiClientsIndex({
                                 <TableRow key={client.id} className="border-t">
                                     <TableCell className="p-3">
                                         {client.nama}
+                                        {client.sso_owner_sub && (
+                                            <div className="text-xs text-muted-foreground">
+                                                Dibuat lewat Portal API
+                                            </div>
+                                        )}
                                         {client.pic_nama && (
                                             <div className="text-xs text-muted-foreground">
                                                 PIC: {client.pic_nama}
@@ -416,6 +434,11 @@ export default function ApiClientsIndex({
                                         {client.is_aktif ? (
                                             <span className="text-emerald-700 dark:text-emerald-400">
                                                 Aktif
+                                            </span>
+                                        ) : client.sso_owner_sub &&
+                                          !client.disetujui_at ? (
+                                            <span className="font-medium text-amber-700 dark:text-amber-400">
+                                                Menunggu persetujuan
                                             </span>
                                         ) : (
                                             <span className="text-muted-foreground">
@@ -455,7 +478,7 @@ export default function ApiClientsIndex({
                                             >
                                                 {({ processing }) => (
                                                     <>
-                                                        <MasaBerlaku className="h-8 w-32" />
+                                                        <MasaBerlaku className="h-8 w-40" />
                                                         <Button
                                                             type="submit"
                                                             size="sm"
@@ -491,7 +514,9 @@ export default function ApiClientsIndex({
                                                     >
                                                         {client.is_aktif
                                                             ? 'Nonaktifkan'
-                                                            : 'Aktifkan'}
+                                                            : client.sso_owner_sub
+                                                              ? 'Setujui'
+                                                              : 'Aktifkan'}
                                                     </Button>
                                                 )}
                                             </Form>
