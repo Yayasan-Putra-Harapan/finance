@@ -39,6 +39,12 @@ class WriteController extends Controller
 
         abort_if($namaSiswa === '', 422, 'nama_siswa wajib diisi jika kode_siswa belum tersinkron.');
 
+        abort_if(
+            TagihanSiswa::sudahAda($unit->id, $data['kode_siswa'], $data['jenis_tagihan'], $data['periode']),
+            409,
+            'Tagihan jenis ini untuk siswa dan periode tersebut sudah ada.',
+        );
+
         $tagihan = TagihanSiswa::query()->create([
             'unit_id' => $unit->id,
             'kode_siswa' => $data['kode_siswa'],
@@ -74,6 +80,13 @@ class WriteController extends Controller
         $vendor = filled($data['kode_vendor'] ?? null)
             ? Vendor::query()->where('kode_vendor', $data['kode_vendor'])->firstOrFail()
             : Vendor::query()->findOrFail((int) $data['vendor_id']);
+
+        abort_if(
+            filled($data['nomor_invoice'] ?? null) && HutangVendor::query()
+                ->where('unit_id', $unit->id)->where('vendor_id', $vendor->id)->where('nomor_invoice', $data['nomor_invoice'])->exists(),
+            409,
+            'Nomor invoice vendor ini sudah tercatat.',
+        );
 
         $hutang = HutangVendor::query()->create([
             'unit_id' => $unit->id,

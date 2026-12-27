@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Keuangan;
 
 use App\Http\Controllers\Concerns\FlashesToast;
+use App\Http\Controllers\Concerns\MencatatUang;
 use App\Http\Controllers\Concerns\ResolvesMasterData;
 use App\Http\Controllers\Concerns\ScopesToUnit;
 use App\Http\Controllers\Controller;
@@ -22,7 +23,7 @@ use Throwable;
 
 class PenggajianController extends Controller
 {
-    use FlashesToast, ResolvesMasterData, ScopesToUnit;
+    use FlashesToast, MencatatUang, ResolvesMasterData, ScopesToUnit;
 
     public function index(Request $request, PresensiClient $presensiClient): Response
     {
@@ -208,8 +209,8 @@ class PenggajianController extends Controller
         $this->authorizeUnit($request, $penggajian->unit_id);
 
         $data = $request->validate([
-            'kas_bank_account_id' => ['required', 'exists:kas_bank_accounts,id'],
-            'tanggal_bayar' => ['required', 'date'],
+            'kas_bank_account_id' => ['required', $this->kasMilikUnit($penggajian->unit_id)],
+            'tanggal_bayar' => self::ATURAN_TANGGAL,
         ]);
 
         // Hubungkan ke RAB gaji yang berlaku agar pembayaran gaji ikut realisasi & EWS.
@@ -222,24 +223,36 @@ class PenggajianController extends Controller
             ->whereDate('periode_selesai', '>=', $data['tanggal_bayar'])
             ->first();
 
-        $transaksi = Transaksi::query()->create([
-            'unit_id' => $penggajian->unit_id,
-            'anggaran_id' => $anggaran?->id,
-            'kas_bank_account_id' => $data['kas_bank_account_id'],
-            'created_by' => $request->user()->id,
-            'jenis' => 'keluar',
-            'kategori' => $anggaran->kategori ?? 'Penggajian',
-            'nominal' => $penggajian->total_gaji,
-            'tanggal' => $data['tanggal_bayar'],
-            'keterangan' => "Gaji {$penggajian->nama_pegawai} periode {$penggajian->periode}",
-        ]);
+        $dibayar = $this->catatUang((int) $data['kas_bank_account_id'], function () use ($request, $penggajian, $anggaran, $data): bool {
+            // Dikunci dan dibaca ulang supaya klik ganda atau dua tab tidak membayar dua kali.
+            $penggajian = Penggajian::query()->lockForUpdate()->findOrFail($penggajian->id);
 
-        $penggajian->update([
-            'transaksi_id' => $transaksi->id,
-            'status' => 'dibayar',
-            'tanggal_bayar' => $data['tanggal_bayar'],
-        ]);
-        $this->toastSuccess('Gaji berhasil dibayarkan.');
+            if ($penggajian->status === 'dibayar') {
+                return false;
+            }
+
+            $transaksi = Transaksi::query()->create([
+                'unit_id' => $penggajian->unit_id,
+                'anggaran_id' => $anggaran?->id,
+                'kas_bank_account_id' => $data['kas_bank_account_id'],
+                'created_by' => $request->user()->id,
+                'jenis' => 'keluar',
+                'kategori' => $anggaran->kategori ?? 'Penggajian',
+                'nominal' => $penggajian->total_gaji,
+                'tanggal' => $data['tanggal_bayar'],
+                'keterangan' => "Gaji {$penggajian->nama_pegawai} periode {$penggajian->periode}",
+            ]);
+
+            $penggajian->update([
+                'transaksi_id' => $transaksi->id,
+                'status' => 'dibayar',
+                'tanggal_bayar' => $data['tanggal_bayar'],
+            ]);
+
+            return true;
+        });
+
+        $dibayar ? $this->toastSuccess('Gaji berhasil dibayarkan.') : $this->toastError('Gaji ini sudah dibayar sebelumnya.');
 
         return to_route('keuangan.penggajian.index');
     }
@@ -247,6 +260,12 @@ class PenggajianController extends Controller
     public function destroy(Request $request, Penggajian $penggajian): RedirectResponse
     {
         $this->authorizeUnit($request, $penggajian->unit_id);
+
+        if ($penggajian->status === 'dibayar') {
+            $this->toastError('Gaji yang sudah dibayar tidak bisa dihapus. Hapus dulu transaksi pembayarannya.');
+
+            return to_route('keuangan.penggajian.index');
+        }
 
         $penggajian->delete();
         $this->toastSuccess('Data penggajian berhasil dihapus.');

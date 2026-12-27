@@ -116,10 +116,12 @@ class SsoController extends Controller
             return redirect()->route('api-portal.index');
         }
 
-        $user = User::query()->where('sso_sub', $sub)->first();
+        $user = User::withTrashed()->where('sso_sub', $sub)->first();
         if (! $user && $email !== null) {
-            $user = User::query()->where('email', $email)->first();
+            $user = User::withTrashed()->where('email', $email)->first();
         }
+
+        abort_if($user?->trashed() ?? false, 403, 'Akun Anda di sistem keuangan sudah dihapus. Hubungi administrator.');
 
         if ($user) {
             $user->forceFill([

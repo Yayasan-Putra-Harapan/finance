@@ -4,7 +4,9 @@ namespace App\Observers;
 
 use App\Models\Anggaran;
 use App\Models\BukuBesar;
+use App\Models\HutangVendor;
 use App\Models\KasBankAccount;
+use App\Models\Penggajian;
 use App\Models\Transaksi;
 use App\Models\TransaksiRiwayat;
 use App\Services\EwsService;
@@ -60,6 +62,27 @@ class TransaksiObserver
         if ($transaksi->anggaran_id !== $transaksi->getOriginal('anggaran_id')) {
             $this->evaluasiEws($transaksi->anggaran_id, $transaksi->jenis);
         }
+    }
+
+    /**
+     * Batalkan status lunas/dibayar milik pembayaran ini. Dijalankan sebelum baris terhapus karena
+     * foreign key transaksi_id di tabel gaji dan hutang dikosongkan saat penghapusan.
+     */
+    public function deleting(Transaksi $transaksi): void
+    {
+        if ($transaksi->jenis === 'masuk' && ($tagihan = $transaksi->tagihanSiswa)) {
+            $sisa = min((float) $tagihan->nominal, (float) $tagihan->sisa_tagihan + (float) $transaksi->nominal);
+
+            $tagihan->forceFill([
+                'sisa_tagihan' => $sisa,
+                'status' => $sisa >= (float) $tagihan->nominal ? 'belum_bayar' : 'sebagian',
+            ])->save();
+        }
+
+        Penggajian::query()->where('transaksi_id', $transaksi->id)
+            ->update(['status' => 'draft', 'tanggal_bayar' => null, 'transaksi_id' => null]);
+        HutangVendor::query()->where('transaksi_id', $transaksi->id)
+            ->update(['status' => 'belum_lunas', 'tanggal_lunas' => null, 'transaksi_id' => null]);
     }
 
     public function deleted(Transaksi $transaksi): void

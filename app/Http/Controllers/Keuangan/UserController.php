@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -39,7 +40,7 @@ class UserController extends Controller
 
         $data = $request->validate([
             'name' => [$wajibMaster ? 'nullable' : 'required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->withoutTrashed()],
             'password' => ['required', 'string', 'min:8'],
             'role' => ['required', 'in:admin,pimpinan_yayasan,bendahara_yayasan,bendahara_unit'],
             'unit_id' => ['nullable', 'exists:units,id', 'required_if:role,bendahara_unit'],
@@ -50,13 +51,15 @@ class UserController extends Controller
                 ?? throw ValidationException::withMessages(['email' => 'Email tidak terdaftar sebagai karyawan di master data.']);
         }
 
-        User::query()->create([
+        // Email yang akunnya pernah dihapus: akun lama dipulihkan agar riwayat transaksinya tetap tersambung.
+        $user = User::withTrashed()->firstWhere('email', $data['email']) ?? new User;
+        $user->forceFill(['deleted_at' => null])->fill([
             ...$data,
             'password' => Hash::make($data['password']),
             // Akun dibuat & divouch langsung oleh Admin, bukan lewat pendaftaran publik,
             // sehingga tidak perlu alur verifikasi email terpisah.
             'email_verified_at' => now(),
-        ]);
+        ])->save();
         $this->toastSuccess('Pengguna berhasil ditambahkan.');
 
         return to_route('keuangan.users.index');
@@ -70,6 +73,10 @@ class UserController extends Controller
             'role' => ['required', 'in:admin,pimpinan_yayasan,bendahara_yayasan,bendahara_unit'],
             'unit_id' => ['nullable', 'exists:units,id', 'required_if:role,bendahara_unit'],
         ]);
+
+        if ($data['role'] !== User::ROLE_ADMIN && $user->adminTerakhir()) {
+            throw ValidationException::withMessages(['role' => 'Harus ada minimal satu admin.']);
+        }
 
         $user->update($data);
         $this->toastSuccess('Pengguna berhasil diperbarui.');

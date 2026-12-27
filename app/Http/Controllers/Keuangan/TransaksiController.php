@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Keuangan;
 
 use App\Http\Controllers\Concerns\FlashesToast;
+use App\Http\Controllers\Concerns\MencatatUang;
 use App\Http\Controllers\Concerns\ScopesToUnit;
 use App\Http\Controllers\Controller;
 use App\Models\Anggaran;
@@ -16,12 +17,13 @@ use App\Models\Unit;
 use App\Models\Vendor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class TransaksiController extends Controller
 {
-    use FlashesToast, ScopesToUnit;
+    use FlashesToast, MencatatUang, ScopesToUnit;
 
     /** Kategori baku (proposal: SPP, BOS, infaq, dst.), ditambah kategori yang sudah pernah dipakai. */
     private const KATEGORI_BAKU = ['SPP', 'BOS', 'Infaq', 'Uang Pangkal', 'Boarding Fee', 'Kegiatan', 'Gaji', 'Operasional', 'Pemeliharaan'];
@@ -104,18 +106,21 @@ class TransaksiController extends Controller
         $this->authorizeUnit($request, $transaksi->unit_id);
         abort_unless($this->dapatDiubah($transaksi), 403, 'Transaksi ini dikelola dari modul asalnya.');
 
+        // RAB yang sudah terpasang boleh dipertahankan walau statusnya kini berubah.
+        $rabTetap = $transaksi->anggaran_id !== null && $request->integer('anggaran_id') === $transaksi->anggaran_id;
+
         $data = $request->validate([
-            'anggaran_id' => ['nullable', 'exists:anggarans,id'],
-            'kas_bank_account_id' => ['nullable', 'exists:kas_bank_accounts,id'],
+            'anggaran_id' => ['nullable', $rabTetap ? 'integer' : $this->rabMilikUnit($transaksi->unit_id, $transaksi->jenis)],
+            'kas_bank_account_id' => ['nullable', $this->kasMilikUnit($transaksi->unit_id)],
             'metode_pembayaran_id' => ['nullable', 'exists:metode_pembayarans,id'],
             'vendor_id' => ['nullable', 'exists:vendors,id'],
             'kategori' => ['required', 'string', 'max:255'],
             'nominal' => ['required', 'numeric', 'min:0.01'],
-            'tanggal' => ['required', 'date'],
+            'tanggal' => self::ATURAN_TANGGAL,
             'keterangan' => ['nullable', 'string'],
         ]);
 
-        $transaksi->update($data);
+        $this->catatUang((int) ($data['kas_bank_account_id'] ?? 0) ?: null, fn () => $transaksi->update($data));
         $this->toastSuccess('Transaksi berhasil diperbarui.');
 
         return to_route('keuangan.transaksi.index');
@@ -142,32 +147,40 @@ class TransaksiController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $unitId = $request->integer('unit_id');
+
         $data = $request->validate([
             'unit_id' => ['required', 'exists:units,id'],
-            'anggaran_id' => ['nullable', 'exists:anggarans,id'],
-            'kas_bank_account_id' => ['nullable', 'exists:kas_bank_accounts,id'],
+            'anggaran_id' => ['nullable', $this->rabMilikUnit($unitId, $request->string('jenis')->toString())],
+            'kas_bank_account_id' => ['nullable', $this->kasMilikUnit($unitId)],
             'metode_pembayaran_id' => ['nullable', 'exists:metode_pembayarans,id'],
             'vendor_id' => ['nullable', 'exists:vendors,id'],
             'jenis' => ['required', 'in:masuk,keluar'],
             'kategori' => ['required', 'string', 'max:255'],
             'nominal' => ['required', 'numeric', 'min:0.01'],
-            'tanggal' => ['required', 'date'],
+            'tanggal' => self::ATURAN_TANGGAL,
             'keterangan' => ['nullable', 'string'],
         ]);
 
         $this->authorizeUnit($request, (int) $data['unit_id']);
 
-        Transaksi::query()->create([...$data, 'created_by' => $request->user()->id]);
+        $this->catatUang(
+            (int) ($data['kas_bank_account_id'] ?? 0) ?: null,
+            fn () => Transaksi::query()->create([...$data, 'created_by' => $request->user()->id]),
+        );
         $this->toastSuccess('Transaksi berhasil dicatat.');
 
         return to_route('keuangan.transaksi.index');
     }
 
+    /**
+     * Bila transaksi ini pembayaran tagihan, gaji, atau hutang, statusnya dikembalikan oleh TransaksiObserver.
+     */
     public function destroy(Request $request, Transaksi $transaksi): RedirectResponse
     {
         $this->authorizeUnit($request, $transaksi->unit_id);
 
-        $transaksi->delete();
+        DB::transaction(fn () => $transaksi->delete());
         $this->toastSuccess('Transaksi berhasil dihapus.');
 
         return to_route('keuangan.transaksi.index');

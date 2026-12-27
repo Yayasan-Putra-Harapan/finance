@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Keuangan;
 
 use App\Http\Controllers\Concerns\FlashesToast;
 use App\Http\Controllers\Controller;
+use App\Models\HutangVendor;
 use App\Models\Vendor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -49,6 +50,13 @@ class VendorController extends Controller
 
     public function destroy(Vendor $vendor): RedirectResponse
     {
+        // Menghapus vendor ikut menghapus catatan hutangnya (cascade).
+        if (HutangVendor::query()->where('vendor_id', $vendor->id)->exists()) {
+            $this->toastError('Vendor yang punya catatan hutang tidak bisa dihapus.');
+
+            return to_route('keuangan.vendors.index');
+        }
+
         $vendor->delete();
         $this->toastSuccess('Vendor berhasil dihapus.');
 

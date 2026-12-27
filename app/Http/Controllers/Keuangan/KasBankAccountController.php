@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\FlashesToast;
 use App\Http\Controllers\Concerns\ScopesToUnit;
 use App\Http\Controllers\Controller;
 use App\Models\KasBankAccount;
+use App\Models\Transaksi;
 use App\Models\Unit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -68,6 +69,12 @@ class KasBankAccountController extends Controller
     public function destroy(Request $request, KasBankAccount $kasBankAccount): RedirectResponse
     {
         $this->authorizeUnit($request, $kasBankAccount->unit_id);
+
+        if (Transaksi::query()->where('kas_bank_account_id', $kasBankAccount->id)->exists()) {
+            $this->toastError('Akun yang sudah dipakai transaksi tidak bisa dihapus.');
+
+            return to_route('keuangan.kas-bank.index');
+        }
 
         $kasBankAccount->delete();
         $this->toastSuccess('Akun kas/bank berhasil dihapus.');

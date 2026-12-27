@@ -10,7 +10,7 @@ class Anggaran extends Model
 {
     protected $fillable = [
         'unit_id', 'jenis', 'kategori', 'pagu', 'periode_mulai', 'periode_selesai',
-        'status', 'approved_by', 'approved_at', 'catatan', 'status_ews', 'status_ews_updated_at', 'rasio_proyeksi',
+        'status', 'approved_by', 'approved_at', 'alasan_penolakan', 'catatan', 'status_ews', 'status_ews_updated_at', 'rasio_proyeksi',
     ];
 
     protected function casts(): array
@@ -34,7 +34,7 @@ class Anggaran extends Model
     /** @return BelongsTo<User, $this> */
     public function approver(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'approved_by');
+        return $this->belongsTo(User::class, 'approved_by')->withTrashed();
     }
 
     /** @return HasMany<Transaksi, $this> */

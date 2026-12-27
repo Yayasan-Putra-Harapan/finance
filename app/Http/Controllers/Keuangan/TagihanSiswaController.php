@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Keuangan;
 
 use App\Http\Controllers\Concerns\FlashesToast;
+use App\Http\Controllers\Concerns\MencatatUang;
 use App\Http\Controllers\Concerns\ResolvesMasterData;
 use App\Http\Controllers\Concerns\ScopesToUnit;
 use App\Http\Controllers\Controller;
+use App\Models\Anggaran;
 use App\Models\KasBankAccount;
 use App\Models\MetodePembayaran;
 use App\Models\Siswa;
@@ -14,12 +16,13 @@ use App\Models\Transaksi;
 use App\Models\Unit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class TagihanSiswaController extends Controller
 {
-    use FlashesToast, ResolvesMasterData, ScopesToUnit;
+    use FlashesToast, MencatatUang, ResolvesMasterData, ScopesToUnit;
 
     public function index(Request $request): Response
     {
@@ -49,12 +52,14 @@ class TagihanSiswaController extends Controller
             'nama_siswa' => ['nullable', 'string', 'max:255'],
             'jenis_tagihan' => ['required', 'in:spp,uang_pangkal,boarding_fee,kegiatan'],
             'periode' => ['required', 'string', 'max:50'],
-            'nominal' => ['required', 'numeric', 'min:0'],
+            'nominal' => ['required', 'numeric', 'min:1'],
             'jatuh_tempo' => ['required', 'date'],
         ]);
 
         $this->authorizeUnit($request, (int) $data['unit_id']);
         $data['nama_siswa'] = $this->namaDariMaster(Siswa::class, (int) $data['unit_id'], $data['kode_siswa'], $data['nama_siswa'] ?? null, 'kode_siswa');
+
+        $this->tolakTagihanGanda($data);
 
         TagihanSiswa::query()->create([
             ...$data,
@@ -64,6 +69,16 @@ class TagihanSiswaController extends Controller
         $this->toastSuccess('Tagihan siswa berhasil ditambahkan.');
 
         return to_route('keuangan.tagihan-siswa.index');
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function tolakTagihanGanda(array $data, ?int $kecuali = null): void
+    {
+        if (TagihanSiswa::sudahAda((int) $data['unit_id'], $data['kode_siswa'], $data['jenis_tagihan'], $data['periode'], $kecuali)) {
+            throw ValidationException::withMessages(['periode' => 'Tagihan jenis ini untuk siswa dan periode tersebut sudah ada.']);
+        }
     }
 
     /**
@@ -79,7 +94,7 @@ class TagihanSiswaController extends Controller
             'nama_siswa' => ['required', 'string', 'max:255'],
             'jenis_tagihan' => ['required', 'in:spp,uang_pangkal,boarding_fee,kegiatan'],
             'periode' => ['required', 'string', 'max:50'],
-            'nominal' => ['required', 'numeric', 'min:0'],
+            'nominal' => ['required', 'numeric', 'min:1'],
             'jatuh_tempo' => ['required', 'date'],
         ]);
 
@@ -87,6 +102,8 @@ class TagihanSiswaController extends Controller
         if ($data['kode_siswa'] !== $tagihanSiswa->kode_siswa) {
             $data['nama_siswa'] = $this->namaDariMaster(Siswa::class, $tagihanSiswa->unit_id, $data['kode_siswa'], $data['nama_siswa'], 'kode_siswa');
         }
+
+        $this->tolakTagihanGanda([...$data, 'unit_id' => $tagihanSiswa->unit_id], $tagihanSiswa->id);
 
         if ($tagihanSiswa->status === 'belum_bayar') {
             $data['sisa_tagihan'] = $data['nominal'];
@@ -110,23 +127,45 @@ class TagihanSiswaController extends Controller
 
         $data = $request->validate([
             'nominal' => ['required', 'numeric', 'min:0.01', 'max:'.$tagihanSiswa->sisa_tagihan],
-            'kas_bank_account_id' => ['required', 'exists:kas_bank_accounts,id'],
+            'kas_bank_account_id' => ['required', $this->kasMilikUnit($tagihanSiswa->unit_id)],
             'metode_pembayaran_id' => ['nullable', 'exists:metode_pembayarans,id'],
-            'tanggal' => ['required', 'date'],
+            'tanggal' => self::ATURAN_TANGGAL,
         ]);
 
-        Transaksi::query()->create([
-            'unit_id' => $tagihanSiswa->unit_id,
-            'tagihan_siswa_id' => $tagihanSiswa->id,
-            'kas_bank_account_id' => $data['kas_bank_account_id'],
-            'metode_pembayaran_id' => $data['metode_pembayaran_id'] ?? null,
-            'created_by' => $request->user()->id,
-            'jenis' => 'masuk',
-            'kategori' => 'Tagihan Siswa - '.str($tagihanSiswa->jenis_tagihan)->replace('_', ' ')->title(),
-            'nominal' => $data['nominal'],
-            'tanggal' => $data['tanggal'],
-            'keterangan' => "Pembayaran {$tagihanSiswa->jenis_tagihan} - {$tagihanSiswa->nama_siswa} ({$tagihanSiswa->kode_siswa})",
-        ]);
+        $kategori = TagihanSiswa::KATEGORI[$tagihanSiswa->jenis_tagihan] ?? 'Tagihan Siswa';
+
+        // Hubungkan ke RAB pemasukan yang berlaku agar pembayaran ikut realisasi.
+        $anggaran = Anggaran::query()
+            ->where('unit_id', $tagihanSiswa->unit_id)
+            ->where('jenis', 'pemasukan')
+            ->where('status', 'disetujui')
+            ->where('kategori', $kategori)
+            ->whereDate('periode_mulai', '<=', $data['tanggal'])
+            ->whereDate('periode_selesai', '>=', $data['tanggal'])
+            ->first();
+
+        $this->catatUang((int) $data['kas_bank_account_id'], function () use ($request, $tagihanSiswa, $anggaran, $kategori, $data): void {
+            // Dikunci dan dibaca ulang supaya dua pembayaran bersamaan tidak melebihi sisa tagihan.
+            $sisa = (float) TagihanSiswa::query()->lockForUpdate()->findOrFail($tagihanSiswa->id)->sisa_tagihan;
+
+            if ((float) $data['nominal'] > $sisa) {
+                throw ValidationException::withMessages(['nominal' => 'Nominal melebihi sisa tagihan. Muat ulang halaman.']);
+            }
+
+            Transaksi::query()->create([
+                'unit_id' => $tagihanSiswa->unit_id,
+                'anggaran_id' => $anggaran?->id,
+                'tagihan_siswa_id' => $tagihanSiswa->id,
+                'kas_bank_account_id' => $data['kas_bank_account_id'],
+                'metode_pembayaran_id' => $data['metode_pembayaran_id'] ?? null,
+                'created_by' => $request->user()->id,
+                'jenis' => 'masuk',
+                'kategori' => $kategori,
+                'nominal' => $data['nominal'],
+                'tanggal' => $data['tanggal'],
+                'keterangan' => "Pembayaran {$tagihanSiswa->jenis_tagihan} - {$tagihanSiswa->nama_siswa} ({$tagihanSiswa->kode_siswa})",
+            ]);
+        });
         $this->toastSuccess('Pembayaran berhasil dicatat.');
 
         return to_route('keuangan.tagihan-siswa.index');
@@ -135,6 +174,12 @@ class TagihanSiswaController extends Controller
     public function destroy(Request $request, TagihanSiswa $tagihanSiswa): RedirectResponse
     {
         $this->authorizeUnit($request, $tagihanSiswa->unit_id);
+
+        if ($tagihanSiswa->transaksis()->exists()) {
+            $this->toastError('Tagihan yang sudah dibayar tidak bisa dihapus. Hapus dulu transaksi pembayarannya.');
+
+            return to_route('keuangan.tagihan-siswa.index');
+        }
 
         $tagihanSiswa->delete();
         $this->toastSuccess('Tagihan siswa berhasil dihapus.');

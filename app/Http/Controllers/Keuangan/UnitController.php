@@ -4,6 +4,12 @@ namespace App\Http\Controllers\Keuangan;
 
 use App\Http\Controllers\Concerns\FlashesToast;
 use App\Http\Controllers\Controller;
+use App\Models\Anggaran;
+use App\Models\HutangVendor;
+use App\Models\KasBankAccount;
+use App\Models\Penggajian;
+use App\Models\TagihanSiswa;
+use App\Models\Transaksi;
 use App\Models\Unit;
 use App\Services\MasterDataClient;
 use Illuminate\Http\RedirectResponse;
@@ -82,6 +88,15 @@ class UnitController extends Controller
 
     public function destroy(Unit $unit): RedirectResponse
     {
+        // Menghapus unit ikut menghapus seluruh catatan keuangannya (cascade).
+        foreach ([Transaksi::class, Anggaran::class, KasBankAccount::class, TagihanSiswa::class, HutangVendor::class, Penggajian::class] as $model) {
+            if ($model::query()->where('unit_id', $unit->id)->exists()) {
+                $this->toastError('Unit yang sudah punya data keuangan tidak bisa dihapus.');
+
+                return to_route('keuangan.units.index');
+            }
+        }
+
         $unit->delete();
         $this->toastSuccess('Unit berhasil dihapus.');
 

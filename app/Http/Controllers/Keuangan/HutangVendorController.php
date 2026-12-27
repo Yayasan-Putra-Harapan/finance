@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Keuangan;
 
 use App\Http\Controllers\Concerns\FlashesToast;
+use App\Http\Controllers\Concerns\MencatatUang;
 use App\Http\Controllers\Concerns\ScopesToUnit;
 use App\Http\Controllers\Controller;
 use App\Models\Anggaran;
@@ -18,7 +19,7 @@ use Inertia\Response;
 
 class HutangVendorController extends Controller
 {
-    use FlashesToast, ScopesToUnit;
+    use FlashesToast, MencatatUang, ScopesToUnit;
 
     public function index(Request $request): Response
     {
@@ -89,9 +90,9 @@ class HutangVendorController extends Controller
         $this->authorizeUnit($request, $hutangVendor->unit_id);
 
         $data = $request->validate([
-            'kas_bank_account_id' => ['required', 'exists:kas_bank_accounts,id'],
-            'tanggal_lunas' => ['required', 'date'],
-            'anggaran_id' => ['nullable', 'exists:anggarans,id'],
+            'kas_bank_account_id' => ['required', $this->kasMilikUnit($hutangVendor->unit_id)],
+            'tanggal_lunas' => self::ATURAN_TANGGAL,
+            'anggaran_id' => ['nullable', $this->rabMilikUnit($hutangVendor->unit_id, 'keluar')],
         ]);
 
         // Hubungkan ke RAB yang dipilih atau RAB hutang vendor yang berlaku agar ikut realisasi & EWS.
@@ -111,25 +112,37 @@ class HutangVendorController extends Controller
                 ->whereDate('periode_selesai', '>=', $data['tanggal_lunas'])
                 ->first();
 
-        $transaksi = Transaksi::query()->create([
-            'unit_id' => $hutangVendor->unit_id,
-            'anggaran_id' => $anggaran?->id,
-            'vendor_id' => $hutangVendor->vendor_id,
-            'kas_bank_account_id' => $data['kas_bank_account_id'],
-            'created_by' => $request->user()->id,
-            'jenis' => 'keluar',
-            'kategori' => 'Pembayaran Hutang Vendor',
-            'nominal' => $hutangVendor->nominal,
-            'tanggal' => $data['tanggal_lunas'],
-            'keterangan' => "Pelunasan hutang {$hutangVendor->vendor->nama}: {$hutangVendor->deskripsi}",
-        ]);
+        $dilunasi = $this->catatUang((int) $data['kas_bank_account_id'], function () use ($request, $hutangVendor, $anggaran, $data): bool {
+            // Dikunci dan dibaca ulang supaya klik ganda atau dua tab tidak melunasi dua kali.
+            $hutangVendor = HutangVendor::query()->with('vendor')->lockForUpdate()->findOrFail($hutangVendor->id);
 
-        $hutangVendor->update([
-            'transaksi_id' => $transaksi->id,
-            'status' => 'lunas',
-            'tanggal_lunas' => $data['tanggal_lunas'],
-        ]);
-        $this->toastSuccess('Hutang vendor berhasil dilunasi.');
+            if ($hutangVendor->status === 'lunas') {
+                return false;
+            }
+
+            $transaksi = Transaksi::query()->create([
+                'unit_id' => $hutangVendor->unit_id,
+                'anggaran_id' => $anggaran?->id,
+                'vendor_id' => $hutangVendor->vendor_id,
+                'kas_bank_account_id' => $data['kas_bank_account_id'],
+                'created_by' => $request->user()->id,
+                'jenis' => 'keluar',
+                'kategori' => 'Pembayaran Hutang Vendor',
+                'nominal' => $hutangVendor->nominal,
+                'tanggal' => $data['tanggal_lunas'],
+                'keterangan' => "Pelunasan hutang {$hutangVendor->vendor->nama}: {$hutangVendor->deskripsi}",
+            ]);
+
+            $hutangVendor->update([
+                'transaksi_id' => $transaksi->id,
+                'status' => 'lunas',
+                'tanggal_lunas' => $data['tanggal_lunas'],
+            ]);
+
+            return true;
+        });
+
+        $dilunasi ? $this->toastSuccess('Hutang vendor berhasil dilunasi.') : $this->toastError('Hutang ini sudah dilunasi sebelumnya.');
 
         return to_route('keuangan.hutang-vendor.index');
     }
@@ -137,6 +150,12 @@ class HutangVendorController extends Controller
     public function destroy(Request $request, HutangVendor $hutangVendor): RedirectResponse
     {
         $this->authorizeUnit($request, $hutangVendor->unit_id);
+
+        if ($hutangVendor->status === 'lunas') {
+            $this->toastError('Hutang yang sudah lunas tidak bisa dihapus. Hapus dulu transaksi pelunasannya.');
+
+            return to_route('keuangan.hutang-vendor.index');
+        }
 
         $hutangVendor->delete();
         $this->toastSuccess('Hutang vendor berhasil dihapus.');
