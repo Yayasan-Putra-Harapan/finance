@@ -113,7 +113,7 @@ export default function LaporanPerUnit({
             <div>
                 <Heading variant="small" title="Saldo Kas & Bank" />
                 <div className="mt-2 overflow-x-auto rounded-lg border bg-card">
-                    <Table className="w-full text-sm">
+                    <Table className="tabel-kartu w-full text-sm">
                         <TableHeader className="bg-muted/50 text-left">
                             <TableRow>
                                 <TableHead className="p-3 font-medium">
@@ -130,13 +130,22 @@ export default function LaporanPerUnit({
                         <TableBody>
                             {saldoKasBank.map((a) => (
                                 <TableRow key={a.id} className="border-t">
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Nama Akun"
+                                        className="p-3"
+                                    >
                                         {a.nama}
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Jenis"
+                                        className="p-3"
+                                    >
                                         {a.jenis === 'kas' ? 'Kas' : 'Bank'}
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Saldo"
+                                        className="p-3"
+                                    >
                                         {formatRupiah(a.saldo)}
                                     </TableCell>
                                 </TableRow>
@@ -241,7 +250,7 @@ export default function LaporanPerUnit({
             <div>
                 <Heading variant="small" title="Rekap per Kategori" />
                 <div className="mt-2 overflow-x-auto rounded-lg border bg-card">
-                    <Table className="w-full text-sm">
+                    <Table className="tabel-kartu w-full text-sm">
                         <TableHeader className="bg-muted/50 text-left">
                             <TableRow>
                                 <TableHead className="p-3 font-medium">
@@ -258,13 +267,22 @@ export default function LaporanPerUnit({
                         <TableBody>
                             {kategori.map((row, i) => (
                                 <TableRow key={i} className="border-t">
-                                    <TableCell className="p-3 capitalize">
+                                    <TableCell
+                                        data-label="Jenis"
+                                        className="p-3 capitalize"
+                                    >
                                         {row.jenis}
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Kategori"
+                                        className="p-3"
+                                    >
                                         {row.kategori}
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Total"
+                                        className="p-3"
+                                    >
                                         {formatRupiah(row.total)}
                                     </TableCell>
                                 </TableRow>
@@ -287,7 +305,7 @@ export default function LaporanPerUnit({
             <div>
                 <Heading variant="small" title="Buku Besar" />
                 <div className="mt-2 max-h-96 overflow-x-auto overflow-y-auto rounded-lg border bg-card">
-                    <Table className="w-full text-sm">
+                    <Table className="tabel-kartu w-full text-sm">
                         <TableHeader className="bg-muted/50 text-left">
                             <TableRow>
                                 <TableHead className="p-3 font-medium">
@@ -307,18 +325,30 @@ export default function LaporanPerUnit({
                         <TableBody>
                             {bukuBesar.map((row) => (
                                 <TableRow key={row.id} className="border-t">
-                                    <TableCell className="p-3 text-xs">
+                                    <TableCell
+                                        data-label="Tanggal"
+                                        className="p-3 text-xs"
+                                    >
                                         {formatTanggal(row.tanggal)}
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Akun"
+                                        className="p-3"
+                                    >
                                         {row.akun}
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Debit"
+                                        className="p-3"
+                                    >
                                         {Number(row.debit) > 0
                                             ? formatRupiah(row.debit)
                                             : '-'}
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Kredit"
+                                        className="p-3"
+                                    >
                                         {Number(row.kredit) > 0
                                             ? formatRupiah(row.kredit)
                                             : '-'}

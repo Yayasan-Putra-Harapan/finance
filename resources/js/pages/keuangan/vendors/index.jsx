@@ -14,7 +14,7 @@ import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { FormPanel } from '@/components/data-page';
+import { FormPanel, HapusDialog } from '@/components/data-page';
 import { dashboard } from '@/routes';
 import { index as vendorsIndex } from '@/routes/keuangan/vendors';
 export default function VendorsIndex({ vendors }) {
@@ -79,7 +79,7 @@ export default function VendorsIndex({ vendors }) {
             </FormPanel>
 
             <div className="overflow-x-auto rounded-lg border bg-card">
-                <Table className="w-full text-sm">
+                <Table className="tabel-kartu w-full text-sm">
                     <TableHeader className="bg-muted/50 text-left">
                         <TableRow>
                             <TableHead className="p-3 font-medium">
@@ -111,7 +111,7 @@ export default function VendorsIndex({ vendors }) {
                                             onSuccess={() => setEditingId(null)}
                                             className="grid grid-cols-1 gap-3 md:grid-cols-4"
                                         >
-                                            {({ processing }) => (
+                                            {({ processing, errors }) => (
                                                 <>
                                                     <Input
                                                         name="nama"
@@ -148,6 +148,13 @@ export default function VendorsIndex({ vendors }) {
                                                             Batal
                                                         </Button>
                                                     </div>
+                                                    <InputError
+                                                        message={
+                                                            Object.values(
+                                                                errors,
+                                                            )[0]
+                                                        }
+                                                    />
                                                 </>
                                             )}
                                         </Form>
@@ -155,13 +162,22 @@ export default function VendorsIndex({ vendors }) {
                                 </TableRow>
                             ) : (
                                 <TableRow key={vendor.id} className="border-t">
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Nama"
+                                        className="p-3"
+                                    >
                                         {vendor.nama}
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Kontak"
+                                        className="p-3"
+                                    >
                                         {vendor.kontak ?? '-'}
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Status Hutang"
+                                        className="p-3"
+                                    >
                                         {vendor.status_hutang === 'lunas'
                                             ? 'Lunas'
                                             : 'Belum Lunas'}
@@ -175,32 +191,14 @@ export default function VendorsIndex({ vendors }) {
                                                     setEditingId(vendor.id)
                                                 }
                                             >
-                                                Edit
+                                                Ubah
                                             </Button>
-                                            <Form
-                                                {...VendorController.destroy.form(
+                                            <HapusDialog
+                                                form={VendorController.destroy.form(
                                                     vendor.id,
                                                 )}
-                                                onSubmit={(e) => {
-                                                    if (
-                                                        !confirm(
-                                                            `Hapus vendor ${vendor.nama}?`,
-                                                        )
-                                                    )
-                                                        e.preventDefault();
-                                                }}
-                                            >
-                                                {({ processing }) => (
-                                                    <Button
-                                                        type="submit"
-                                                        variant="destructive"
-                                                        size="sm"
-                                                        disabled={processing}
-                                                    >
-                                                        Hapus
-                                                    </Button>
-                                                )}
-                                            </Form>
+                                                pesan={`Hapus vendor ${vendor.nama}?`}
+                                            />
                                         </div>
                                     </TableCell>
                                 </TableRow>

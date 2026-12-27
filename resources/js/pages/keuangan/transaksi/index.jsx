@@ -17,7 +17,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { formatRupiah, formatTanggal, hariIni } from '@/lib/utils';
-import { FormPanel, Ringkasan, Status } from '@/components/data-page';
+import {
+    FormPanel,
+    Ringkasan,
+    Status,
+    HapusDialog,
+} from '@/components/data-page';
 import { dashboard } from '@/routes';
 import {
     edit as transaksiEdit,
@@ -439,30 +444,14 @@ export default function TransaksiIndex({
                                                 </Link>
                                             </Button>
                                         )}
-                                        <Form
-                                            {...TransaksiController.destroy.form(
+                                        <HapusDialog
+                                            form={TransaksiController.destroy.form(
                                                 t.id,
                                             )}
-                                            onSubmit={(e) => {
-                                                if (
-                                                    !confirm(
-                                                        'Hapus transaksi ini? Saldo kas/bank & buku besar akan disesuaikan.',
-                                                    )
-                                                )
-                                                    e.preventDefault();
-                                            }}
-                                        >
-                                            {({ processing }) => (
-                                                <Button
-                                                    type="submit"
-                                                    variant="destructive"
-                                                    size="sm"
-                                                    disabled={processing}
-                                                >
-                                                    Hapus
-                                                </Button>
-                                            )}
-                                        </Form>
+                                            pesan={
+                                                'Hapus transaksi ini? Saldo kas/bank & buku besar akan disesuaikan.'
+                                            }
+                                        />
                                     </div>
                                 </TableCell>
                             </TableRow>

@@ -28,6 +28,7 @@ import {
     FormPanel,
     Ringkasan,
     Status,
+    HapusDialog,
 } from '@/components/data-page';
 import { dashboard } from '@/routes';
 import { index as penggajianIndex } from '@/routes/keuangan/penggajian';
@@ -479,7 +480,7 @@ export default function PenggajianIndex({
                                                 }
                                                 className="grid grid-cols-1 gap-3 md:grid-cols-4"
                                             >
-                                                {({ processing }) => (
+                                                {({ processing, errors }) => (
                                                     <>
                                                         <Input
                                                             name="kode_pegawai"
@@ -558,6 +559,13 @@ export default function PenggajianIndex({
                                                                 Batal
                                                             </Button>
                                                         </div>
+                                                        <InputError
+                                                            message={
+                                                                Object.values(
+                                                                    errors,
+                                                                )[0]
+                                                            }
+                                                        />
                                                     </>
                                                 )}
                                             </Form>
@@ -735,34 +743,16 @@ export default function PenggajianIndex({
                                                             setEditingId(p.id)
                                                         }
                                                     >
-                                                        Edit
+                                                        Ubah
                                                     </Button>
                                                 </>
                                             )}
-                                            <Form
-                                                {...PenggajianController.destroy.form(
+                                            <HapusDialog
+                                                form={PenggajianController.destroy.form(
                                                     p.id,
                                                 )}
-                                                onSubmit={(e) => {
-                                                    if (
-                                                        !confirm(
-                                                            `Hapus data gaji ${p.nama_pegawai}?`,
-                                                        )
-                                                    )
-                                                        e.preventDefault();
-                                                }}
-                                            >
-                                                {({ processing }) => (
-                                                    <Button
-                                                        type="submit"
-                                                        variant="destructive"
-                                                        size="sm"
-                                                        disabled={processing}
-                                                    >
-                                                        Hapus
-                                                    </Button>
-                                                )}
-                                            </Form>
+                                                pesan={`Hapus data gaji ${p.nama_pegawai}?`}
+                                            />
                                         </div>
                                     </TableCell>
                                 </TableRow>

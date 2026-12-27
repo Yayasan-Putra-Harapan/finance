@@ -130,7 +130,7 @@ export default function ProyeksiSes({
                     </div>
 
                     <div className="overflow-x-auto rounded-lg border bg-card md:w-fit">
-                        <Table className="text-sm">
+                        <Table className="tabel-kartu text-sm">
                             <TableHeader className="bg-muted/50 text-left">
                                 <TableRow>
                                     <TableHead className="p-3 font-medium">
@@ -150,13 +150,22 @@ export default function ProyeksiSes({
                                         key={u.alpha}
                                         className={`border-t ${u.alpha === hasil.alpha ? 'bg-muted/40 font-medium' : ''}`}
                                     >
-                                        <TableCell className="p-3">
+                                        <TableCell
+                                            data-label="Alpha"
+                                            className="p-3"
+                                        >
                                             {u.alpha}
                                         </TableCell>
-                                        <TableCell className="p-3">
+                                        <TableCell
+                                            data-label="MAPE"
+                                            className="p-3"
+                                        >
                                             {u.mape.toFixed(2)}%
                                         </TableCell>
-                                        <TableCell className="p-3">
+                                        <TableCell
+                                            data-label="Proyeksi"
+                                            className="p-3"
+                                        >
                                             {formatRupiah(u.proyeksi)}
                                         </TableCell>
                                     </TableRow>
@@ -268,7 +277,7 @@ export default function ProyeksiSes({
                     title="Deret Historis Realisasi Bulanan"
                 />
                 <div className="mt-2 overflow-x-auto rounded-lg border bg-card">
-                    <Table className="w-full text-sm">
+                    <Table className="tabel-kartu w-full text-sm">
                         <TableHeader className="bg-muted/50 text-left">
                             <TableRow>
                                 <TableHead className="p-3 font-medium">
@@ -282,10 +291,16 @@ export default function ProyeksiSes({
                         <TableBody>
                             {bulan.map(([periode, nilai]) => (
                                 <TableRow key={periode} className="border-t">
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Periode"
+                                        className="p-3"
+                                    >
                                         {periode}
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Realisasi"
+                                        className="p-3"
+                                    >
                                         {formatRupiah(nilai)}
                                     </TableCell>
                                 </TableRow>

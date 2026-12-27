@@ -16,7 +16,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
-import { FormPanel } from '@/components/data-page';
+import { FormPanel, HapusDialog } from '@/components/data-page';
 import { dashboard } from '@/routes';
 import { index as metodeIndex } from '@/routes/keuangan/metode-pembayaran';
 export default function MetodePembayaranIndex({ metodePembayarans }) {
@@ -87,7 +87,7 @@ export default function MetodePembayaranIndex({ metodePembayarans }) {
             </FormPanel>
 
             <div className="overflow-x-auto rounded-lg border bg-card">
-                <Table className="w-full text-sm">
+                <Table className="tabel-kartu w-full text-sm">
                     <TableHeader className="bg-muted/50 text-left">
                         <TableRow>
                             <TableHead className="p-3 font-medium">
@@ -119,7 +119,7 @@ export default function MetodePembayaranIndex({ metodePembayarans }) {
                                             onSuccess={() => setEditingId(null)}
                                             className="grid grid-cols-1 gap-3 md:grid-cols-4"
                                         >
-                                            {({ processing }) => (
+                                            {({ processing, errors }) => (
                                                 <>
                                                     <Input
                                                         name="nama"
@@ -174,6 +174,13 @@ export default function MetodePembayaranIndex({ metodePembayarans }) {
                                                             Batal
                                                         </Button>
                                                     </div>
+                                                    <InputError
+                                                        message={
+                                                            Object.values(
+                                                                errors,
+                                                            )[0]
+                                                        }
+                                                    />
                                                 </>
                                             )}
                                         </Form>
@@ -181,15 +188,24 @@ export default function MetodePembayaranIndex({ metodePembayarans }) {
                                 </TableRow>
                             ) : (
                                 <TableRow key={metode.id} className="border-t">
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Nama"
+                                        className="p-3"
+                                    >
                                         {metode.nama}
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Tipe"
+                                        className="p-3"
+                                    >
                                         {metode.tipe === 'manual'
                                             ? 'Manual'
                                             : 'Payment Gateway'}
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Status"
+                                        className="p-3"
+                                    >
                                         {metode.aktif ? 'Aktif' : 'Nonaktif'}
                                     </TableCell>
                                     <TableCell className="p-3">
@@ -201,32 +217,14 @@ export default function MetodePembayaranIndex({ metodePembayarans }) {
                                                     setEditingId(metode.id)
                                                 }
                                             >
-                                                Edit
+                                                Ubah
                                             </Button>
-                                            <Form
-                                                {...MetodePembayaranController.destroy.form(
+                                            <HapusDialog
+                                                form={MetodePembayaranController.destroy.form(
                                                     metode.id,
                                                 )}
-                                                onSubmit={(e) => {
-                                                    if (
-                                                        !confirm(
-                                                            `Hapus metode ${metode.nama}?`,
-                                                        )
-                                                    )
-                                                        e.preventDefault();
-                                                }}
-                                            >
-                                                {({ processing }) => (
-                                                    <Button
-                                                        type="submit"
-                                                        variant="destructive"
-                                                        size="sm"
-                                                        disabled={processing}
-                                                    >
-                                                        Hapus
-                                                    </Button>
-                                                )}
-                                            </Form>
+                                                pesan={`Hapus metode ${metode.nama}?`}
+                                            />
                                         </div>
                                     </TableCell>
                                 </TableRow>

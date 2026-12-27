@@ -15,7 +15,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
-import { FormPanel } from '@/components/data-page';
+import { FormPanel, HapusDialog } from '@/components/data-page';
 import { dashboard } from '@/routes';
 import { index as usersIndex } from '@/routes/keuangan/users';
 const ROLE_LABEL = {
@@ -154,7 +154,7 @@ export default function UsersIndex({ users, units, roles, karyawans }) {
             </FormPanel>
 
             <div className="overflow-x-auto rounded-lg border bg-card">
-                <Table className="w-full text-sm">
+                <Table className="tabel-kartu w-full text-sm">
                     <TableHeader className="bg-muted/50 text-left">
                         <TableRow>
                             <TableHead className="p-3 font-medium">
@@ -275,16 +275,28 @@ export default function UsersIndex({ users, units, roles, karyawans }) {
                                 </TableRow>
                             ) : (
                                 <TableRow key={user.id} className="border-t">
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Nama"
+                                        className="p-3"
+                                    >
                                         {user.name}
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Email"
+                                        className="p-3"
+                                    >
                                         {user.email}
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Peran"
+                                        className="p-3"
+                                    >
                                         {ROLE_LABEL[user.role] ?? user.role}
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Unit"
+                                        className="p-3"
+                                    >
                                         {user.unit?.nama ?? '-'}
                                     </TableCell>
                                     <TableCell className="p-3">
@@ -296,32 +308,14 @@ export default function UsersIndex({ users, units, roles, karyawans }) {
                                                     setEditingId(user.id)
                                                 }
                                             >
-                                                Edit
+                                                Ubah
                                             </Button>
-                                            <Form
-                                                {...UserController.destroy.form(
+                                            <HapusDialog
+                                                form={UserController.destroy.form(
                                                     user.id,
                                                 )}
-                                                onSubmit={(e) => {
-                                                    if (
-                                                        !confirm(
-                                                            `Hapus pengguna ${user.name}?`,
-                                                        )
-                                                    )
-                                                        e.preventDefault();
-                                                }}
-                                            >
-                                                {({ processing }) => (
-                                                    <Button
-                                                        type="submit"
-                                                        variant="destructive"
-                                                        size="sm"
-                                                        disabled={processing}
-                                                    >
-                                                        Hapus
-                                                    </Button>
-                                                )}
-                                            </Form>
+                                                pesan={`Hapus pengguna ${user.name}?`}
+                                            />
                                         </div>
                                     </TableCell>
                                 </TableRow>

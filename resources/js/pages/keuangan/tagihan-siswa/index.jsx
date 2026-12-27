@@ -27,6 +27,7 @@ import {
     FormPanel,
     Ringkasan,
     Status,
+    HapusDialog,
 } from '@/components/data-page';
 import { dashboard } from '@/routes';
 import { index as tagihanIndex } from '@/routes/keuangan/tagihan-siswa';
@@ -302,7 +303,7 @@ export default function TagihanSiswaIndex({
                                                 }
                                                 className="grid grid-cols-1 gap-3 md:grid-cols-4"
                                             >
-                                                {({ processing }) => (
+                                                {({ processing, errors }) => (
                                                     <>
                                                         <Input
                                                             name="kode_siswa"
@@ -409,6 +410,13 @@ export default function TagihanSiswaIndex({
                                                                 pembayaran.
                                                             </p>
                                                         )}
+                                                        <InputError
+                                                            message={
+                                                                Object.values(
+                                                                    errors,
+                                                                )[0]
+                                                            }
+                                                        />
                                                     </>
                                                 )}
                                             </Form>
@@ -662,32 +670,14 @@ export default function TagihanSiswaIndex({
                                                     setEditingId(tagihan.id)
                                                 }
                                             >
-                                                Edit
+                                                Ubah
                                             </Button>
-                                            <Form
-                                                {...TagihanSiswaController.destroy.form(
+                                            <HapusDialog
+                                                form={TagihanSiswaController.destroy.form(
                                                     tagihan.id,
                                                 )}
-                                                onSubmit={(e) => {
-                                                    if (
-                                                        !confirm(
-                                                            `Hapus tagihan ${tagihan.nama_siswa}?`,
-                                                        )
-                                                    )
-                                                        e.preventDefault();
-                                                }}
-                                            >
-                                                {({ processing }) => (
-                                                    <Button
-                                                        type="submit"
-                                                        variant="destructive"
-                                                        size="sm"
-                                                        disabled={processing}
-                                                    >
-                                                        Hapus
-                                                    </Button>
-                                                )}
-                                            </Form>
+                                                pesan={`Hapus tagihan ${tagihan.nama_siswa}?`}
+                                            />
                                         </div>
                                     </TableCell>
                                 </TableRow>

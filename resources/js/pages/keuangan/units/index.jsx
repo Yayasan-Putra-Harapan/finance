@@ -14,7 +14,7 @@ import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import InputError from '@/components/input-error';
-import { FormPanel } from '@/components/data-page';
+import { FormPanel, HapusDialog } from '@/components/data-page';
 import { dashboard } from '@/routes';
 import { perUnit, proyeksiSes } from '@/routes/keuangan/laporan';
 import { index as unitsIndex } from '@/routes/keuangan/units';
@@ -136,7 +136,7 @@ export default function UnitsIndex({ units, mdmConfigured = false }) {
             )}
 
             <div className="overflow-x-auto rounded-lg border bg-card">
-                <Table className="w-full text-sm">
+                <Table className="tabel-kartu w-full text-sm">
                     <TableHeader className="bg-muted/50 text-left">
                         <TableRow>
                             <TableHead className="p-3 font-medium">
@@ -238,16 +238,28 @@ export default function UnitsIndex({ units, mdmConfigured = false }) {
                                 </TableRow>
                             ) : (
                                 <TableRow key={unit.id} className="border-t">
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Kode"
+                                        className="p-3"
+                                    >
                                         {unit.kode_unit}
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Nama"
+                                        className="p-3"
+                                    >
                                         {unit.nama}
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Jenjang"
+                                        className="p-3"
+                                    >
                                         {unit.jenjang}
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Jumlah Siswa"
+                                        className="p-3"
+                                    >
                                         {unit.jumlah_siswa}
                                     </TableCell>
                                     <TableCell className="p-3">
@@ -273,36 +285,17 @@ export default function UnitsIndex({ units, mdmConfigured = false }) {
                                                         setEditingId(unit.id)
                                                     }
                                                 >
-                                                    Edit
+                                                    Ubah
                                                 </Button>
                                             )}
                                         </div>
                                         {isAdmin && (
-                                            <Form
-                                                {...UnitController.destroy.form(
+                                            <HapusDialog
+                                                form={UnitController.destroy.form(
                                                     unit.id,
                                                 )}
-                                                onSubmit={(e) => {
-                                                    if (
-                                                        !confirm(
-                                                            `Hapus unit ${unit.nama}?`,
-                                                        )
-                                                    )
-                                                        e.preventDefault();
-                                                }}
-                                            >
-                                                {({ processing }) => (
-                                                    <Button
-                                                        type="submit"
-                                                        variant="destructive"
-                                                        size="sm"
-                                                        disabled={processing}
-                                                        className="mt-2"
-                                                    >
-                                                        Hapus
-                                                    </Button>
-                                                )}
-                                            </Form>
+                                                pesan={`Hapus unit ${unit.nama}?`}
+                                            />
                                         )}
                                     </TableCell>
                                 </TableRow>

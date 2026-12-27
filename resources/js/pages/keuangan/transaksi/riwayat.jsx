@@ -57,7 +57,7 @@ export default function TransaksiRiwayat({ riwayats, units, filterUnitId }) {
                 action={riwayat().url}
             />
             <div className="overflow-x-auto rounded-lg border bg-card">
-                <Table className="w-full text-sm">
+                <Table className="tabel-kartu w-full text-sm">
                     <TableHeader className="bg-muted/50 text-left">
                         <TableRow>
                             <TableHead className="p-3 font-medium">
@@ -83,24 +83,33 @@ export default function TransaksiRiwayat({ riwayats, units, filterUnitId }) {
                     <TableBody>
                         {riwayats.data.map((r) => (
                             <TableRow key={r.id} className="border-t">
-                                <TableCell className="p-3 text-xs">
+                                <TableCell
+                                    data-label="Waktu"
+                                    className="p-3 text-xs"
+                                >
                                     {new Date(r.created_at).toLocaleString(
                                         'id-ID',
                                     )}
                                 </TableCell>
-                                <TableCell className="p-3">
+                                <TableCell data-label="Unit" className="p-3">
                                     {r.unit?.nama ?? '-'}
                                 </TableCell>
-                                <TableCell className="p-3">
+                                <TableCell
+                                    data-label="Transaksi"
+                                    className="p-3"
+                                >
                                     #{r.transaksi_id}
                                 </TableCell>
                                 <TableCell className="p-3 font-medium capitalize">
                                     {r.aksi}
                                 </TableCell>
-                                <TableCell className="p-3">
+                                <TableCell data-label="Oleh" className="p-3">
                                     {r.user?.name ?? '-'}
                                 </TableCell>
-                                <TableCell className="p-3 text-xs text-muted-foreground">
+                                <TableCell
+                                    data-label="Perubahan"
+                                    className="p-3 text-xs text-muted-foreground"
+                                >
                                     {ringkas(r)}
                                 </TableCell>
                             </TableRow>

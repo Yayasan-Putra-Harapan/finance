@@ -1,3 +1,4 @@
+import { AksiDialog, HapusDialog } from '@/components/data-page';
 import { Form, Head, Link, router } from '@inertiajs/react';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -291,7 +292,7 @@ export default function ApiClientsIndex({
             </Form>
 
             <div className="overflow-x-auto rounded-lg border bg-card">
-                <Table className="w-full text-sm">
+                <Table className="tabel-kartu w-full text-sm">
                     <TableHeader className="bg-muted/50 text-left">
                         <TableRow>
                             <TableHead className="p-3 font-medium">
@@ -401,7 +402,10 @@ export default function ApiClientsIndex({
                                 </TableRow>
                             ) : (
                                 <TableRow key={client.id} className="border-t">
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Nama"
+                                        className="p-3"
+                                    >
                                         {client.nama}
                                         {client.sso_owner_sub && (
                                             <div className="text-xs text-muted-foreground">
@@ -421,16 +425,25 @@ export default function ApiClientsIndex({
                                                 : 'Semua IP'}
                                         </div>
                                     </TableCell>
-                                    <TableCell className="p-3 text-muted-foreground">
+                                    <TableCell
+                                        data-label="Deskripsi"
+                                        className="p-3 text-muted-foreground"
+                                    >
                                         {client.deskripsi ?? '-'}
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Ability"
+                                        className="p-3"
+                                    >
                                         <AbilityBadges
                                             abilities={client.abilities}
                                             abilityOptions={abilityOptions}
                                         />
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Status"
+                                        className="p-3"
+                                    >
                                         {client.is_aktif ? (
                                             <span className="text-emerald-700 dark:text-emerald-400">
                                                 Aktif
@@ -446,12 +459,18 @@ export default function ApiClientsIndex({
                                             </span>
                                         )}
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Token Berlaku s.d."
+                                        className="p-3"
+                                    >
                                         <Kedaluwarsa
                                             value={client.token_expires_at}
                                         />
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Terakhir Dipakai"
+                                        className="p-3"
+                                    >
                                         {client.last_used_at
                                             ? new Date(
                                                   client.last_used_at,
@@ -468,38 +487,39 @@ export default function ApiClientsIndex({
                                                     setEditingId(client.id)
                                                 }
                                             >
-                                                Edit
+                                                Ubah
                                             </Button>
-                                            <Form
-                                                {...ApiClientController.regenerateToken.form(
-                                                    client.id,
-                                                )}
-                                                className="flex items-center gap-1"
+                                            <AksiDialog
+                                                tombol="Terbitkan ulang"
+                                                variant="outline"
+                                                judul="Terbitkan ulang token"
+                                                keterangan={`Token lama ${client.nama} langsung tidak berlaku.`}
                                             >
-                                                {({ processing }) => (
-                                                    <>
-                                                        <MasaBerlaku className="h-8 w-40" />
-                                                        <Button
-                                                            type="submit"
-                                                            size="sm"
-                                                            variant="outline"
-                                                            disabled={
-                                                                processing
-                                                            }
-                                                            onClick={(e) => {
-                                                                if (
-                                                                    !confirm(
-                                                                        `Terbitkan ulang token untuk ${client.nama}? Token lama akan langsung tidak berlaku.`,
-                                                                    )
-                                                                )
-                                                                    e.preventDefault();
-                                                            }}
-                                                        >
-                                                            Terbitkan Ulang
-                                                        </Button>
-                                                    </>
+                                                {(tutup) => (
+                                                    <Form
+                                                        {...ApiClientController.regenerateToken.form(
+                                                            client.id,
+                                                        )}
+                                                        onSuccess={tutup}
+                                                        className="grid gap-4"
+                                                    >
+                                                        {({ processing }) => (
+                                                            <>
+                                                                <MasaBerlaku />
+                                                                <Button
+                                                                    variant="destructive"
+                                                                    disabled={
+                                                                        processing
+                                                                    }
+                                                                >
+                                                                    Terbitkan
+                                                                    ulang
+                                                                </Button>
+                                                            </>
+                                                        )}
+                                                    </Form>
                                                 )}
-                                            </Form>
+                                            </AksiDialog>
                                             <Form
                                                 {...ApiClientController.toggleActive.form(
                                                     client.id,
@@ -520,30 +540,12 @@ export default function ApiClientsIndex({
                                                     </Button>
                                                 )}
                                             </Form>
-                                            <Form
-                                                {...ApiClientController.destroy.form(
+                                            <HapusDialog
+                                                form={ApiClientController.destroy.form(
                                                     client.id,
                                                 )}
-                                                onSubmit={(e) => {
-                                                    if (
-                                                        !confirm(
-                                                            `Hapus klien ${client.nama}?`,
-                                                        )
-                                                    )
-                                                        e.preventDefault();
-                                                }}
-                                            >
-                                                {({ processing }) => (
-                                                    <Button
-                                                        type="submit"
-                                                        variant="destructive"
-                                                        size="sm"
-                                                        disabled={processing}
-                                                    >
-                                                        Hapus
-                                                    </Button>
-                                                )}
-                                            </Form>
+                                                pesan={`Hapus klien ${client.nama}?`}
+                                            />
                                         </div>
                                     </TableCell>
                                 </TableRow>

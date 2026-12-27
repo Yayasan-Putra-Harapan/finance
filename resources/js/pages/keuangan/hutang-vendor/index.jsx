@@ -22,6 +22,7 @@ import {
     FormPanel,
     Ringkasan,
     Status,
+    HapusDialog,
 } from '@/components/data-page';
 import { dashboard } from '@/routes';
 import { index as hutangIndex } from '@/routes/keuangan/hutang-vendor';
@@ -250,7 +251,7 @@ export default function HutangVendorIndex({
                                                 }
                                                 className="grid grid-cols-1 gap-3 md:grid-cols-4"
                                             >
-                                                {({ processing }) => (
+                                                {({ processing, errors }) => (
                                                     <>
                                                         <NativeSelect
                                                             name="vendor_id"
@@ -333,6 +334,13 @@ export default function HutangVendorIndex({
                                                                 Batal
                                                             </Button>
                                                         </div>
+                                                        <InputError
+                                                            message={
+                                                                Object.values(
+                                                                    errors,
+                                                                )[0]
+                                                            }
+                                                        />
                                                     </>
                                                 )}
                                             </Form>
@@ -565,34 +573,16 @@ export default function HutangVendorIndex({
                                                             setEditingId(h.id)
                                                         }
                                                     >
-                                                        Edit
+                                                        Ubah
                                                     </Button>
                                                 </>
                                             )}
-                                            <Form
-                                                {...HutangVendorController.destroy.form(
+                                            <HapusDialog
+                                                form={HutangVendorController.destroy.form(
                                                     h.id,
                                                 )}
-                                                onSubmit={(e) => {
-                                                    if (
-                                                        !confirm(
-                                                            'Hapus data hutang ini?',
-                                                        )
-                                                    )
-                                                        e.preventDefault();
-                                                }}
-                                            >
-                                                {({ processing }) => (
-                                                    <Button
-                                                        type="submit"
-                                                        variant="destructive"
-                                                        size="sm"
-                                                        disabled={processing}
-                                                    >
-                                                        Hapus
-                                                    </Button>
-                                                )}
-                                            </Form>
+                                                pesan={'Hapus data hutang ini?'}
+                                            />
                                         </div>
                                     </TableCell>
                                 </TableRow>

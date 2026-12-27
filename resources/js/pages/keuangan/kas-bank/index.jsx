@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { formatRupiah } from '@/lib/utils';
-import { FormPanel, Ringkasan } from '@/components/data-page';
+import { FormPanel, Ringkasan, HapusDialog } from '@/components/data-page';
 import { dashboard } from '@/routes';
 import { index as kasBankIndex } from '@/routes/keuangan/kas-bank';
 export default function KasBankIndex({ accounts, units, filterUnitId }) {
@@ -167,7 +167,7 @@ export default function KasBankIndex({ accounts, units, filterUnitId }) {
             </FormPanel>
 
             <div className="overflow-x-auto rounded-lg border bg-card">
-                <Table className="w-full text-sm">
+                <Table className="tabel-kartu w-full text-sm">
                     <TableHeader className="bg-muted/50 text-left">
                         <TableRow>
                             <TableHead className="p-3 font-medium">
@@ -205,7 +205,7 @@ export default function KasBankIndex({ accounts, units, filterUnitId }) {
                                             onSuccess={() => setEditingId(null)}
                                             className="grid grid-cols-1 gap-3 md:grid-cols-4"
                                         >
-                                            {({ processing }) => (
+                                            {({ processing, errors }) => (
                                                 <>
                                                     <Input
                                                         name="nama"
@@ -258,6 +258,13 @@ export default function KasBankIndex({ accounts, units, filterUnitId }) {
                                                             Batal
                                                         </Button>
                                                     </div>
+                                                    <InputError
+                                                        message={
+                                                            Object.values(
+                                                                errors,
+                                                            )[0]
+                                                        }
+                                                    />
                                                 </>
                                             )}
                                         </Form>
@@ -265,21 +272,36 @@ export default function KasBankIndex({ accounts, units, filterUnitId }) {
                                 </TableRow>
                             ) : (
                                 <TableRow key={account.id} className="border-t">
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Unit"
+                                        className="p-3"
+                                    >
                                         {account.unit.nama}
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Nama Akun"
+                                        className="p-3"
+                                    >
                                         {account.nama}
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Jenis"
+                                        className="p-3"
+                                    >
                                         {account.jenis === 'kas'
                                             ? 'Kas'
                                             : 'Bank'}
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="No. Rekening"
+                                        className="p-3"
+                                    >
                                         {account.nomor_rekening ?? '-'}
                                     </TableCell>
-                                    <TableCell className="p-3">
+                                    <TableCell
+                                        data-label="Saldo"
+                                        className="p-3"
+                                    >
                                         {formatRupiah(account.saldo)}
                                     </TableCell>
                                     <TableCell className="p-3">
@@ -291,32 +313,14 @@ export default function KasBankIndex({ accounts, units, filterUnitId }) {
                                                     setEditingId(account.id)
                                                 }
                                             >
-                                                Edit
+                                                Ubah
                                             </Button>
-                                            <Form
-                                                {...KasBankAccountController.destroy.form(
+                                            <HapusDialog
+                                                form={KasBankAccountController.destroy.form(
                                                     account.id,
                                                 )}
-                                                onSubmit={(e) => {
-                                                    if (
-                                                        !confirm(
-                                                            `Hapus akun ${account.nama}?`,
-                                                        )
-                                                    )
-                                                        e.preventDefault();
-                                                }}
-                                            >
-                                                {({ processing }) => (
-                                                    <Button
-                                                        type="submit"
-                                                        variant="destructive"
-                                                        size="sm"
-                                                        disabled={processing}
-                                                    >
-                                                        Hapus
-                                                    </Button>
-                                                )}
-                                            </Form>
+                                                pesan={`Hapus akun ${account.nama}?`}
+                                            />
                                         </div>
                                     </TableCell>
                                 </TableRow>
