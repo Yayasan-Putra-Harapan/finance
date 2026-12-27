@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
 class LaporanRingkasanService
 {
     /**
-     * @return Collection<int, array{unit_id: int<0, max>, kode_unit: string, unit: string, pemasukan: float, pengeluaran: float, saldo_bersih: float, saldo_kas_bank: float}>
+     * @return Collection<int, array{unit_id: int, kode_unit: string, unit: string, pemasukan: float, pengeluaran: float, saldo_bersih: float, saldo_kas_bank: float}>
      */
     public function perUnit(CarbonInterface $periodeMulai, CarbonInterface $periodeSelesai): Collection
     {
