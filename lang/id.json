@@ -1,0 +1,15 @@
+{
+    "Forbidden": "Anda tidak punya akses ke halaman ini.",
+    "This action is unauthorized.": "Anda tidak punya akses untuk tindakan ini.",
+    "Not Found": "Halaman tidak ditemukan.",
+    "Unauthorized": "Anda perlu masuk dulu.",
+    "Page Expired": "Halaman kedaluwarsa. Muat ulang lalu coba lagi.",
+    "Too Many Requests": "Terlalu banyak permintaan. Coba lagi sebentar lagi.",
+    "Server Error": "Terjadi kesalahan di server. Coba lagi, atau hubungi administrator.",
+    "Service Unavailable": "Sistem sedang dalam pemeliharaan. Coba lagi nanti.",
+    "Password updated.": "Kata sandi berhasil diperbarui.",
+    "Profile updated.": "Profil berhasil diperbarui.",
+    "The provided password was incorrect.": "Kata sandi salah.",
+    "The provided two factor authentication code was invalid.": "Kode autentikasi dua faktor salah.",
+    "The provided two factor recovery code was invalid.": "Kode pemulihan salah."
+}
