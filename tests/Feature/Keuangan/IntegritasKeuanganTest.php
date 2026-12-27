@@ -6,6 +6,7 @@ use App\Models\Anggaran;
 use App\Models\HutangVendor;
 use App\Models\KasBankAccount;
 use App\Models\Penggajian;
+use App\Models\Siswa;
 use App\Models\TagihanSiswa;
 use App\Models\Transaksi;
 use App\Models\Unit;
@@ -216,5 +217,59 @@ class IntegritasKeuanganTest extends TestCase
         }
 
         $this->assertSame(['2026-04', '2026-05'], array_keys(app(SesService::class)->deretHistoris($this->a->id, 'Operasional')));
+    }
+
+    public function test_tagihan_massal_untuk_siswa_aktif_dan_melewati_yang_sudah_ada(): void
+    {
+        foreach ([['S1', 'A', true], ['S2', 'A', true], ['S3', 'A', false], ['S4', 'B', true]] as [$kode, $unit, $aktif]) {
+            Siswa::query()->create(['kode_siswa' => $kode, 'nama_siswa' => "Nama {$kode}", 'kode_unit' => $unit, 'status_aktif' => $aktif]);
+        }
+        $this->tagihan();
+        $data = ['unit_id' => $this->a->id, 'jenis_tagihan' => 'spp', 'periode' => '2026-06', 'nominal' => 300, 'jatuh_tempo' => '2026-06-20'];
+
+        foreach ([1, 2] as $_) {
+            $this->post(route('keuangan.tagihan-siswa.massal'), $data)->assertSessionHasNoErrors();
+        }
+
+        $this->assertSame(['S1', 'S2'], TagihanSiswa::query()->orderBy('kode_siswa')->pluck('kode_siswa')->all());
+        $this->assertSame(['300.00', 'belum_bayar'], array_values(TagihanSiswa::query()->firstWhere('kode_siswa', 'S2')->only(['sisa_tagihan', 'status'])));
+        $this->post(route('keuangan.tagihan-siswa.massal'), [...$data, 'unit_id' => $this->b->id])->assertForbidden();
+    }
+
+    public function test_daftar_bisa_dicari_dan_ringkasan_mencakup_semua_halaman(): void
+    {
+        foreach (range(1, 30) as $i) {
+            $this->tagihan(['kode_siswa' => "K{$i}", 'nama_siswa' => $i === 7 ? 'Zahra' : "Siswa {$i}", 'nominal' => 10, 'sisa_tagihan' => 10]);
+        }
+        $this->tagihan(['unit_id' => $this->b->id, 'nama_siswa' => 'Zahra unit lain']);
+
+        $this->get(route('keuangan.tagihan-siswa.index'))->assertInertia(fn ($page) => $page
+            ->has('tagihans.data', 25)->where('tagihans.total', 30)->where('ringkasan.piutang', 300)->where('ringkasan.jumlah_lewat', 30));
+        $this->get(route('keuangan.tagihan-siswa.index', ['cari' => 'zahra', 'status' => 'lewat', 'unit_id' => $this->b->id]))
+            ->assertInertia(fn ($page) => $page->has('tagihans.data', 1)->where('tagihans.data.0.kode_siswa', 'K7'));
+
+        foreach (['penggajian', 'hutang-vendor', 'anggaran'] as $halaman) {
+            $this->get(route("keuangan.{$halaman}.index", ['cari' => 'x', 'status' => 'lunas']))->assertOk();
+        }
+    }
+
+    public function test_cetak_hanya_untuk_unit_sendiri(): void
+    {
+        $this->post(route('keuangan.transaksi.store'), $this->transaksi());
+        $transaksi = Transaksi::query()->sole();
+        $gaji = $this->gaji();
+
+        $this->get(route('keuangan.transaksi.cetak', $transaksi))->assertInertia(fn ($page) => $page->component('cetak/transaksi'));
+        $this->get(route('keuangan.penggajian.cetak', $gaji))->assertInertia(fn ($page) => $page->component('cetak/slip-gaji'));
+
+        $this->actingAs(User::factory()->create(['role' => 'bendahara_unit', 'unit_id' => $this->b->id]));
+        $this->get(route('keuangan.transaksi.cetak', $transaksi))->assertForbidden()->assertSee('Anda tidak punya akses');
+        $this->get(route('keuangan.penggajian.cetak', $gaji))->assertForbidden();
+    }
+
+    public function test_pesan_validasi_berbahasa_indonesia(): void
+    {
+        $this->post(route('keuangan.transaksi.store'), $this->transaksi(['nominal' => '']))
+            ->assertSessionHasErrors(['nominal' => 'Nominal wajib diisi.']);
     }
 }

@@ -28,13 +28,25 @@ class PenggajianController extends Controller
     public function index(Request $request, PresensiClient $presensiClient): Response
     {
         $unitId = $this->resolveUnitId($request);
+        $cari = $request->string('cari')->trim()->toString();
+        $status = $request->string('status')->toString();
+
+        $terfilter = Penggajian::query()
+            ->when($unitId, fn ($q) => $q->where('unit_id', $unitId))
+            ->when($cari, fn ($q) => $q->whereAny(['nama_pegawai', 'kode_pegawai', 'periode'], 'like', "%{$cari}%"))
+            ->when(in_array($status, ['draft', 'dibayar'], true), fn ($q) => $q->where('status', $status));
+        $ringkas = fn (string $status): array => [
+            'total' => (float) (clone $terfilter)->where('status', $status)->sum('total_gaji'),
+            'jumlah' => (clone $terfilter)->where('status', $status)->count(),
+        ];
 
         return Inertia::render('keuangan/penggajian/index', [
-            'penggajians' => Penggajian::query()
+            'penggajians' => (clone $terfilter)
                 ->with('unit:id,nama')
-                ->when($unitId, fn ($q) => $q->where('unit_id', $unitId))
-                ->orderByDesc('periode')
-                ->get(),
+                ->orderByDesc('periode')->orderByDesc('id')
+                ->paginate(25)->withQueryString(),
+            'ringkasan' => ['draft' => $ringkas('draft'), 'dibayar' => $ringkas('dibayar')],
+            'filter' => ['cari' => $cari, 'status' => $status],
             'units' => Unit::query()->orderBy('nama')->get(['id', 'nama']),
             'kasBankAccounts' => KasBankAccount::query()->when($unitId, fn ($q) => $q->where('unit_id', $unitId))->get(['id', 'nama', 'unit_id']),
             'filterUnitId' => $unitId,
@@ -119,7 +131,7 @@ class PenggajianController extends Controller
         ]);
         $this->toastSuccess('Data penggajian berhasil ditambahkan.');
 
-        return to_route('keuangan.penggajian.index');
+        return back(fallback: route('keuangan.penggajian.index'));
     }
 
     public function hitungPresensi(
@@ -142,7 +154,7 @@ class PenggajianController extends Controller
         if (! $client->isConfigured()) {
             $this->toastError('API Sistem Presensi belum dikonfigurasi. Gunakan hitung otomatis per pegawai di form tambah gaji.');
 
-            return to_route('keuangan.penggajian.index');
+            return back(fallback: route('keuangan.penggajian.index'));
         }
 
         $unit = Unit::query()->findOrFail((int) $data['unit_id']);
@@ -163,12 +175,12 @@ class PenggajianController extends Controller
         } catch (Throwable) {
             $this->toastError('Gagal menarik data dari API Sistem Presensi. Periksa koneksi atau token.');
 
-            return to_route('keuangan.penggajian.index');
+            return back(fallback: route('keuangan.penggajian.index'));
         }
 
         $this->toastSuccess("{$hasil['diproses']} draf gaji berhasil dihitung dari presensi ({$hasil['dilewati_dibayar']} sudah dibayar dilewati).");
 
-        return to_route('keuangan.penggajian.index');
+        return back(fallback: route('keuangan.penggajian.index'));
     }
 
     /**
@@ -198,7 +210,7 @@ class PenggajianController extends Controller
         ]);
         $this->toastSuccess('Data penggajian berhasil diperbarui.');
 
-        return to_route('keuangan.penggajian.index');
+        return back(fallback: route('keuangan.penggajian.index'));
     }
 
     /**
@@ -254,7 +266,7 @@ class PenggajianController extends Controller
 
         $dibayar ? $this->toastSuccess('Gaji berhasil dibayarkan.') : $this->toastError('Gaji ini sudah dibayar sebelumnya.');
 
-        return to_route('keuangan.penggajian.index');
+        return back(fallback: route('keuangan.penggajian.index'));
     }
 
     public function destroy(Request $request, Penggajian $penggajian): RedirectResponse
@@ -264,12 +276,12 @@ class PenggajianController extends Controller
         if ($penggajian->status === 'dibayar') {
             $this->toastError('Gaji yang sudah dibayar tidak bisa dihapus. Hapus dulu transaksi pembayarannya.');
 
-            return to_route('keuangan.penggajian.index');
+            return back(fallback: route('keuangan.penggajian.index'));
         }
 
         $penggajian->delete();
         $this->toastSuccess('Data penggajian berhasil dihapus.');
 
-        return to_route('keuangan.penggajian.index');
+        return back(fallback: route('keuangan.penggajian.index'));
     }
 }

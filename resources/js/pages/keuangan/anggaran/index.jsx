@@ -10,7 +10,8 @@ import {
 import { Label } from '@/components/ui/label';
 import { useState } from 'react';
 import AnggaranController from '@/actions/App/Http/Controllers/Keuangan/AnggaranController';
-import { UnitFilter } from '@/components/unit-filter';
+import { FilterDaftar } from '@/components/filter-daftar';
+import { Pagination } from '@/components/pagination';
 import { EwsBadge } from '@/components/ews-badge';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -33,15 +34,18 @@ const STATUS_LABEL = {
     disetujui: 'Disetujui',
     ditolak: 'Ditolak',
 };
-export default function AnggaranIndex({ anggarans, units, filterUnitId }) {
+export default function AnggaranIndex({
+    anggarans: halaman,
+    ringkasan,
+    filter,
+    units,
+    filterUnitId,
+}) {
     const { auth } = usePage().props;
     const role = auth.user.role;
     const [editingId, setEditingId] = useState(null);
-    const berjalan = anggarans.filter(
-        (a) => a.jenis === 'pengeluaran' && a.status === 'disetujui',
-    );
-    const total = (kolom) => berjalan.reduce((n, a) => n + Number(a[kolom]), 0);
-    const menunggu = anggarans.filter((a) => a.status === 'diajukan').length;
+    const anggarans = halaman.data;
+    const { pagu, realisasi, menunggu } = ringkasan;
     return (
         <div className="flex flex-1 flex-col gap-6 p-4">
             <Head title="RAB / Anggaran" />
@@ -51,30 +55,32 @@ export default function AnggaranIndex({ anggarans, units, filterUnitId }) {
                 description="Susun dan kelola anggaran pemasukan & pengeluaran per unit."
             />
 
-            <UnitFilter
+            <FilterDaftar
                 units={units}
-                value={filterUnitId}
-                action={anggaranIndex().url}
+                unitId={filterUnitId}
+                filter={filter}
+                status={STATUS_LABEL}
+                contoh="Kategori RAB"
             />
 
             <Ringkasan
                 items={[
                     {
                         label: 'Pagu pengeluaran disetujui',
-                        value: formatRupiah(total('pagu')),
+                        value: formatRupiah(pagu),
                     },
                     {
                         label: 'Realisasi',
-                        value: formatRupiah(total('realisasi')),
+                        value: formatRupiah(realisasi),
                         keterangan:
-                            total('pagu') > 0
-                                ? `${Math.round((total('realisasi') / total('pagu')) * 100)}% dari pagu`
+                            pagu > 0
+                                ? `${Math.round((realisasi / pagu) * 100)}% dari pagu`
                                 : undefined,
                     },
                     {
                         label: 'Sisa pagu',
-                        value: formatRupiah(total('pagu') - total('realisasi')),
-                        bahaya: total('realisasi') > total('pagu'),
+                        value: formatRupiah(pagu - realisasi),
+                        bahaya: realisasi > pagu,
                     },
                     {
                         label: 'Menunggu persetujuan',
@@ -580,13 +586,16 @@ export default function AnggaranIndex({ anggarans, units, filterUnitId }) {
                                     className="p-3 text-muted-foreground"
                                     colSpan={8}
                                 >
-                                    Belum ada RAB.
+                                    {filter.cari || filter.status
+                                        ? 'Tidak ada data yang cocok dengan filter.'
+                                        : 'Belum ada RAB.'}
                                 </TableCell>
                             </TableRow>
                         )}
                     </TableBody>
                 </Table>
             </div>
+            <Pagination links={halaman.links} />
         </div>
     );
 }

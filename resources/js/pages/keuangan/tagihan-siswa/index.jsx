@@ -10,7 +10,8 @@ import {
 import { Label } from '@/components/ui/label';
 import { useState } from 'react';
 import TagihanSiswaController from '@/actions/App/Http/Controllers/Keuangan/TagihanSiswaController';
-import { UnitFilter } from '@/components/unit-filter';
+import { FilterDaftar } from '@/components/filter-daftar';
+import { Pagination } from '@/components/pagination';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -38,7 +39,10 @@ const JENIS_LABEL = {
     kegiatan: 'Tagihan Kegiatan',
 };
 export default function TagihanSiswaIndex({
-    tagihans,
+    tagihans: halaman,
+    ringkasan,
+    filter,
+    jumlahSiswa,
     units,
     kasBankAccounts,
     metodePembayarans,
@@ -47,10 +51,7 @@ export default function TagihanSiswaIndex({
 }) {
     const [editingId, setEditingId] = useState(null);
     const hari = hariIni();
-    const belum = tagihans.filter((t) => t.status !== 'lunas');
-    const lewat = belum.filter((t) => t.jatuh_tempo < hari);
-    const total = (rows, kolom) =>
-        rows.reduce((n, r) => n + Number(r[kolom]), 0);
+    const tagihans = halaman.data;
     return (
         <div className="flex flex-1 flex-col gap-6 p-4">
             <Head title="Tagihan Siswa" />
@@ -60,36 +61,144 @@ export default function TagihanSiswaIndex({
                 description="Kelola tagihan SPP, uang pangkal, boarding fee, dan tagihan kegiatan. Tagihan yang belum lunas otomatis menjadi piutang."
             />
 
-            <UnitFilter
+            <FilterDaftar
                 units={units}
-                value={filterUnitId}
-                action={tagihanIndex().url}
+                unitId={filterUnitId}
+                filter={filter}
+                status={{
+                    belum: 'Belum lunas',
+                    lewat: 'Lewat jatuh tempo',
+                    lunas: 'Lunas',
+                }}
+                contoh="Nama, kode, atau periode"
             />
 
             <Ringkasan
                 items={[
                     {
                         label: 'Total piutang',
-                        value: formatRupiah(total(belum, 'sisa_tagihan')),
-                        keterangan: `${belum.length} tagihan belum lunas`,
+                        value: formatRupiah(ringkasan.piutang),
+                        keterangan: `${ringkasan.jumlah_belum} tagihan belum lunas`,
                     },
                     {
                         label: 'Lewat jatuh tempo',
-                        value: formatRupiah(total(lewat, 'sisa_tagihan')),
-                        keterangan: `${lewat.length} tagihan`,
-                        bahaya: lewat.length > 0,
+                        value: formatRupiah(ringkasan.lewat),
+                        keterangan: `${ringkasan.jumlah_lewat} tagihan`,
+                        bahaya: ringkasan.jumlah_lewat > 0,
                     },
                     {
                         label: 'Sudah dibayar',
                         value: formatRupiah(
-                            total(tagihans, 'nominal') -
-                                total(tagihans, 'sisa_tagihan'),
+                            ringkasan.ditagihkan - ringkasan.sisa,
                         ),
-                        keterangan: `dari ${formatRupiah(total(tagihans, 'nominal'))} ditagihkan`,
+                        keterangan: `dari ${formatRupiah(ringkasan.ditagihkan)} ditagihkan`,
                     },
                 ]}
             />
-            <FormPanel judul="Tambah tagihan">
+            <FormPanel judul="Buat tagihan untuk semua siswa di satu unit">
+                <Form
+                    {...TagihanSiswaController.massal.form()}
+                    resetOnSuccess
+                    className="grid grid-cols-1 gap-4 p-5 md:grid-cols-4"
+                >
+                    {({ processing, errors }) => (
+                        <>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="massal_unit">Unit</Label>
+                                <NativeSelect
+                                    id="massal_unit"
+                                    name="unit_id"
+                                    defaultValue={filterUnitId ?? ''}
+                                    required
+                                >
+                                    <option value="" disabled>
+                                        Pilih unit
+                                    </option>
+                                    {units.map((unit) => (
+                                        <option key={unit.id} value={unit.id}>
+                                            {unit.nama} (
+                                            {jumlahSiswa[unit.id] ?? 0} siswa
+                                            aktif)
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                                <InputError message={errors.unit_id} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="massal_jenis">
+                                    Jenis tagihan
+                                </Label>
+                                <NativeSelect
+                                    id="massal_jenis"
+                                    name="jenis_tagihan"
+                                    defaultValue="spp"
+                                    required
+                                >
+                                    {Object.entries(JENIS_LABEL).map(
+                                        ([value, label]) => (
+                                            <option key={value} value={value}>
+                                                {label}
+                                            </option>
+                                        ),
+                                    )}
+                                </NativeSelect>
+                                <InputError message={errors.jenis_tagihan} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="massal_periode">Periode</Label>
+                                <Input
+                                    id="massal_periode"
+                                    name="periode"
+                                    type="month"
+                                    placeholder="2026-10"
+                                    defaultValue={hari.slice(0, 7)}
+                                    required
+                                />
+                                <InputError message={errors.periode} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="massal_nominal">
+                                    Nominal per siswa
+                                </Label>
+                                <Input
+                                    id="massal_nominal"
+                                    name="nominal"
+                                    type="number"
+                                    min={1}
+                                    step="0.01"
+                                    required
+                                />
+                                <InputError message={errors.nominal} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="massal_tempo">
+                                    Jatuh tempo
+                                </Label>
+                                <Input
+                                    id="massal_tempo"
+                                    name="jatuh_tempo"
+                                    type="date"
+                                    required
+                                />
+                                <InputError message={errors.jatuh_tempo} />
+                            </div>
+                            <p className="self-end text-sm text-muted-foreground md:col-span-2">
+                                Siswa yang sudah punya tagihan jenis dan periode
+                                ini dilewati.
+                            </p>
+                            <div className="flex items-end">
+                                <Button
+                                    disabled={processing}
+                                    className="w-full"
+                                >
+                                    Buat tagihan
+                                </Button>
+                            </div>
+                        </>
+                    )}
+                </Form>
+            </FormPanel>
+            <FormPanel judul="Tambah tagihan satu siswa">
                 <Form
                     {...TagihanSiswaController.store.form()}
                     resetOnSuccess
@@ -262,9 +371,7 @@ export default function TagihanSiswaIndex({
                             <TableHead className="p-3 font-medium">
                                 Jenis
                             </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Periode
-                            </TableHead>
+
                             <TableHead className="p-3 font-medium">
                                 Jatuh tempo
                             </TableHead>
@@ -293,7 +400,7 @@ export default function TagihanSiswaIndex({
                                         key={tagihan.id}
                                         className="border-t bg-muted/30"
                                     >
-                                        <TableCell colSpan={9} className="p-3">
+                                        <TableCell colSpan={8} className="p-3">
                                             <Form
                                                 {...TagihanSiswaController.update.form(
                                                     tagihan.id,
@@ -431,7 +538,7 @@ export default function TagihanSiswaIndex({
                                 >
                                     <TableCell
                                         data-label="Unit"
-                                        className="p-3"
+                                        className="max-w-40 p-3 whitespace-normal"
                                     >
                                         {tagihan.unit.nama}
                                     </TableCell>
@@ -450,15 +557,16 @@ export default function TagihanSiswaIndex({
                                         data-label="Jenis"
                                         className="p-3"
                                     >
-                                        {JENIS_LABEL[tagihan.jenis_tagihan] ??
-                                            tagihan.jenis_tagihan}
+                                        <div>
+                                            {JENIS_LABEL[
+                                                tagihan.jenis_tagihan
+                                            ] ?? tagihan.jenis_tagihan}
+                                            <div className="text-xs text-muted-foreground">
+                                                {formatPeriode(tagihan.periode)}
+                                            </div>
+                                        </div>
                                     </TableCell>
-                                    <TableCell
-                                        data-label="Periode"
-                                        className="p-3"
-                                    >
-                                        {formatPeriode(tagihan.periode)}
-                                    </TableCell>
+
                                     <TableCell
                                         data-label="Jatuh tempo"
                                         className="p-3"
@@ -496,7 +604,7 @@ export default function TagihanSiswaIndex({
                                         )}
                                     </TableCell>
                                     <TableCell className="p-3">
-                                        <div className="flex flex-wrap justify-end gap-2">
+                                        <div className="flex flex-wrap justify-end gap-2 md:flex-nowrap">
                                             {tagihan.status !== 'lunas' && (
                                                 <AksiDialog
                                                     tombol="Bayar"
@@ -672,12 +780,15 @@ export default function TagihanSiswaIndex({
                                             >
                                                 Ubah
                                             </Button>
-                                            <HapusDialog
-                                                form={TagihanSiswaController.destroy.form(
-                                                    tagihan.id,
-                                                )}
-                                                pesan={`Hapus tagihan ${tagihan.nama_siswa}?`}
-                                            />
+                                            {tagihan.status ===
+                                                'belum_bayar' && (
+                                                <HapusDialog
+                                                    form={TagihanSiswaController.destroy.form(
+                                                        tagihan.id,
+                                                    )}
+                                                    pesan={`Hapus tagihan ${tagihan.nama_siswa}?`}
+                                                />
+                                            )}
                                         </div>
                                     </TableCell>
                                 </TableRow>
@@ -687,15 +798,18 @@ export default function TagihanSiswaIndex({
                             <TableRow>
                                 <TableCell
                                     className="p-3 text-muted-foreground"
-                                    colSpan={9}
+                                    colSpan={8}
                                 >
-                                    Belum ada tagihan siswa.
+                                    {filter.cari || filter.status
+                                        ? 'Tidak ada data yang cocok dengan filter.'
+                                        : 'Belum ada tagihan siswa.'}
                                 </TableCell>
                             </TableRow>
                         )}
                     </TableBody>
                 </Table>
             </div>
+            <Pagination links={halaman.links} />
         </div>
     );
 }

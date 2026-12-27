@@ -42,3 +42,53 @@ export function formatPeriode(value) {
           })
         : value;
 }
+
+const SATUAN =
+    'nol satu dua tiga empat lima enam tujuh delapan sembilan sepuluh sebelas'.split(
+        ' ',
+    );
+
+/** 1250000 => "satu juta dua ratus lima puluh ribu"; sen dibulatkan seperti formatRupiah. */
+export function terbilang(nilai) {
+    const n = Math.round(Number(nilai));
+    const sisa = (r) => (r ? ` ${terbilang(r)}` : '');
+
+    if (n < 0) {
+        return `minus ${terbilang(-n)}`;
+    }
+
+    if (n < 12) {
+        return SATUAN[n];
+    }
+
+    if (n < 20) {
+        return `${SATUAN[n - 10]} belas`;
+    }
+
+    if (n < 100) {
+        return `${SATUAN[Math.floor(n / 10)]} puluh${sisa(n % 10)}`;
+    }
+
+    if (n < 200) {
+        return `seratus${sisa(n - 100)}`;
+    }
+
+    if (n < 1000) {
+        return `${SATUAN[Math.floor(n / 100)]} ratus${sisa(n % 100)}`;
+    }
+
+    if (n < 2000) {
+        return `seribu${sisa(n - 1000)}`;
+    }
+
+    for (const [besar, nama] of [
+        [1e12, 'triliun'],
+        [1e9, 'miliar'],
+        [1e6, 'juta'],
+        [1e3, 'ribu'],
+    ]) {
+        if (n >= besar) {
+            return `${terbilang(Math.floor(n / besar))} ${nama}${sisa(n % besar)}`;
+        }
+    }
+}

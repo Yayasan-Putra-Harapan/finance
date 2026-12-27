@@ -70,7 +70,7 @@ class ModulPengeluaranTest extends TestCase
         $response = $this->actingAs($this->pimpinan)->get(route('keuangan.anggaran.index'));
 
         $response->assertOk();
-        $response->assertInertia(fn ($page) => $page->has('anggarans', 1));
+        $response->assertInertia(fn ($page) => $page->has('anggarans.data', 1));
     }
 
     public function test_bendahara_tidak_bisa_menyetujui_rab_sendiri(): void

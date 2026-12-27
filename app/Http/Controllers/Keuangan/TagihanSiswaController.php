@@ -16,6 +16,7 @@ use App\Models\Transaksi;
 use App\Models\Unit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -27,13 +28,36 @@ class TagihanSiswaController extends Controller
     public function index(Request $request): Response
     {
         $unitId = $this->resolveUnitId($request);
+        $cari = $request->string('cari')->trim()->toString();
+        $status = $request->string('status')->toString();
+        $hariIni = now('Asia/Jakarta')->toDateString();
+
+        $terfilter = TagihanSiswa::query()
+            ->when($unitId, fn ($q) => $q->where('unit_id', $unitId))
+            ->when($cari, fn ($q) => $q->whereAny(['nama_siswa', 'kode_siswa', 'periode'], 'like', "%{$cari}%"))
+            ->when($status === 'lunas', fn ($q) => $q->where('status', 'lunas'))
+            ->when(in_array($status, ['belum', 'lewat'], true), fn ($q) => $q->where('status', '!=', 'lunas'))
+            ->when($status === 'lewat', fn ($q) => $q->whereDate('jatuh_tempo', '<', $hariIni));
+        $belum = (clone $terfilter)->where('status', '!=', 'lunas');
+        $lewat = (clone $belum)->whereDate('jatuh_tempo', '<', $hariIni);
 
         return Inertia::render('keuangan/tagihan-siswa/index', [
-            'tagihans' => TagihanSiswa::query()
+            'tagihans' => (clone $terfilter)
                 ->with('unit:id,nama')
-                ->when($unitId, fn ($q) => $q->where('unit_id', $unitId))
-                ->orderByDesc('jatuh_tempo')
-                ->get(),
+                ->orderByDesc('jatuh_tempo')->orderByDesc('id')
+                ->paginate(25)->withQueryString(),
+            'ringkasan' => [
+                'piutang' => (float) $belum->sum('sisa_tagihan'),
+                'jumlah_belum' => $belum->count(),
+                'lewat' => (float) $lewat->sum('sisa_tagihan'),
+                'jumlah_lewat' => $lewat->count(),
+                'ditagihkan' => (float) (clone $terfilter)->sum('nominal'),
+                'sisa' => (float) (clone $terfilter)->sum('sisa_tagihan'),
+            ],
+            'filter' => ['cari' => $cari, 'status' => $status],
+            'jumlahSiswa' => Siswa::query()->where('siswa.status_aktif', true)
+                ->join('units', 'units.kode_unit', '=', 'siswa.kode_unit')
+                ->selectRaw('units.id as unit_id, count(*) as jumlah')->groupBy('units.id')->pluck('jumlah', 'unit_id'),
             'units' => Unit::query()->orderBy('nama')->get(['id', 'nama']),
             'kasBankAccounts' => KasBankAccount::query()->when($unitId, fn ($q) => $q->where('unit_id', $unitId))->get(['id', 'nama', 'unit_id']),
             'metodePembayarans' => MetodePembayaran::query()->where('aktif', true)->get(['id', 'nama']),
@@ -68,7 +92,7 @@ class TagihanSiswaController extends Controller
         ]);
         $this->toastSuccess('Tagihan siswa berhasil ditambahkan.');
 
-        return to_route('keuangan.tagihan-siswa.index');
+        return back(fallback: route('keuangan.tagihan-siswa.index'));
     }
 
     /**
@@ -85,6 +109,54 @@ class TagihanSiswaController extends Controller
      * Field deskriptif selalu bisa diubah. Nominal hanya bisa diubah selama belum ada
      * pembayaran (status masih belum_bayar) agar tidak merusak sisa_tagihan yang sudah berjalan.
      */
+    /** Tagihan yang sama untuk semua siswa aktif di satu unit; yang sudah punya dilewati. */
+    public function massal(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'unit_id' => ['required', 'exists:units,id'],
+            'jenis_tagihan' => ['required', 'in:spp,uang_pangkal,boarding_fee,kegiatan'],
+            'periode' => ['required', 'date_format:Y-m'],
+            'nominal' => ['required', 'numeric', 'min:1'],
+            'jatuh_tempo' => ['required', 'date'],
+        ]);
+
+        $unit = Unit::query()->findOrFail((int) $data['unit_id']);
+        $this->authorizeUnit($request, $unit->id);
+
+        $jumlah = DB::transaction(function () use ($unit, $data): int {
+            // Unit dikunci supaya klik ganda tidak menagih dua kali.
+            Unit::query()->whereKey($unit->id)->lockForUpdate()->first();
+
+            $sudahDitagih = TagihanSiswa::query()
+                ->where('unit_id', $unit->id)
+                ->where('jenis_tagihan', $data['jenis_tagihan'])
+                ->where('periode', $data['periode'])
+                ->pluck('kode_siswa');
+
+            $baris = Siswa::query()->where('status_aktif', true)->where('kode_unit', $unit->kode_unit)->get()
+                ->whereNotIn('kode_siswa', $sudahDitagih)
+                ->map(fn (Siswa $siswa) => [
+                    ...$data,
+                    'kode_siswa' => $siswa->kode_siswa,
+                    'nama_siswa' => $siswa->nama_siswa,
+                    'sisa_tagihan' => $data['nominal'],
+                    'status' => 'belum_bayar',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+            $baris->chunk(500)->each(fn ($potongan) => TagihanSiswa::query()->insert($potongan->values()->all()));
+
+            return $baris->count();
+        });
+
+        $jumlah > 0
+            ? $this->toastSuccess("{$jumlah} tagihan dibuat untuk {$unit->nama}.")
+            : $this->toastError('Tidak ada tagihan dibuat: semua siswa aktif sudah ditagih, atau data siswa unit ini belum tersinkron.');
+
+        return back(fallback: route('keuangan.tagihan-siswa.index'));
+    }
+
     public function update(Request $request, TagihanSiswa $tagihanSiswa): RedirectResponse
     {
         $this->authorizeUnit($request, $tagihanSiswa->unit_id);
@@ -114,7 +186,7 @@ class TagihanSiswaController extends Controller
         $tagihanSiswa->update($data);
         $this->toastSuccess('Tagihan siswa berhasil diperbarui.');
 
-        return to_route('keuangan.tagihan-siswa.index');
+        return back(fallback: route('keuangan.tagihan-siswa.index'));
     }
 
     /**
@@ -168,7 +240,7 @@ class TagihanSiswaController extends Controller
         });
         $this->toastSuccess('Pembayaran berhasil dicatat.');
 
-        return to_route('keuangan.tagihan-siswa.index');
+        return back(fallback: route('keuangan.tagihan-siswa.index'));
     }
 
     public function destroy(Request $request, TagihanSiswa $tagihanSiswa): RedirectResponse
@@ -178,12 +250,12 @@ class TagihanSiswaController extends Controller
         if ($tagihanSiswa->transaksis()->exists()) {
             $this->toastError('Tagihan yang sudah dibayar tidak bisa dihapus. Hapus dulu transaksi pembayarannya.');
 
-            return to_route('keuangan.tagihan-siswa.index');
+            return back(fallback: route('keuangan.tagihan-siswa.index'));
         }
 
         $tagihanSiswa->delete();
         $this->toastSuccess('Tagihan siswa berhasil dihapus.');
 
-        return to_route('keuangan.tagihan-siswa.index');
+        return back(fallback: route('keuangan.tagihan-siswa.index'));
     }
 }

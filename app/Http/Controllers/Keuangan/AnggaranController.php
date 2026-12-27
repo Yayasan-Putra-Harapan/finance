@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\FlashesToast;
 use App\Http\Controllers\Concerns\ScopesToUnit;
 use App\Http\Controllers\Controller;
 use App\Models\Anggaran;
+use App\Models\Transaksi;
 use App\Models\Unit;
 use App\Models\User;
 use App\Notifications\RabMenungguPersetujuan;
@@ -22,19 +23,29 @@ class AnggaranController extends Controller
     {
         $unitId = $this->resolveUnitId($request);
 
-        $anggarans = Anggaran::query()
-            ->with('unit:id,nama')
+        $cari = $request->string('cari')->trim()->toString();
+        $status = $request->string('status')->toString();
+
+        $terfilter = Anggaran::query()
             ->when($unitId, fn ($q) => $q->where('unit_id', $unitId))
-            ->when($request->string('jenis')->toString(), fn ($q, $jenis) => $q->where('jenis', $jenis))
-            ->orderByDesc('periode_mulai')
-            ->get()
-            ->map(fn (Anggaran $a) => [
-                ...$a->toArray(),
-                'realisasi' => $a->realisasi(),
-            ]);
+            ->when($cari, fn ($q) => $q->where('kategori', 'like', "%{$cari}%"))
+            ->when(in_array($status, ['draft', 'diajukan', 'disetujui', 'ditolak'], true), fn ($q) => $q->where('status', $status))
+            ->when($request->string('jenis')->toString(), fn ($q, $jenis) => $q->where('jenis', $jenis));
+        $berjalan = (clone $terfilter)->where('jenis', 'pengeluaran')->where('status', 'disetujui');
 
         return Inertia::render('keuangan/anggaran/index', [
-            'anggarans' => $anggarans,
+            'anggarans' => (clone $terfilter)
+                ->with('unit:id,nama')
+                ->withSum('transaksis as realisasi', 'nominal')
+                ->orderByDesc('periode_mulai')->orderByDesc('id')
+                ->paginate(25)->withQueryString()
+                ->through(fn (Anggaran $a) => [...$a->toArray(), 'realisasi' => (float) $a->getAttribute('realisasi')]),
+            'ringkasan' => [
+                'pagu' => (float) $berjalan->sum('pagu'),
+                'realisasi' => (float) Transaksi::query()->whereIn('anggaran_id', (clone $berjalan)->select('id'))->sum('nominal'),
+                'menunggu' => (clone $terfilter)->where('status', 'diajukan')->count(),
+            ],
+            'filter' => ['cari' => $cari, 'status' => $status],
             'units' => Unit::query()->orderBy('nama')->get(['id', 'nama']),
             'filterUnitId' => $unitId,
             'filterJenis' => $request->string('jenis')->toString(),
@@ -60,7 +71,7 @@ class AnggaranController extends Controller
         Anggaran::query()->create([...$data, 'status' => 'draft']);
         $this->toastSuccess('RAB berhasil ditambahkan sebagai draft.');
 
-        return to_route('keuangan.anggaran.index');
+        return back(fallback: route('keuangan.anggaran.index'));
     }
 
     public function update(Request $request, Anggaran $anggaran): RedirectResponse
@@ -78,7 +89,7 @@ class AnggaranController extends Controller
         $anggaran->update([...$data, 'status' => 'draft']);
         $this->toastSuccess('RAB berhasil diperbarui.');
 
-        return to_route('keuangan.anggaran.index');
+        return back(fallback: route('keuangan.anggaran.index'));
     }
 
     /**
@@ -94,7 +105,7 @@ class AnggaranController extends Controller
             ->each(fn (User $pimpinan) => $pimpinan->notify(new RabMenungguPersetujuan($anggaran)));
         $this->toastSuccess('RAB berhasil diajukan untuk persetujuan.');
 
-        return to_route('keuangan.anggaran.index');
+        return back(fallback: route('keuangan.anggaran.index'));
     }
 
     public function approve(Request $request, Anggaran $anggaran): RedirectResponse
@@ -108,7 +119,7 @@ class AnggaranController extends Controller
         ]);
         $this->toastSuccess('RAB berhasil disetujui.');
 
-        return to_route('keuangan.anggaran.index');
+        return back(fallback: route('keuangan.anggaran.index'));
     }
 
     public function reject(Request $request, Anggaran $anggaran): RedirectResponse
@@ -125,7 +136,7 @@ class AnggaranController extends Controller
         ]);
         $this->toastSuccess('RAB ditolak.');
 
-        return to_route('keuangan.anggaran.index');
+        return back(fallback: route('keuangan.anggaran.index'));
     }
 
     public function destroy(Anggaran $anggaran): RedirectResponse
@@ -135,6 +146,6 @@ class AnggaranController extends Controller
         $anggaran->delete();
         $this->toastSuccess('RAB berhasil dihapus.');
 
-        return to_route('keuangan.anggaran.index');
+        return back(fallback: route('keuangan.anggaran.index'));
     }
 }

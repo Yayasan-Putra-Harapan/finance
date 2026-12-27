@@ -11,7 +11,8 @@ import {
 import { Label } from '@/components/ui/label';
 import { useState } from 'react';
 import PenggajianController from '@/actions/App/Http/Controllers/Keuangan/PenggajianController';
-import { UnitFilter } from '@/components/unit-filter';
+import { FilterDaftar } from '@/components/filter-daftar';
+import { Pagination } from '@/components/pagination';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -31,9 +32,14 @@ import {
     HapusDialog,
 } from '@/components/data-page';
 import { dashboard } from '@/routes';
-import { index as penggajianIndex } from '@/routes/keuangan/penggajian';
+import {
+    cetak as cetakSlip,
+    index as penggajianIndex,
+} from '@/routes/keuangan/penggajian';
 export default function PenggajianIndex({
-    penggajians,
+    penggajians: halaman,
+    ringkasan,
+    filter,
     units,
     kasBankAccounts,
     filterUnitId,
@@ -48,9 +54,7 @@ export default function PenggajianIndex({
 }) {
     const [editingId, setEditingId] = useState(null);
     const [hitungOtomatis, setHitungOtomatis] = useState(false);
-    const draft = penggajians.filter((p) => p.status === 'draft');
-    const dibayar = penggajians.filter((p) => p.status === 'dibayar');
-    const total = (rows) => rows.reduce((n, r) => n + Number(r.total_gaji), 0);
+    const penggajians = halaman.data;
     return (
         <div className="flex flex-1 flex-col gap-6 p-4">
             <Head title="Penggajian" />
@@ -60,23 +64,25 @@ export default function PenggajianIndex({
                 description="Hitung dan bayar gaji guru & karyawan per unit."
             />
 
-            <UnitFilter
+            <FilterDaftar
                 units={units}
-                value={filterUnitId}
-                action={penggajianIndex().url}
+                unitId={filterUnitId}
+                filter={filter}
+                status={{ draft: 'Belum dibayar', dibayar: 'Sudah dibayar' }}
+                contoh="Nama, kode, atau periode"
             />
 
             <Ringkasan
                 items={[
                     {
                         label: 'Belum dibayar',
-                        value: formatRupiah(total(draft)),
-                        keterangan: `${draft.length} data gaji`,
+                        value: formatRupiah(ringkasan.draft.total),
+                        keterangan: `${ringkasan.draft.jumlah} data gaji`,
                     },
                     {
                         label: 'Sudah dibayar',
-                        value: formatRupiah(total(dibayar)),
-                        keterangan: `${dibayar.length} data gaji`,
+                        value: formatRupiah(ringkasan.dibayar.total),
+                        keterangan: `${ringkasan.dibayar.jumlah} data gaji`,
                     },
                 ]}
             />
@@ -580,7 +586,7 @@ export default function PenggajianIndex({
                                 >
                                     <TableCell
                                         data-label="Unit"
-                                        className="p-3"
+                                        className="max-w-40 p-3 whitespace-normal"
                                     >
                                         {p.unit.nama}
                                     </TableCell>
@@ -633,7 +639,7 @@ export default function PenggajianIndex({
                                         )}
                                     </TableCell>
                                     <TableCell className="p-3">
-                                        <div className="flex flex-wrap justify-end gap-2">
+                                        <div className="flex flex-wrap justify-end gap-2 md:flex-nowrap">
                                             {p.status === 'draft' && (
                                                 <>
                                                     <AksiDialog
@@ -747,12 +753,31 @@ export default function PenggajianIndex({
                                                     </Button>
                                                 </>
                                             )}
-                                            <HapusDialog
-                                                form={PenggajianController.destroy.form(
-                                                    p.id,
-                                                )}
-                                                pesan={`Hapus data gaji ${p.nama_pegawai}?`}
-                                            />
+                                            {p.status === 'dibayar' && (
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    asChild
+                                                >
+                                                    <a
+                                                        href={
+                                                            cetakSlip(p.id).url
+                                                        }
+                                                        target="_blank"
+                                                        rel="noreferrer"
+                                                    >
+                                                        Cetak slip
+                                                    </a>
+                                                </Button>
+                                            )}
+                                            {p.status === 'draft' && (
+                                                <HapusDialog
+                                                    form={PenggajianController.destroy.form(
+                                                        p.id,
+                                                    )}
+                                                    pesan={`Hapus data gaji ${p.nama_pegawai}?`}
+                                                />
+                                            )}
                                         </div>
                                     </TableCell>
                                 </TableRow>
@@ -764,13 +789,16 @@ export default function PenggajianIndex({
                                     className="p-3 text-muted-foreground"
                                     colSpan={6}
                                 >
-                                    Belum ada data penggajian.
+                                    {filter.cari || filter.status
+                                        ? 'Tidak ada data yang cocok dengan filter.'
+                                        : 'Belum ada data penggajian.'}
                                 </TableCell>
                             </TableRow>
                         )}
                     </TableBody>
                 </Table>
             </div>
+            <Pagination links={halaman.links} />
         </div>
     );
 }

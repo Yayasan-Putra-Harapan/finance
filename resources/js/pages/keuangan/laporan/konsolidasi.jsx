@@ -1,3 +1,4 @@
+import { TombolCetak } from '@/components/lembar-cetak';
 import { Head } from '@inertiajs/react';
 import { ArrowDownRight, ArrowUpRight, Download, Landmark } from 'lucide-react';
 import { PemasukanPengeluaranChart } from '@/components/dashboard-charts';
@@ -46,6 +47,7 @@ export default function LaporanKonsolidasi({
                 />
                 <div className="flex flex-wrap items-center gap-2">
                     <PilihTahun tahun={tahun} daftar={daftarTahun} />
+                    <TombolCetak />
                     <Button asChild variant="outline" size="sm">
                         <a
                             href={`/keuangan/laporan/konsolidasi/export?tahun=${tahun}&dari=${periode.dari}&sampai=${periode.sampai}`}

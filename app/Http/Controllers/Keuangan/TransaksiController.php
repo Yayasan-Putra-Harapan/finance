@@ -170,7 +170,7 @@ class TransaksiController extends Controller
         );
         $this->toastSuccess('Transaksi berhasil dicatat.');
 
-        return to_route('keuangan.transaksi.index');
+        return back(fallback: route('keuangan.transaksi.index'));
     }
 
     /**
@@ -183,6 +183,6 @@ class TransaksiController extends Controller
         DB::transaction(fn () => $transaksi->delete());
         $this->toastSuccess('Transaksi berhasil dihapus.');
 
-        return to_route('keuangan.transaksi.index');
+        return back(fallback: route('keuangan.transaksi.index'));
     }
 }

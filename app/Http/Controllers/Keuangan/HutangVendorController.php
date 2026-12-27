@@ -24,13 +24,32 @@ class HutangVendorController extends Controller
     public function index(Request $request): Response
     {
         $unitId = $this->resolveUnitId($request);
+        $cari = $request->string('cari')->trim()->toString();
+        $status = $request->string('status')->toString();
+        $hariIni = now('Asia/Jakarta')->toDateString();
+
+        $terfilter = HutangVendor::query()
+            ->when($unitId, fn ($q) => $q->where('unit_id', $unitId))
+            ->when($cari, fn ($q) => $q->where(fn ($q) => $q
+                ->whereAny(['nomor_invoice', 'deskripsi'], 'like', "%{$cari}%")
+                ->orWhereHas('vendor', fn ($v) => $v->where('nama', 'like', "%{$cari}%"))))
+            ->when($status === 'lunas', fn ($q) => $q->where('status', 'lunas'))
+            ->when(in_array($status, ['belum', 'lewat'], true), fn ($q) => $q->where('status', '!=', 'lunas'))
+            ->when($status === 'lewat', fn ($q) => $q->whereDate('jatuh_tempo', '<', $hariIni));
+        $ringkas = fn ($query): array => ['total' => (float) $query->sum('nominal'), 'jumlah' => $query->count()];
+        $belum = (clone $terfilter)->where('status', '!=', 'lunas');
 
         return Inertia::render('keuangan/hutang-vendor/index', [
-            'hutangs' => HutangVendor::query()
+            'hutangs' => (clone $terfilter)
                 ->with(['unit:id,nama', 'vendor:id,nama'])
-                ->when($unitId, fn ($q) => $q->where('unit_id', $unitId))
-                ->orderByDesc('jatuh_tempo')
-                ->get(),
+                ->orderByDesc('jatuh_tempo')->orderByDesc('id')
+                ->paginate(25)->withQueryString(),
+            'ringkasan' => [
+                'belum' => $ringkas($belum),
+                'lewat' => $ringkas((clone $belum)->whereDate('jatuh_tempo', '<', $hariIni)),
+                'lunas' => $ringkas((clone $terfilter)->where('status', 'lunas')),
+            ],
+            'filter' => ['cari' => $cari, 'status' => $status],
             'units' => Unit::query()->orderBy('nama')->get(['id', 'nama']),
             'vendors' => Vendor::query()->orderBy('nama')->get(['id', 'nama']),
             'kasBankAccounts' => KasBankAccount::query()->when($unitId, fn ($q) => $q->where('unit_id', $unitId))->get(['id', 'nama', 'unit_id']),
@@ -60,7 +79,7 @@ class HutangVendorController extends Controller
         HutangVendor::query()->create([...$data, 'status' => 'belum_lunas']);
         $this->toastSuccess('Hutang vendor berhasil ditambahkan.');
 
-        return to_route('keuangan.hutang-vendor.index');
+        return back(fallback: route('keuangan.hutang-vendor.index'));
     }
 
     /**
@@ -82,7 +101,7 @@ class HutangVendorController extends Controller
         $hutangVendor->update($data);
         $this->toastSuccess('Hutang vendor berhasil diperbarui.');
 
-        return to_route('keuangan.hutang-vendor.index');
+        return back(fallback: route('keuangan.hutang-vendor.index'));
     }
 
     public function lunas(Request $request, HutangVendor $hutangVendor): RedirectResponse
@@ -144,7 +163,7 @@ class HutangVendorController extends Controller
 
         $dilunasi ? $this->toastSuccess('Hutang vendor berhasil dilunasi.') : $this->toastError('Hutang ini sudah dilunasi sebelumnya.');
 
-        return to_route('keuangan.hutang-vendor.index');
+        return back(fallback: route('keuangan.hutang-vendor.index'));
     }
 
     public function destroy(Request $request, HutangVendor $hutangVendor): RedirectResponse
@@ -154,12 +173,12 @@ class HutangVendorController extends Controller
         if ($hutangVendor->status === 'lunas') {
             $this->toastError('Hutang yang sudah lunas tidak bisa dihapus. Hapus dulu transaksi pelunasannya.');
 
-            return to_route('keuangan.hutang-vendor.index');
+            return back(fallback: route('keuangan.hutang-vendor.index'));
         }
 
         $hutangVendor->delete();
         $this->toastSuccess('Hutang vendor berhasil dihapus.');
 
-        return to_route('keuangan.hutang-vendor.index');
+        return back(fallback: route('keuangan.hutang-vendor.index'));
     }
 }

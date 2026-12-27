@@ -155,7 +155,7 @@
 }
 
 /* Tabel operasional jadi kartu di layar kecil, supaya nilai dan tombol tidak tersembunyi di samping. */
-@media (max-width: 767px) {
+@media screen and (max-width: 767px) {
     .tabel-kartu thead {
         display: none;
     }
@@ -211,4 +211,57 @@
 .dark {
     --viz-masuk: #3987e5;
     --viz-keluar: #d95926;
+}
+
+/* Cetak laporan: hanya isi halaman, tanpa menu dan tombol. */
+@media print {
+    @page {
+        margin: 12mm;
+    }
+
+    :root,
+    .dark {
+        color-scheme: light !important;
+        --background: #fff;
+        --card: #fff;
+        --muted: #f1f5f9;
+        --foreground: #000;
+        --card-foreground: #000;
+        --muted-foreground: #475569;
+        --border: #cbd5e1;
+    }
+
+    html,
+    body,
+    [data-slot='sidebar-wrapper'] {
+        background: #fff !important;
+        print-color-adjust: exact;
+    }
+
+    [data-slot='sidebar'],
+    [data-slot='sidebar-wrapper'] > .peer,
+    [data-slot='sidebar-inset'] > header,
+    [data-slot='sidebar-inset'] form,
+    [data-slot='button'],
+    [data-slot='toggle-group'],
+    [data-sonner-toaster],
+    .tanpa-cetak {
+        display: none !important;
+    }
+
+    /* Tabel yang bisa digulir di layar harus tercetak utuh. */
+    [data-slot='sidebar-inset'] div {
+        max-height: none !important;
+        overflow: visible !important;
+    }
+
+    /* Tabel dan grafik selebar layar desktop dikecilkan supaya muat di A4. */
+    [data-slot='sidebar-inset'] {
+        zoom: 0.68;
+    }
+
+    tr,
+    [data-slot='card'] {
+        break-inside: avoid;
+    }
 }

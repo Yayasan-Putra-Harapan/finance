@@ -17,7 +17,7 @@ export function PilihTahun({ tahun, daftar }) {
     };
 
     return (
-        <div className="flex items-center gap-2">
+        <div className="tanpa-cetak flex items-center gap-2">
             <label className="text-sm font-medium" htmlFor="filter_tahun">
                 Tahun
             </label>

@@ -1,3 +1,4 @@
+import { TombolCetak } from '@/components/lembar-cetak';
 import { Head } from '@inertiajs/react';
 import { ArrowDownRight, ArrowUpRight, Download, Scale } from 'lucide-react';
 import { useState } from 'react';
@@ -59,6 +60,7 @@ export default function LaporanPerUnit({
                 />
                 <div className="flex flex-wrap items-center gap-2">
                     <PilihTahun tahun={tahun} daftar={daftarTahun} />
+                    <TombolCetak />
                     <Button asChild variant="outline" size="sm">
                         <a
                             href={`/keuangan/laporan/unit/${unit.id}/export?tahun=${tahun}&dari=${periode.dari}&sampai=${periode.sampai}`}
@@ -209,6 +211,7 @@ export default function LaporanPerUnit({
                                 />
                                 <Bar
                                     dataKey="total"
+                                    isAnimationActive={false}
                                     radius={[0, 4, 4, 0]}
                                     maxBarSize={18}
                                 >

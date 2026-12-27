@@ -10,7 +10,8 @@ import {
 import { Label } from '@/components/ui/label';
 import { useState } from 'react';
 import HutangVendorController from '@/actions/App/Http/Controllers/Keuangan/HutangVendorController';
-import { UnitFilter } from '@/components/unit-filter';
+import { FilterDaftar } from '@/components/filter-daftar';
+import { Pagination } from '@/components/pagination';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -27,7 +28,9 @@ import {
 import { dashboard } from '@/routes';
 import { index as hutangIndex } from '@/routes/keuangan/hutang-vendor';
 export default function HutangVendorIndex({
-    hutangs,
+    hutangs: halaman,
+    ringkasan,
+    filter,
     units,
     vendors,
     kasBankAccounts,
@@ -36,9 +39,7 @@ export default function HutangVendorIndex({
 }) {
     const [editingId, setEditingId] = useState(null);
     const hari = hariIni();
-    const belum = hutangs.filter((h) => h.status !== 'lunas');
-    const lewat = belum.filter((h) => h.jatuh_tempo < hari);
-    const total = (rows) => rows.reduce((n, r) => n + Number(r.nominal), 0);
+    const hutangs = halaman.data;
     return (
         <div className="flex flex-1 flex-col gap-6 p-4">
             <Head title="Hutang Vendor" />
@@ -48,29 +49,35 @@ export default function HutangVendorIndex({
                 description="Catat dan pantau tagihan vendor yang belum dibayar."
             />
 
-            <UnitFilter
+            <FilterDaftar
                 units={units}
-                value={filterUnitId}
-                action={hutangIndex().url}
+                unitId={filterUnitId}
+                filter={filter}
+                status={{
+                    belum: 'Belum lunas',
+                    lewat: 'Lewat jatuh tempo',
+                    lunas: 'Lunas',
+                }}
+                contoh="Vendor, invoice, atau deskripsi"
             />
 
             <Ringkasan
                 items={[
                     {
                         label: 'Belum lunas',
-                        value: formatRupiah(total(belum)),
-                        keterangan: `${belum.length} tagihan vendor`,
+                        value: formatRupiah(ringkasan.belum.total),
+                        keterangan: `${ringkasan.belum.jumlah} tagihan vendor`,
                     },
                     {
                         label: 'Lewat jatuh tempo',
-                        value: formatRupiah(total(lewat)),
-                        keterangan: `${lewat.length} tagihan vendor`,
-                        bahaya: lewat.length > 0,
+                        value: formatRupiah(ringkasan.lewat.total),
+                        keterangan: `${ringkasan.lewat.jumlah} tagihan vendor`,
+                        bahaya: ringkasan.lewat.jumlah > 0,
                     },
                     {
                         label: 'Sudah dilunasi',
-                        value: formatRupiah(total(hutangs) - total(belum)),
-                        keterangan: `${hutangs.length - belum.length} tagihan vendor`,
+                        value: formatRupiah(ringkasan.lunas.total),
+                        keterangan: `${ringkasan.lunas.jumlah} tagihan vendor`,
                     },
                 ]}
             />
@@ -355,7 +362,7 @@ export default function HutangVendorIndex({
                                 >
                                     <TableCell
                                         data-label="Unit"
-                                        className="p-3"
+                                        className="max-w-40 p-3 whitespace-normal"
                                     >
                                         {h.unit.nama}
                                     </TableCell>
@@ -410,7 +417,7 @@ export default function HutangVendorIndex({
                                         )}
                                     </TableCell>
                                     <TableCell className="p-3">
-                                        <div className="flex flex-wrap justify-end gap-2">
+                                        <div className="flex flex-wrap justify-end gap-2 md:flex-nowrap">
                                             {h.status !== 'lunas' && (
                                                 <>
                                                     <AksiDialog
@@ -577,12 +584,16 @@ export default function HutangVendorIndex({
                                                     </Button>
                                                 </>
                                             )}
-                                            <HapusDialog
-                                                form={HutangVendorController.destroy.form(
-                                                    h.id,
-                                                )}
-                                                pesan={'Hapus data hutang ini?'}
-                                            />
+                                            {h.status !== 'lunas' && (
+                                                <HapusDialog
+                                                    form={HutangVendorController.destroy.form(
+                                                        h.id,
+                                                    )}
+                                                    pesan={
+                                                        'Hapus data hutang ini?'
+                                                    }
+                                                />
+                                            )}
                                         </div>
                                     </TableCell>
                                 </TableRow>
@@ -594,13 +605,16 @@ export default function HutangVendorIndex({
                                     className="p-3 text-muted-foreground"
                                     colSpan={7}
                                 >
-                                    Belum ada hutang vendor.
+                                    {filter.cari || filter.status
+                                        ? 'Tidak ada data yang cocok dengan filter.'
+                                        : 'Belum ada hutang vendor.'}
                                 </TableCell>
                             </TableRow>
                         )}
                     </TableBody>
                 </Table>
             </div>
+            <Pagination links={halaman.links} />
         </div>
     );
 }

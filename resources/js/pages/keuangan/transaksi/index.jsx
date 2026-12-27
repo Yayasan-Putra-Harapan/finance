@@ -25,6 +25,7 @@ import {
 } from '@/components/data-page';
 import { dashboard } from '@/routes';
 import {
+    cetak as transaksiCetak,
     edit as transaksiEdit,
     index as transaksiIndex,
     riwayat as transaksiRiwayat,
@@ -393,7 +394,10 @@ export default function TransaksiIndex({
                                 <TableCell data-label="Tanggal" className="p-3">
                                     {formatTanggal(t.tanggal)}
                                 </TableCell>
-                                <TableCell data-label="Unit" className="p-3">
+                                <TableCell
+                                    data-label="Unit"
+                                    className="max-w-40 p-3 whitespace-normal"
+                                >
                                     {t.unit.nama}
                                 </TableCell>
                                 <TableCell data-label="Jenis" className="p-3">
@@ -428,7 +432,7 @@ export default function TransaksiIndex({
                                     {t.keterangan ?? '-'}
                                 </TableCell>
                                 <TableCell className="p-3">
-                                    <div className="flex flex-wrap justify-end gap-2">
+                                    <div className="flex flex-wrap justify-end gap-2 md:flex-nowrap">
                                         {t.dapat_diubah && (
                                             <Button
                                                 variant="outline"
@@ -444,6 +448,19 @@ export default function TransaksiIndex({
                                                 </Link>
                                             </Button>
                                         )}
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            asChild
+                                        >
+                                            <a
+                                                href={transaksiCetak(t.id).url}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                            >
+                                                Cetak
+                                            </a>
+                                        </Button>
                                         <HapusDialog
                                             form={TransaksiController.destroy.form(
                                                 t.id,

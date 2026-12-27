@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Keuangan\AnggaranController;
 use App\Http\Controllers\Keuangan\ApiClientController;
+use App\Http\Controllers\Keuangan\CetakController;
 use App\Http\Controllers\Keuangan\EwsSettingController;
 use App\Http\Controllers\Keuangan\HutangVendorController;
 use App\Http\Controllers\Keuangan\KasBankAccountController;
@@ -71,6 +72,7 @@ Route::middleware(['auth', 'verified', 'unit.assigned'])->prefix('keuangan')->na
         // Tagihan siswa & piutang.
         Route::get('tagihan-siswa', [TagihanSiswaController::class, 'index'])->name('tagihan-siswa.index');
         Route::post('tagihan-siswa', [TagihanSiswaController::class, 'store'])->name('tagihan-siswa.store');
+        Route::post('tagihan-siswa/massal', [TagihanSiswaController::class, 'massal'])->name('tagihan-siswa.massal');
         Route::put('tagihan-siswa/{tagihan_siswa}', [TagihanSiswaController::class, 'update'])->name('tagihan-siswa.update');
         Route::post('tagihan-siswa/{tagihan_siswa}/bayar', [TagihanSiswaController::class, 'bayar'])->name('tagihan-siswa.bayar');
         Route::delete('tagihan-siswa/{tagihan_siswa}', [TagihanSiswaController::class, 'destroy'])->name('tagihan-siswa.destroy');
@@ -85,6 +87,7 @@ Route::middleware(['auth', 'verified', 'unit.assigned'])->prefix('keuangan')->na
         Route::get('transaksi', [TransaksiController::class, 'index'])->name('transaksi.index');
         Route::get('transaksi/riwayat', [TransaksiController::class, 'riwayat'])->name('transaksi.riwayat');
         Route::post('transaksi', [TransaksiController::class, 'store'])->name('transaksi.store');
+        Route::get('transaksi/{transaksi}/cetak', [CetakController::class, 'transaksi'])->name('transaksi.cetak');
         Route::get('transaksi/{transaksi}/edit', [TransaksiController::class, 'edit'])->name('transaksi.edit');
         Route::put('transaksi/{transaksi}', [TransaksiController::class, 'update'])->name('transaksi.update');
         Route::delete('transaksi/{transaksi}', [TransaksiController::class, 'destroy'])->name('transaksi.destroy');
@@ -95,6 +98,7 @@ Route::middleware(['auth', 'verified', 'unit.assigned'])->prefix('keuangan')->na
         Route::post('penggajian/hitung-presensi', [PenggajianController::class, 'hitungPresensi'])->name('penggajian.hitung-presensi');
         Route::put('penggajian/{penggajian}', [PenggajianController::class, 'update'])->name('penggajian.update');
         Route::post('penggajian/{penggajian}/bayar', [PenggajianController::class, 'bayar'])->name('penggajian.bayar');
+        Route::get('penggajian/{penggajian}/cetak', [CetakController::class, 'slipGaji'])->name('penggajian.cetak');
         Route::delete('penggajian/{penggajian}', [PenggajianController::class, 'destroy'])->name('penggajian.destroy');
 
         // Hutang vendor.

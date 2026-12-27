@@ -1,3 +1,4 @@
+import { TombolCetak } from '@/components/lembar-cetak';
 import { Head } from '@inertiajs/react';
 import { Download } from 'lucide-react';
 import { useState } from 'react';
@@ -117,6 +118,7 @@ export default function DashboardEws({
                     tahun={tahun}
                 />
                 <PilihTahun tahun={tahun} daftar={daftarTahun} />
+                <TombolCetak />
                 <Button asChild variant="outline" size="sm">
                     <a
                         href={`/keuangan/laporan/dashboard-ews/export?tahun=${tahun}${filterUnitId ? `&unit_id=${filterUnitId}` : ''}`}
