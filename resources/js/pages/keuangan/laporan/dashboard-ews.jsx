@@ -103,10 +103,10 @@ export default function DashboardEws({
 
     return (
         <div className="flex flex-1 flex-col gap-6 p-4">
-            <Head title="Dashboard EWS" />
+            <Head title="Peringatan Anggaran" />
 
             <Heading
-                title="Dashboard Early Warning System"
+                title="Peringatan Anggaran (EWS)"
                 description={`Status anggaran pengeluaran tiap unit dan kategori tahun ${tahun}. Klik kartu status untuk menyaring grafik dan tabel.`}
             />
 
@@ -384,7 +384,7 @@ DashboardEws.layout = {
             href: dashboard(),
         },
         {
-            title: 'Dashboard EWS',
+            title: 'Peringatan Anggaran',
             href: dashboardEws(),
         },
     ],

@@ -152,6 +152,7 @@
 /* Sidebar selalu navy, jadi scrollbar-nya ikut gelap. */
 [data-sidebar='content'] {
     color-scheme: dark;
+    scrollbar-width: thin;
 }
 
 /* Tabel operasional jadi kartu di layar kecil, supaya nilai dan tombol tidak tersembunyi di samping. */

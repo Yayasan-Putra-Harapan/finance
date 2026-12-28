@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import {
     Banknote,
     Building2,
+    ChartColumn,
     CreditCard,
     FileWarning,
     HandCoins,
@@ -9,13 +10,15 @@ import {
     LayoutGrid,
     Receipt,
     ReceiptText,
+    Settings,
     Settings2,
     SlidersHorizontal,
+    Store,
     Users,
     Wallet,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
-import { NavMain } from '@/components/nav-main';
+import { NavLipat, NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import {
     Sidebar,
@@ -51,60 +54,32 @@ export function AppSidebar() {
         role === 'admin' ||
         role === 'pimpinan_yayasan' ||
         role === 'bendahara_yayasan';
-    const mainNavItems = [
-        {
-            title: 'Dashboard',
-            href: dashboard(),
-            icon: LayoutGrid,
-        },
-    ];
-    const operasionalItems = isOperasional
+    const rab = {
+        title: 'RAB / Anggaran',
+        href: anggaranIndex(),
+        icon: ReceiptText,
+    };
+    const harian = isOperasional
         ? [
-              {
-                  title: 'RAB / Anggaran',
-                  href: anggaranIndex(),
-                  icon: ReceiptText,
-              },
-              {
-                  title: 'Transaksi',
-                  href: transaksiIndex(),
-                  icon: Receipt,
-              },
+              { title: 'Transaksi', href: transaksiIndex(), icon: Receipt },
               {
                   title: 'Tagihan Siswa',
                   href: tagihanSiswaIndex(),
                   icon: HandCoins,
               },
-              {
-                  title: 'Kas & Bank',
-                  href: kasBankIndex(),
-                  icon: Wallet,
-              },
-              {
-                  title: 'Penggajian',
-                  href: penggajianIndex(),
-                  icon: Banknote,
-              },
+              { title: 'Penggajian', href: penggajianIndex(), icon: Banknote },
               {
                   title: 'Hutang Vendor',
                   href: hutangVendorIndex(),
                   icon: CreditCard,
               },
-              {
-                  title: 'Vendor',
-                  href: vendorsIndex(),
-                  icon: Building2,
-              },
-              {
-                  title: 'Metode Pembayaran',
-                  href: metodePembayaranIndex(),
-                  icon: Settings2,
-              },
+              { title: 'Kas & Bank', href: kasBankIndex(), icon: Wallet },
+              rab,
           ]
-        : [];
-    const laporanItems = [
+        : [rab];
+    const laporan = [
         {
-            title: 'Dashboard EWS',
+            title: 'Peringatan Anggaran',
             href: dashboardEws(),
             icon: FileWarning,
         },
@@ -113,35 +88,33 @@ export function AppSidebar() {
                   {
                       title: 'Rekap Antar Unit',
                       href: konsolidasi(),
-                      icon: ReceiptText,
-                  },
-              ]
-            : []),
-        ...(role === 'pimpinan_yayasan'
-            ? [
-                  {
-                      title: 'RAB / Anggaran',
-                      href: anggaranIndex(),
-                      icon: ReceiptText,
+                      icon: ChartColumn,
                   },
               ]
             : []),
     ];
-    const adminItems =
-        role === 'admin'
+    // Jarang dibuka, jadi dilipat supaya menu harian tidak tenggelam.
+    const pengaturan = [
+        ...(isOperasional
+            ? [
+                  { title: 'Vendor', href: vendorsIndex(), icon: Store },
+                  {
+                      title: 'Metode Pembayaran',
+                      href: metodePembayaranIndex(),
+                      icon: Settings2,
+                  },
+              ]
+            : []),
+        ...(role === 'admin'
             ? [
                   {
                       title: 'Unit Sekolah',
                       href: unitsIndex(),
                       icon: Building2,
                   },
+                  { title: 'Pengguna', href: usersIndex(), icon: Users },
                   {
-                      title: 'Pengguna',
-                      href: usersIndex(),
-                      icon: Users,
-                  },
-                  {
-                      title: 'Konfigurasi EWS',
+                      title: 'Batas Peringatan',
                       href: ewsSettingEdit(),
                       icon: SlidersHorizontal,
                   },
@@ -151,7 +124,8 @@ export function AppSidebar() {
                       icon: KeyRound,
                   },
               ]
-            : [];
+            : []),
+    ];
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>
@@ -167,13 +141,23 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={mainNavItems} />
-                {operasionalItems.length > 0 && (
-                    <NavMain items={operasionalItems} label="Operasional" />
-                )}
-                <NavMain items={laporanItems} label="Laporan" />
-                {adminItems.length > 0 && (
-                    <NavMain items={adminItems} label="Administrasi" />
+                <NavMain
+                    items={[
+                        {
+                            title: 'Dashboard',
+                            href: dashboard(),
+                            icon: LayoutGrid,
+                        },
+                    ]}
+                />
+                <NavMain items={harian} label="Pekerjaan harian" />
+                <NavMain items={laporan} label="Laporan" />
+                {pengaturan.length > 0 && (
+                    <NavLipat
+                        items={pengaturan}
+                        label="Pengaturan"
+                        icon={Settings}
+                    />
                 )}
             </SidebarContent>
 

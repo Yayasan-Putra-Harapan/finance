@@ -10,10 +10,10 @@ import { edit as ewsSettingEdit } from '@/routes/keuangan/ews-setting';
 export default function EwsSettingEdit({ setting }) {
     return (
         <div className="flex flex-1 flex-col gap-6 p-4">
-            <Head title="Konfigurasi EWS" />
+            <Head title="Batas Peringatan" />
 
             <Heading
-                title="Konfigurasi Early Warning System"
+                title="Batas Peringatan Anggaran (EWS)"
                 description="Atur ambang batas rasio serapan anggaran untuk klasifikasi status EWS tanpa mengubah kode program."
             />
 
@@ -173,7 +173,7 @@ EwsSettingEdit.layout = {
             href: dashboard(),
         },
         {
-            title: 'Konfigurasi EWS',
+            title: 'Batas Peringatan',
             href: ewsSettingEdit(),
         },
     ],
