@@ -1,260 +1,134 @@
-import { Form, Head } from '@inertiajs/react';
-import { Checkbox } from '@/components/ui/checkbox';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
-import { Label } from '@/components/ui/label';
-import { useState } from 'react';
+import { Head } from '@inertiajs/react';
+import { useId } from 'react';
 import MetodePembayaranController from '@/actions/App/Http/Controllers/Keuangan/MetodePembayaranController';
+import {
+    BarisTambah,
+    FormDialog,
+    FormTambah,
+    HapusDialog,
+    Sel,
+    SelAksi,
+    Status,
+    Tabel,
+} from '@/components/data-page';
 import Heading from '@/components/heading';
-import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { NativeSelect } from '@/components/ui/native-select';
-import { FormPanel, HapusDialog } from '@/components/data-page';
+import { IsianPilih, IsianTeks } from '@/components/isian';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
+import { TableCell, TableRow } from '@/components/ui/table';
 import { dashboard } from '@/routes';
 import { index as metodeIndex } from '@/routes/keuangan/metode-pembayaran';
+
+const TIPE = [
+    ['manual', 'Manual'],
+    ['payment_gateway', 'Payment gateway'],
+];
+
 export default function MetodePembayaranIndex({ metodePembayarans }) {
-    const [editingId, setEditingId] = useState(null);
     return (
-        <div className="flex flex-1 flex-col gap-6 p-4">
+        <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
             <Head title="Metode Pembayaran" />
 
-            <Heading
-                title="Metode Pembayaran"
-                description="Konfigurasi metode pembayaran yang tersedia, termasuk opsi payment gateway (hanya konfigurasi, integrasi pihak ketiga di luar lingkup)."
-            />
+            <Heading title="Metode Pembayaran" />
 
-            <FormPanel judul="Tambah metode pembayaran">
-                <Form
-                    {...MetodePembayaranController.store.form()}
-                    resetOnSuccess
-                    className="grid grid-cols-1 gap-4 p-5 md:grid-cols-3"
+            <BarisTambah>
+                <FormTambah
+                    judul="Tambah metode"
+                    tombol="Simpan metode"
+                    form={MetodePembayaranController.store.form()}
                 >
-                    {({ processing, errors }) => (
-                        <>
-                            <div className="grid gap-1.5">
-                                <Label
-                                    className="text-sm font-medium"
-                                    htmlFor="nama"
-                                >
-                                    Nama Metode
-                                </Label>
-                                <Input
-                                    id="nama"
-                                    name="nama"
-                                    placeholder="Transfer Bank"
-                                    required
-                                />
-                                <InputError message={errors.nama} />
-                            </div>
-                            <div className="grid gap-1.5">
-                                <Label
-                                    className="text-sm font-medium"
-                                    htmlFor="tipe"
-                                >
-                                    Tipe
-                                </Label>
-                                <NativeSelect
-                                    id="tipe"
-                                    name="tipe"
-                                    defaultValue="manual"
-                                    required
-                                >
-                                    <option value="manual">Manual</option>
-                                    <option value="payment_gateway">
-                                        Payment Gateway
-                                    </option>
-                                </NativeSelect>
-                                <InputError message={errors.tipe} />
-                            </div>
-                            <div className="flex items-end">
-                                <Button
-                                    disabled={processing}
-                                    className="w-full"
-                                >
-                                    Tambah Metode
-                                </Button>
-                            </div>
-                        </>
-                    )}
-                </Form>
-            </FormPanel>
+                    {({ errors }) => <IsianMetode errors={errors} />}
+                </FormTambah>
+            </BarisTambah>
 
-            <div className="overflow-x-auto rounded-lg border bg-card">
-                <Table className="tabel-kartu w-full text-sm">
-                    <TableHeader className="bg-muted/50 text-left">
-                        <TableRow>
-                            <TableHead className="p-3 font-medium">
-                                Nama
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Tipe
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Status
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Aksi
-                            </TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {metodePembayarans.map((metode) =>
-                            editingId === metode.id ? (
-                                <TableRow
-                                    key={metode.id}
-                                    className="border-t bg-muted/30"
-                                >
-                                    <TableCell colSpan={4} className="p-3">
-                                        <Form
-                                            {...MetodePembayaranController.update.form(
-                                                metode.id,
-                                            )}
-                                            onSuccess={() => setEditingId(null)}
-                                            className="grid grid-cols-1 gap-3 md:grid-cols-4"
-                                        >
-                                            {({ processing, errors }) => (
-                                                <>
-                                                    <Input
-                                                        name="nama"
-                                                        defaultValue={
-                                                            metode.nama
-                                                        }
-                                                        required
-                                                    />
-                                                    <NativeSelect
-                                                        name="tipe"
-                                                        defaultValue={
-                                                            metode.tipe
-                                                        }
-                                                        required
-                                                    >
-                                                        <option value="manual">
-                                                            Manual
-                                                        </option>
-                                                        <option value="payment_gateway">
-                                                            Payment Gateway
-                                                        </option>
-                                                    </NativeSelect>
-                                                    <Label className="flex items-center gap-2 text-sm">
-                                                        <Checkbox
-                                                            name="aktif"
-                                                            value="1"
-                                                            defaultChecked={
-                                                                metode.aktif
-                                                            }
-                                                        />
-                                                        Aktif
-                                                    </Label>
-                                                    <div className="flex gap-2">
-                                                        <Button
-                                                            size="sm"
-                                                            disabled={
-                                                                processing
-                                                            }
-                                                        >
-                                                            Simpan
-                                                        </Button>
-                                                        <Button
-                                                            type="button"
-                                                            size="sm"
-                                                            variant="outline"
-                                                            onClick={() =>
-                                                                setEditingId(
-                                                                    null,
-                                                                )
-                                                            }
-                                                        >
-                                                            Batal
-                                                        </Button>
-                                                    </div>
-                                                    <InputError
-                                                        message={
-                                                            Object.values(
-                                                                errors,
-                                                            )[0]
-                                                        }
-                                                    />
-                                                </>
-                                            )}
-                                        </Form>
-                                    </TableCell>
-                                </TableRow>
-                            ) : (
-                                <TableRow key={metode.id} className="border-t">
-                                    <TableCell
-                                        data-label="Nama"
-                                        className="p-3"
-                                    >
-                                        {metode.nama}
-                                    </TableCell>
-                                    <TableCell
-                                        data-label="Tipe"
-                                        className="p-3"
-                                    >
-                                        {metode.tipe === 'manual'
-                                            ? 'Manual'
-                                            : 'Payment Gateway'}
-                                    </TableCell>
-                                    <TableCell
-                                        data-label="Status"
-                                        className="p-3"
-                                    >
-                                        {metode.aktif ? 'Aktif' : 'Nonaktif'}
-                                    </TableCell>
-                                    <TableCell className="p-3">
-                                        <div className="flex items-center gap-2">
-                                            <Button
-                                                size="sm"
-                                                variant="outline"
-                                                onClick={() =>
-                                                    setEditingId(metode.id)
-                                                }
-                                            >
-                                                Ubah
-                                            </Button>
-                                            <HapusDialog
-                                                form={MetodePembayaranController.destroy.form(
-                                                    metode.id,
-                                                )}
-                                                pesan={`Hapus metode ${metode.nama}?`}
-                                            />
-                                        </div>
-                                    </TableCell>
-                                </TableRow>
-                            ),
-                        )}
-                        {metodePembayarans.length === 0 && (
-                            <TableRow>
-                                <TableCell
-                                    className="p-3 text-muted-foreground"
-                                    colSpan={4}
-                                >
-                                    Belum ada metode pembayaran.
-                                </TableCell>
-                            </TableRow>
-                        )}
-                    </TableBody>
-                </Table>
-            </div>
+            <Tabel
+                kolom={['Metode', 'Status', 'Aksi']}
+                kosong="Belum ada metode pembayaran."
+            >
+                {metodePembayarans.map((m) => (
+                    <TableRow key={m.id}>
+                        <Sel
+                            label="Metode"
+                            rincian={[Object.fromEntries(TIPE)[m.tipe]]}
+                        >
+                            {m.nama}
+                        </Sel>
+                        <TableCell data-label="Status">
+                            <Status nada={m.aktif ? 'baik' : 'netral'}>
+                                {m.aktif ? 'Aktif' : 'Tidak aktif'}
+                            </Status>
+                        </TableCell>
+                        <SelAksi>
+                            <FormDialog
+                                tombol="Ubah"
+                                judul={`Ubah ${m.nama}`}
+                                form={MetodePembayaranController.update.form(
+                                    m.id,
+                                )}
+                            >
+                                {({ errors }) => (
+                                    <>
+                                        <IsianMetode errors={errors} awal={m} />
+                                        <CentangAktif awal={m.aktif} />
+                                    </>
+                                )}
+                            </FormDialog>
+                            <HapusDialog
+                                form={MetodePembayaranController.destroy.form(
+                                    m.id,
+                                )}
+                                pesan={`Hapus metode ${m.nama}?`}
+                            />
+                        </SelAksi>
+                    </TableRow>
+                ))}
+            </Tabel>
         </div>
     );
 }
+
+function IsianMetode({ errors, awal }) {
+    return (
+        <>
+            <IsianTeks
+                label="Nama metode"
+                name="nama"
+                placeholder="Contoh: Transfer bank"
+                defaultValue={awal?.nama}
+                error={errors.nama}
+            />
+            <IsianPilih
+                label="Tipe"
+                name="tipe"
+                defaultValue={awal?.tipe ?? 'manual'}
+                items={TIPE}
+                bantuan="Payment gateway baru berupa catatan, belum terhubung ke penyedia pembayaran."
+                error={errors.tipe}
+            />
+        </>
+    );
+}
+
+function CentangAktif({ awal }) {
+    const id = useId();
+
+    return (
+        <div className="flex min-h-10 items-center gap-3">
+            <Checkbox
+                id={id}
+                name="aktif"
+                value="1"
+                className="size-6"
+                defaultChecked={awal}
+            />
+            <Label htmlFor={id}>Bisa dipilih saat mencatat transaksi</Label>
+        </div>
+    );
+}
+
 MetodePembayaranIndex.layout = {
     breadcrumbs: [
-        {
-            title: 'Dashboard',
-            href: dashboard(),
-        },
-        {
-            title: 'Metode Pembayaran',
-            href: metodeIndex(),
-        },
+        { title: 'Dashboard', href: dashboard() },
+        { title: 'Metode Pembayaran', href: metodeIndex() },
     ],
 };

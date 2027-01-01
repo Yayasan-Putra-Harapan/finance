@@ -10,7 +10,6 @@ use App\Models\Anggaran;
 use App\Models\HutangVendor;
 use App\Models\KasBankAccount;
 use App\Models\Transaksi;
-use App\Models\Unit;
 use App\Models\Vendor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,7 +49,7 @@ class HutangVendorController extends Controller
                 'lunas' => $ringkas((clone $terfilter)->where('status', 'lunas')),
             ],
             'filter' => ['cari' => $cari, 'status' => $status],
-            'units' => Unit::query()->orderBy('nama')->get(['id', 'nama']),
+            'units' => $this->unitTerlihat($request),
             'vendors' => Vendor::query()->orderBy('nama')->get(['id', 'nama']),
             'kasBankAccounts' => KasBankAccount::query()->when($unitId, fn ($q) => $q->where('unit_id', $unitId))->get(['id', 'nama', 'unit_id']),
             'anggarans' => Anggaran::query()
@@ -70,7 +69,7 @@ class HutangVendorController extends Controller
             'vendor_id' => ['required', 'exists:vendors,id'],
             'nomor_invoice' => ['nullable', 'string', 'max:100'],
             'deskripsi' => ['required', 'string'],
-            'nominal' => ['required', 'numeric', 'min:0.01'],
+            'nominal' => ['required', 'numeric', 'min:0.01', 'max:9999999999999'],
             'jatuh_tempo' => ['required', 'date'],
         ]);
 
@@ -94,7 +93,7 @@ class HutangVendorController extends Controller
             'vendor_id' => ['required', 'exists:vendors,id'],
             'nomor_invoice' => ['nullable', 'string', 'max:100'],
             'deskripsi' => ['required', 'string'],
-            'nominal' => ['required', 'numeric', 'min:0.01'],
+            'nominal' => ['required', 'numeric', 'min:0.01', 'max:9999999999999'],
             'jatuh_tempo' => ['required', 'date'],
         ]);
 
@@ -111,8 +110,8 @@ class HutangVendorController extends Controller
         $data = $request->validate([
             'kas_bank_account_id' => ['required', $this->kasMilikUnit($hutangVendor->unit_id)],
             'tanggal_lunas' => self::ATURAN_TANGGAL,
-            'anggaran_id' => ['nullable', $this->rabMilikUnit($hutangVendor->unit_id, 'keluar')],
-        ]);
+            'anggaran_id' => ['nullable', $this->rabMilikUnit($hutangVendor->unit_id, 'keluar', $request->string('tanggal_lunas')->toString())],
+        ], ['anggaran_id.exists' => 'RAB harus milik unit ini, sudah disetujui, dan periodenya mencakup tanggal pelunasan.']);
 
         // Hubungkan ke RAB yang dipilih atau RAB hutang vendor yang berlaku agar ikut realisasi & EWS.
         $anggaran = filled($data['anggaran_id'] ?? null)
@@ -146,7 +145,8 @@ class HutangVendorController extends Controller
                 'kas_bank_account_id' => $data['kas_bank_account_id'],
                 'created_by' => $request->user()->id,
                 'jenis' => 'keluar',
-                'kategori' => 'Pembayaran Hutang Vendor',
+                // Mengikuti kategori RAB supaya ikut deret proyeksi SES kategori itu.
+                'kategori' => $anggaran->kategori ?? 'Pembayaran Hutang Vendor',
                 'nominal' => $hutangVendor->nominal,
                 'tanggal' => $data['tanggal_lunas'],
                 'keterangan' => "Pelunasan hutang {$hutangVendor->vendor->nama}: {$hutangVendor->deskripsi}",
@@ -161,7 +161,7 @@ class HutangVendorController extends Controller
             return true;
         });
 
-        $dilunasi ? $this->toastSuccess('Hutang vendor berhasil dilunasi.') : $this->toastError('Hutang ini sudah dilunasi sebelumnya.');
+        $dilunasi ? $this->toastPengeluaran('Hutang vendor berhasil dilunasi.', $anggaran?->id) : $this->toastError('Hutang ini sudah dilunasi sebelumnya.');
 
         return back(fallback: route('keuangan.hutang-vendor.index'));
     }

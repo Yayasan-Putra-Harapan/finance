@@ -83,6 +83,8 @@ class ProposalAlignmentTest extends TestCase
     /** Enam bulan pengeluaran Rp100.000/bulan (realisasi 600.000, proyeksi SES 100.000). */
     private function enamBulan(Anggaran $rab): void
     {
+        Carbon::setTestNow('2026-07-01'); // proyeksi untuk Juli, tepat setelah enam bulan lengkap
+
         foreach (range(1, 6) as $bulan) {
             $this->catat($rab, 100_000, sprintf('2026-%02d-15', $bulan));
         }

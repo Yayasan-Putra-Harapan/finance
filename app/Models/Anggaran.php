@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -44,10 +45,49 @@ class Anggaran extends Model
     }
 
     /**
+     * RAB lain dengan unit, jenis, dan kategori yang sama serta periode yang bertumpuk. Bila dibiarkan,
+     * pagu terhitung dua kali dan realisasi terbagi ke dua RAB.
+     *
+     * @param  list<string>  $status
+     */
+    public function rabBentrok(array $status = ['draft', 'diajukan', 'disetujui']): ?self
+    {
+        return self::query()
+            ->whereKeyNot($this->id ?? 0)
+            ->where('unit_id', $this->unit_id)
+            ->where('jenis', $this->jenis)
+            ->whereRaw('LOWER(kategori) = ?', [mb_strtolower(trim($this->kategori))])
+            ->whereIn('status', $status)
+            ->whereDate('periode_mulai', '<=', $this->periode_selesai)
+            ->whereDate('periode_selesai', '>=', $this->periode_mulai)
+            ->first();
+    }
+
+    /**
      * Total realisasi (serapan aktual) dari transaksi yang terhubung ke RAB ini.
      */
     public function realisasi(): float
     {
         return (float) $this->transaksis()->sum('nominal');
+    }
+
+    /**
+     * Realisasi pada rentang tanggal [$dari, $sebelum). $dari null = sejak awal periode.
+     */
+    public function realisasiAntara(?CarbonInterface $dari, CarbonInterface $sebelum): float
+    {
+        return (float) $this->transaksis()
+            ->when($dari, fn ($q) => $q->whereDate('tanggal', '>=', $dari))
+            ->whereDate('tanggal', '<', $sebelum)
+            ->sum('nominal');
+    }
+
+    /**
+     * Apakah bulan yang dimulai pada $awalBulan masih berada dalam periode RAB.
+     */
+    public function mencakupBulan(CarbonInterface $awalBulan): bool
+    {
+        return $this->periode_mulai->lessThanOrEqualTo($awalBulan->copy()->endOfMonth())
+            && $this->periode_selesai->greaterThanOrEqualTo($awalBulan);
     }
 }

@@ -29,7 +29,7 @@ class WriteController extends Controller
             'nama_siswa' => ['nullable', 'string', 'max:255'],
             'jenis_tagihan' => ['required', 'string', 'in:spp,uang_pangkal,boarding_fee,kegiatan'],
             'periode' => ['required', 'string', 'max:20'],
-            'nominal' => ['required', 'numeric', 'min:0.01'],
+            'nominal' => ['required', 'numeric', 'min:0.01', 'max:9999999999999'],
             'jatuh_tempo' => ['required', 'date'],
         ]);
 
@@ -72,7 +72,7 @@ class WriteController extends Controller
             'vendor_id' => ['required_without:kode_vendor', 'nullable', 'integer', 'exists:vendors,id'],
             'nomor_invoice' => ['nullable', 'string', 'max:100'],
             'deskripsi' => ['required', 'string'],
-            'nominal' => ['required', 'numeric', 'min:0.01'],
+            'nominal' => ['required', 'numeric', 'min:0.01', 'max:9999999999999'],
             'jatuh_tempo' => ['required', 'date'],
         ]);
 
@@ -110,11 +110,11 @@ class WriteController extends Controller
         $data = $request->validate([
             'kode_unit' => ['required', 'string', 'exists:units,kode_unit'],
             'periode' => ['required', 'regex:/^\d{4}-\d{2}$/'],
-            'gaji_pokok_default' => ['nullable', 'numeric', 'min:0'],
+            'gaji_pokok_default' => ['nullable', 'numeric', 'min:0', 'max:9999999999999'],
             'items' => ['required', 'array', 'min:1', 'max:500'],
             'items.*.kode_pegawai' => ['required', 'string', 'max:50'],
             'items.*.nama_pegawai' => ['nullable', 'string', 'max:255'],
-            'items.*.gaji_pokok' => ['nullable', 'numeric', 'min:0'],
+            'items.*.gaji_pokok' => ['nullable', 'numeric', 'min:0', 'max:9999999999999'],
             'items.*.hadir' => ['required', 'integer', 'min:0', 'max:31'],
             'items.*.terlambat' => ['nullable', 'integer', 'min:0', 'max:31'],
             'items.*.alpha' => ['nullable', 'integer', 'min:0', 'max:31'],

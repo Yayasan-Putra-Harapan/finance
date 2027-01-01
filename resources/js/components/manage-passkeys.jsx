@@ -6,14 +6,11 @@ import PasskeyItem from '@/components/passkey-item';
 import PasskeyRegistration from '@/components/passkey-register';
 const EmptyState = () => {
     return (
-        <div className="p-8 text-center">
+        <div className="p-6 text-center">
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted">
                 <KeyRound className="h-7 w-7 text-muted-foreground" />
             </div>
             <p className="font-medium">Belum ada passkey</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-                Tambahkan passkey untuk masuk tanpa kata sandi
-            </p>
         </div>
     );
 };
@@ -35,8 +32,7 @@ export default function ManagePasskeys(props) {
         <div className="space-y-6">
             <Heading
                 variant="small"
-                title="Passkey"
-                description="Kelola passkey akun Anda"
+                title="Masuk dengan sidik jari atau PIN perangkat (passkey)"
             />
 
             <div className="overflow-hidden rounded-lg border border-border">

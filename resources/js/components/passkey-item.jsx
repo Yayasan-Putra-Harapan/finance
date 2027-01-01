@@ -34,13 +34,13 @@ export default function PasskeyItem({ passkey, onDelete }) {
                         )}
                     </div>
                     <p className="text-sm text-muted-foreground">
-                        Added {passkey.created_at_diff}
+                        Ditambahkan {passkey.created_at_diff}
                         {passkey.last_used_at_diff && (
                             <>
                                 <span className="mx-1 text-muted-foreground/50">
                                     /
                                 </span>
-                                Last used {passkey.last_used_at_diff}
+                                Terakhir dipakai {passkey.last_used_at_diff}
                             </>
                         )}
                     </p>
@@ -61,9 +61,8 @@ export default function PasskeyItem({ passkey, onDelete }) {
                 <DialogContent>
                     <DialogTitle>Hapus passkey</DialogTitle>
                     <DialogDescription>
-                        Are you sure you want to remove the "{passkey.name}"
-                        passkey? You will no longer be able to use it to sign
-                        in.
+                        Passkey "{passkey.name}" tidak bisa lagi dipakai untuk
+                        masuk.
                     </DialogDescription>
                     <DialogFooter className="gap-2">
                         <DialogClose asChild>

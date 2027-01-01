@@ -86,7 +86,7 @@ php artisan master:sync-karyawan
 
 **Lunasin hutang:**
 
-1. Pilih hutang yang ada → klik **Tandai Lunas**
+1. Pilih hutang yang ada → klik **Lunasi**
 2. Sistem buat `Transaksi` pengeluaran
 3. `status` berubah ke `lunas`, `tanggal_lunas` diisi hari ini
 
@@ -165,11 +165,11 @@ php artisan master:sync-karyawan
 
 1. Klik **Edit** di baris klien → inline form muncul
 2. Centang/uncentang ability → simpan → `ApiClient` diupdate
-3. Token lama **tidak** ikut berubah; klik **Terbitkan Ulang** agar token baru pakai ability baru
+3. Izin token yang sudah terbit langsung ikut berubah; klik **Token baru** hanya bila token bocor atau habis masa berlaku
 
 **Regenerate token:**
 
-1. Klik **Terbitkan Ulang**
+1. Klik **Token baru**
 2. Token lama di-revoke, token baru dibuat dengan ability klien saat ini
 3. Token baru muncul sekali di dialog
 

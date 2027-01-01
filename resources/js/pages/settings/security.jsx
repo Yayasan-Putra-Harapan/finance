@@ -27,7 +27,7 @@ export default function Security(props) {
             <h1 className="sr-only">Pengaturan keamanan</h1>
 
             <div className="space-y-6">
-                <Heading variant="small" title="Ganti kata sandi" description="Gunakan kata sandi panjang dan acak agar akun tetap aman" />
+                <Heading variant="small" title="Ganti kata sandi" />
 
                 <Form {...SecurityController.update.form()} options={{
         preserveScroll: true

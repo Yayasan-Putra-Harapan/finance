@@ -1,4 +1,5 @@
 import { Breadcrumbs } from '@/components/breadcrumbs';
+import { UkuranTulisan } from '@/components/ukuran-tulisan';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 export function AppSidebarHeader({ breadcrumbs = [] }) {
     return (
@@ -7,6 +8,7 @@ export function AppSidebarHeader({ breadcrumbs = [] }) {
                 <SidebarTrigger className="-ml-1" />
                 <Breadcrumbs breadcrumbs={breadcrumbs} />
             </div>
+            <UkuranTulisan />
         </header>
     );
 }

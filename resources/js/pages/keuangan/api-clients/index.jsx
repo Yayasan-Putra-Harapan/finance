@@ -1,21 +1,22 @@
-import { AksiDialog, HapusDialog } from '@/components/data-page';
-import { Form, Head, Link, router } from '@inertiajs/react';
-import { Badge } from '@/components/ui/badge';
-import { Checkbox } from '@/components/ui/checkbox';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
-import { Label } from '@/components/ui/label';
-import { useEffect, useState } from 'react';
+import { Form, Head, router } from '@inertiajs/react';
+import { Check, Copy } from 'lucide-react';
 import ApiClientController from '@/actions/App/Http/Controllers/Keuangan/ApiClientController';
+import {
+    BarisTambah,
+    FormDialog,
+    FormTambah,
+    HapusDialog,
+    Sel,
+    SelAksi,
+    Status,
+    Tabel,
+} from '@/components/data-page';
+import { TombolPilihan } from '@/components/filter-daftar';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { IsianPilih, IsianTeks } from '@/components/isian';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
     Dialog,
     DialogContent,
@@ -25,173 +26,19 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { NativeSelect } from '@/components/ui/native-select';
+import { Label } from '@/components/ui/label';
+import { TableCell, TableRow } from '@/components/ui/table';
+import { useClipboard } from '@/hooks/use-clipboard';
+import { useFlashApiToken } from '@/hooks/use-flash-api-token';
+import { formatTanggal } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { index as apiClientsIndex } from '@/routes/keuangan/api-clients';
 
-function useFlashApiToken() {
-    const [token, setToken] = useState(null);
-
-    useEffect(() => {
-        return router.on('flash', (event) => {
-            const value = event.detail?.flash?.apiToken;
-            if (value) {
-                setToken(value);
-            }
-        });
-    }, []);
-
-    return [token, setToken];
-}
-
-function AbilityCheckboxes({ abilityOptions, defaultSelected = [], errors }) {
-    return (
-        <div className="grid gap-1.5">
-            {[
-                ['read:', 'Boleh membaca'],
-                ['write:', 'Boleh mengirim data'],
-            ].map(([awalan, judul]) => (
-                <fieldset key={awalan} className="mb-2">
-                    <legend className="mb-1.5 text-sm font-medium">
-                        {judul}
-                    </legend>
-                    <div className="grid gap-1.5 sm:grid-cols-2">
-                        {abilityOptions
-                            .filter((ability) =>
-                                ability.value.startsWith(awalan),
-                            )
-                            .map((ability) => (
-                                <Label
-                                    key={ability.value}
-                                    className="flex min-h-7 items-center gap-2 text-sm"
-                                >
-                                    <Checkbox
-                                        name="abilities[]"
-                                        value={ability.value}
-                                        defaultChecked={defaultSelected.includes(
-                                            ability.value,
-                                        )}
-                                    />
-                                    {ability.label}
-                                </Label>
-                            ))}
-                    </div>
-                </fieldset>
-            ))}
-            <InputError message={errors?.abilities} />
-        </div>
-    );
-}
-
-const MASA_BERLAKU = [
-    [30, '30 hari'],
-    [90, '90 hari'],
-    [180, '6 bulan'],
-    [365, '1 tahun'],
-];
-
-function MasaBerlaku({ className }) {
-    return (
-        <NativeSelect
-            name="masa_berlaku_hari"
-            defaultValue="180"
-            className={className}
-            aria-label="Masa berlaku token"
-        >
-            {MASA_BERLAKU.map(([hari, label]) => (
-                <option key={hari} value={hari}>
-                    Berlaku {label}
-                </option>
-            ))}
-        </NativeSelect>
-    );
-}
-
-function PicFields({ client, errors }) {
-    return (
-        <>
-            <div className="grid gap-1.5">
-                <Label className="text-sm font-medium" htmlFor="pic_nama">
-                    PIC Sistem
-                </Label>
-                <Input
-                    id="pic_nama"
-                    name="pic_nama"
-                    defaultValue={client?.pic_nama ?? ''}
-                />
-                <InputError message={errors?.pic_nama} />
-            </div>
-            <div className="grid gap-1.5">
-                <Label className="text-sm font-medium" htmlFor="pic_kontak">
-                    Kontak PIC
-                </Label>
-                <Input
-                    id="pic_kontak"
-                    name="pic_kontak"
-                    defaultValue={client?.pic_kontak ?? ''}
-                />
-                <InputError message={errors?.pic_kontak} />
-            </div>
-            <div className="grid gap-1.5">
-                <Label className="text-sm font-medium" htmlFor="ip_diizinkan">
-                    IP yang Diizinkan
-                </Label>
-                <Input
-                    id="ip_diizinkan"
-                    name="ip_diizinkan"
-                    placeholder="kosong = semua IP; pisahkan dengan koma"
-                    defaultValue={client?.ip_diizinkan ?? ''}
-                />
-                <InputError message={errors?.ip_diizinkan} />
-            </div>
-        </>
-    );
-}
-
-function Kedaluwarsa({ value }) {
-    if (!value) {
-        return (
-            <span className="text-amber-600">
-                Tanpa batas (terbitkan ulang)
-            </span>
-        );
-    }
-
-    const hari = Math.ceil((new Date(value) - new Date()) / 86_400_000);
-    const tanggal = new Date(value).toLocaleDateString('id-ID');
-
-    if (hari < 0) {
-        return <span className="text-destructive">Kedaluwarsa {tanggal}</span>;
-    }
-
-    return (
-        <span className={hari <= 30 ? 'text-amber-600' : undefined}>
-            {tanggal} ({hari} hari lagi)
-        </span>
-    );
-}
-
-function AbilityBadges({ abilities, abilityOptions }) {
-    if (!abilities || abilities.length === 0) {
-        return <span className="text-muted-foreground">-</span>;
-    }
-
-    return (
-        <div className="flex flex-wrap gap-1">
-            {abilities.map((value) => {
-                const option = abilityOptions.find((o) => o.value === value);
-                return (
-                    <span
-                        key={value}
-                        className="rounded-full bg-muted px-2 py-0.5 text-xs"
-                    >
-                        {option?.label ?? value}
-                    </span>
-                );
-            })}
-        </div>
-    );
-}
+const waktu = (v) =>
+    new Date(v).toLocaleString('id-ID', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+    });
 
 export default function ApiClientsIndex({
     clients,
@@ -200,531 +47,352 @@ export default function ApiClientsIndex({
     filterAksi = 'semua',
 }) {
     const [token, setToken] = useFlashApiToken();
-    const [editingId, setEditingId] = useState(null);
 
     return (
-        <div className="flex flex-1 flex-col gap-6 p-4">
+        <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
             <Head title="Klien API" />
+            <Heading title="Klien API" />
 
-            <Heading
-                title="Klien API"
-                description="Kelola akses sistem eksternal (paket lain dalam Sistem Terintegrasi Yayasan) untuk mengambil data dari sistem keuangan ini via API."
-            />
+            <TokenBaru token={token} tutup={() => setToken(null)} />
 
-            <Dialog
-                open={!!token}
-                onOpenChange={(open) => !open && setToken(null)}
-            >
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Token API</DialogTitle>
-                        <DialogDescription>
-                            Salin token ini sekarang. Token tidak akan
-                            ditampilkan lagi setelah dialog ini ditutup.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div className="flex items-center gap-2">
-                        <Input
-                            readOnly
-                            value={token ?? ''}
-                            className="font-mono text-xs"
-                        />
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() =>
-                                navigator.clipboard.writeText(token ?? '')
-                            }
-                        >
-                            Salin
-                        </Button>
-                    </div>
-                    <DialogFooter>
-                        <Button type="button" onClick={() => setToken(null)}>
-                            Selesai
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-
-            <Form
-                {...ApiClientController.store.form()}
-                resetOnSuccess
-                className="grid grid-cols-1 gap-4 rounded-lg border bg-card p-5 md:grid-cols-3"
-            >
-                {({ processing, errors }) => (
-                    <>
-                        <div className="grid gap-1.5 md:col-span-1">
-                            <Label
-                                className="text-sm font-medium"
-                                htmlFor="nama"
-                            >
-                                Nama Klien
-                            </Label>
-                            <Input id="nama" name="nama" required />
-                            <InputError message={errors.nama} />
-                        </div>
-                        <div className="grid gap-1.5 md:col-span-1">
-                            <Label
-                                className="text-sm font-medium"
-                                htmlFor="deskripsi"
-                            >
-                                Deskripsi
-                            </Label>
-                            <Input id="deskripsi" name="deskripsi" />
-                            <InputError message={errors.deskripsi} />
-                        </div>
-                        <div className="flex flex-wrap items-end gap-2 md:col-span-1">
-                            <MasaBerlaku className="w-40" />
-                            <Button disabled={processing}>
-                                Buat Klien & Terbitkan Token
-                            </Button>
-                        </div>
-                        <PicFields errors={errors} />
-                        <div className="md:col-span-3">
-                            <AbilityCheckboxes
-                                abilityOptions={abilityOptions}
-                                errors={errors}
+            <BarisTambah>
+                <FormTambah
+                    judul="Tambah klien API"
+                    tombol="Simpan dan buat token"
+                    form={ApiClientController.store.form()}
+                >
+                    {({ errors }) => (
+                        <>
+                            <IsianKlien errors={errors} />
+                            <MasaBerlaku error={errors.masa_berlaku_hari} />
+                            <Izin
+                                pilihan={abilityOptions}
+                                error={errors.abilities}
                             />
-                        </div>
-                    </>
-                )}
-            </Form>
+                        </>
+                    )}
+                </FormTambah>
+            </BarisTambah>
 
-            <div className="overflow-x-auto rounded-lg border bg-card">
-                <Table className="tabel-kartu w-full text-sm">
-                    <TableHeader className="bg-muted/50 text-left">
-                        <TableRow>
-                            <TableHead className="p-3 font-medium">
-                                Nama
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Deskripsi
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Ability
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Status
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Token Berlaku s.d.
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Terakhir Dipakai
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Aksi
-                            </TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {clients.map((client) =>
-                            editingId === client.id ? (
-                                <TableRow
-                                    key={client.id}
-                                    className="border-t bg-muted/30"
-                                >
-                                    <TableCell colSpan={7} className="p-3">
-                                        <Form
-                                            {...ApiClientController.update.form(
-                                                client.id,
-                                            )}
-                                            onSuccess={() => setEditingId(null)}
-                                            className="grid grid-cols-1 gap-3 md:grid-cols-3"
-                                        >
-                                            {({ processing, errors }) => (
-                                                <>
-                                                    <Input
-                                                        name="nama"
-                                                        defaultValue={
-                                                            client.nama
-                                                        }
-                                                        required
-                                                    />
-                                                    <Input
-                                                        name="deskripsi"
-                                                        defaultValue={
-                                                            client.deskripsi ??
-                                                            ''
-                                                        }
-                                                    />
-                                                    <div className="flex gap-2">
-                                                        <Button
-                                                            size="sm"
-                                                            disabled={
-                                                                processing
-                                                            }
-                                                        >
-                                                            Simpan
-                                                        </Button>
-                                                        <Button
-                                                            type="button"
-                                                            size="sm"
-                                                            variant="outline"
-                                                            onClick={() =>
-                                                                setEditingId(
-                                                                    null,
-                                                                )
-                                                            }
-                                                        >
-                                                            Batal
-                                                        </Button>
-                                                    </div>
-                                                    <PicFields
-                                                        client={client}
-                                                        errors={errors}
-                                                    />
-                                                    <div className="md:col-span-3">
-                                                        <AbilityCheckboxes
-                                                            abilityOptions={
-                                                                abilityOptions
-                                                            }
-                                                            defaultSelected={
-                                                                client.abilities ??
-                                                                []
-                                                            }
-                                                            errors={errors}
-                                                        />
-                                                    </div>
-                                                    <p className="text-xs text-muted-foreground md:col-span-3">
-                                                        Setelah menyimpan
-                                                        perubahan ability, klik
-                                                        &quot;Terbitkan
-                                                        Ulang&quot; agar token
-                                                        yang sudah ada ikut
-                                                        memakai ability baru.
-                                                    </p>
-                                                </>
-                                            )}
-                                        </Form>
-                                    </TableCell>
-                                </TableRow>
-                            ) : (
-                                <TableRow key={client.id} className="border-t">
-                                    <TableCell
-                                        data-label="Nama"
-                                        className="p-3"
-                                    >
-                                        {client.nama}
-                                        {client.sso_owner_sub && (
-                                            <div className="text-xs text-muted-foreground">
-                                                Dibuat lewat Portal API
-                                            </div>
-                                        )}
-                                        {client.pic_nama && (
-                                            <div className="text-xs text-muted-foreground">
-                                                PIC: {client.pic_nama}
-                                                {client.pic_kontak &&
-                                                    ` (${client.pic_kontak})`}
-                                            </div>
-                                        )}
-                                        <div className="text-xs text-muted-foreground">
-                                            {client.ip_diizinkan
-                                                ? `IP: ${client.ip_diizinkan}`
-                                                : 'Semua IP'}
-                                        </div>
-                                    </TableCell>
-                                    <TableCell
-                                        data-label="Deskripsi"
-                                        className="p-3 text-muted-foreground"
-                                    >
-                                        {client.deskripsi ?? '-'}
-                                    </TableCell>
-                                    <TableCell
-                                        data-label="Ability"
-                                        className="p-3"
-                                    >
-                                        <AbilityBadges
-                                            abilities={client.abilities}
-                                            abilityOptions={abilityOptions}
-                                        />
-                                    </TableCell>
-                                    <TableCell
-                                        data-label="Status"
-                                        className="p-3"
-                                    >
-                                        {client.is_aktif ? (
-                                            <span className="text-emerald-700 dark:text-emerald-400">
-                                                Aktif
-                                            </span>
-                                        ) : client.sso_owner_sub &&
-                                          !client.disetujui_at ? (
-                                            <span className="font-medium text-amber-700 dark:text-amber-400">
-                                                Menunggu persetujuan
-                                            </span>
-                                        ) : (
-                                            <span className="text-muted-foreground">
-                                                Nonaktif
-                                            </span>
-                                        )}
-                                    </TableCell>
-                                    <TableCell
-                                        data-label="Token Berlaku s.d."
-                                        className="p-3"
-                                    >
-                                        <Kedaluwarsa
-                                            value={client.token_expires_at}
-                                        />
-                                    </TableCell>
-                                    <TableCell
-                                        data-label="Terakhir Dipakai"
-                                        className="p-3"
-                                    >
-                                        {client.last_used_at
-                                            ? new Date(
-                                                  client.last_used_at,
-                                              ).toLocaleString('id-ID')
-                                            : 'Belum pernah'}
-                                    </TableCell>
-                                    <TableCell className="p-3">
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <Button
-                                                type="button"
-                                                size="sm"
-                                                variant="outline"
-                                                onClick={() =>
-                                                    setEditingId(client.id)
-                                                }
-                                            >
-                                                Ubah
-                                            </Button>
-                                            <AksiDialog
-                                                tombol="Terbitkan ulang"
-                                                variant="outline"
-                                                judul="Terbitkan ulang token"
-                                                keterangan={`Token lama ${client.nama} langsung tidak berlaku.`}
-                                            >
-                                                {(tutup) => (
-                                                    <Form
-                                                        {...ApiClientController.regenerateToken.form(
-                                                            client.id,
-                                                        )}
-                                                        onSuccess={tutup}
-                                                        className="grid gap-4"
-                                                    >
-                                                        {({ processing }) => (
-                                                            <>
-                                                                <MasaBerlaku />
-                                                                <Button
-                                                                    variant="destructive"
-                                                                    disabled={
-                                                                        processing
-                                                                    }
-                                                                >
-                                                                    Terbitkan
-                                                                    ulang
-                                                                </Button>
-                                                            </>
-                                                        )}
-                                                    </Form>
-                                                )}
-                                            </AksiDialog>
-                                            <Form
-                                                {...ApiClientController.toggleActive.form(
-                                                    client.id,
-                                                )}
-                                            >
-                                                {({ processing }) => (
-                                                    <Button
-                                                        type="submit"
-                                                        size="sm"
-                                                        variant="outline"
-                                                        disabled={processing}
-                                                    >
-                                                        {client.is_aktif
-                                                            ? 'Nonaktifkan'
-                                                            : client.sso_owner_sub
-                                                              ? 'Setujui'
-                                                              : 'Aktifkan'}
-                                                    </Button>
-                                                )}
-                                            </Form>
-                                            <HapusDialog
-                                                form={ApiClientController.destroy.form(
-                                                    client.id,
-                                                )}
-                                                pesan={`Hapus klien ${client.nama}?`}
-                                            />
-                                        </div>
-                                    </TableCell>
-                                </TableRow>
-                            ),
-                        )}
-                        {clients.length === 0 && (
-                            <TableRow>
-                                <TableCell
-                                    className="p-3 text-muted-foreground"
-                                    colSpan={7}
-                                >
-                                    Belum ada klien API.
-                                </TableCell>
-                            </TableRow>
-                        )}
-                    </TableBody>
-                </Table>
-            </div>
-
-            <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h2 className="text-base font-semibold">
-                            Log Aktivitas API (100 terbaru)
-                        </h2>
-                        <p className="text-sm text-muted-foreground">
-                            Mencatat siapa yang mengambil data (GET) maupun
-                            mengirim/mengubah data (POST) lewat API.
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        {[
-                            ['semua', 'Semua'],
-                            ['ambil_data', 'Ambil data (GET)'],
-                            ['ubah_data', 'Ubah data (POST)'],
-                        ].map(([kode, label]) => (
-                            <Button
-                                key={kode}
-                                asChild
-                                size="sm"
-                                variant={
-                                    filterAksi === kode ? 'default' : 'outline'
-                                }
+            <Tabel
+                kolom={['Klien', 'Izin', 'Status', 'Aksi']}
+                kosong="Belum ada klien API."
+            >
+                {clients.map((c) => (
+                    <TableRow key={c.id} className="align-top">
+                        <Sel
+                            label="Klien"
+                            rincian={[
+                                c.deskripsi,
+                                c.pic_nama &&
+                                    `Penanggung jawab: ${c.pic_nama}${c.pic_kontak ? ` (${c.pic_kontak})` : ''}`,
+                                c.ip_diizinkan && `IP: ${c.ip_diizinkan}`,
+                                c.last_used_at
+                                    ? `Terakhir dipakai ${waktu(c.last_used_at)}`
+                                    : 'Belum pernah dipakai',
+                            ]}
+                        >
+                            {c.nama}
+                        </Sel>
+                        <TableCell
+                            data-label="Izin"
+                            className="whitespace-normal"
+                        >
+                            <DaftarIzin
+                                izin={c.abilities ?? []}
+                                pilihan={abilityOptions}
+                            />
+                        </TableCell>
+                        <TableCell data-label="Status">
+                            <div className="flex flex-col items-start gap-1.5">
+                                <StatusKlien klien={c} />
+                                <MasaToken sampai={c.token_expires_at} />
+                            </div>
+                        </TableCell>
+                        <SelAksi>
+                            <Form
+                                {...ApiClientController.toggleActive.form(c.id)}
+                                options={{ preserveScroll: true }}
                             >
-                                <Link
-                                    href={
-                                        kode === 'semua'
-                                            ? apiClientsIndex().url
-                                            : `${apiClientsIndex().url}?aksi=${kode}`
-                                    }
-                                    preserveScroll
-                                >
-                                    {label}
-                                </Link>
-                            </Button>
-                        ))}
-                    </div>
-                </div>
+                                {({ processing }) => (
+                                    <Button
+                                        variant={
+                                            c.is_aktif ? 'outline' : 'default'
+                                        }
+                                        disabled={processing}
+                                    >
+                                        {c.is_aktif
+                                            ? 'Nonaktifkan'
+                                            : c.sso_owner_sub
+                                              ? 'Setujui'
+                                              : 'Aktifkan'}
+                                    </Button>
+                                )}
+                            </Form>
+                            <FormDialog
+                                tombol="Ubah"
+                                judul={`Ubah ${c.nama}`}
+                                form={ApiClientController.update.form(c.id)}
+                            >
+                                {({ errors }) => (
+                                    <>
+                                        <IsianKlien errors={errors} awal={c} />
+                                        <Izin
+                                            pilihan={abilityOptions}
+                                            terpilih={c.abilities ?? []}
+                                            error={errors.abilities}
+                                        />
+                                    </>
+                                )}
+                            </FormDialog>
+                            <FormDialog
+                                tombol="Token baru"
+                                judul={`Buat token baru untuk ${c.nama}?`}
+                                keterangan="Token lama langsung tidak berlaku."
+                                form={ApiClientController.regenerateToken.form(
+                                    c.id,
+                                )}
+                                simpan="Ya, buat token baru"
+                            >
+                                {({ errors }) => (
+                                    <MasaBerlaku
+                                        error={errors.masa_berlaku_hari}
+                                    />
+                                )}
+                            </FormDialog>
+                            <HapusDialog
+                                form={ApiClientController.destroy.form(c.id)}
+                                pesan={`Hapus klien ${c.nama}?`}
+                            />
+                        </SelAksi>
+                    </TableRow>
+                ))}
+            </Tabel>
 
-                <div className="overflow-x-auto rounded-lg border bg-card">
-                    <Table className="tabel-kartu w-full text-sm">
-                        <TableHeader className="bg-muted/50 text-left">
-                            <TableRow>
-                                <TableHead className="p-3 font-medium">
-                                    Waktu
-                                </TableHead>
-                                <TableHead className="p-3 font-medium">
-                                    Klien / PIC
-                                </TableHead>
-                                <TableHead className="p-3 font-medium">
-                                    Aksi
-                                </TableHead>
-                                <TableHead className="p-3 font-medium">
-                                    Endpoint
-                                </TableHead>
-                                <TableHead className="p-3 font-medium">
-                                    Status
-                                </TableHead>
-                                <TableHead className="p-3 font-medium">
-                                    IP
-                                </TableHead>
-                                <TableHead className="p-3 font-medium">
-                                    Detail
-                                </TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {logs.map((log) => (
-                                <TableRow key={log.id} className="border-t">
-                                    <TableCell
-                                        data-label="Waktu"
-                                        className="p-3 text-xs whitespace-nowrap text-muted-foreground"
-                                    >
-                                        {new Date(
-                                            log.created_at,
-                                        ).toLocaleString('id-ID')}
-                                    </TableCell>
-                                    <TableCell
-                                        data-label="Klien / PIC"
-                                        className="p-3"
-                                    >
-                                        <div className="font-medium">
-                                            {log.api_client?.nama ?? '—'}
-                                        </div>
-                                        {log.api_client?.pic_nama && (
-                                            <div className="text-xs text-muted-foreground">
-                                                {log.api_client.pic_nama}
-                                            </div>
-                                        )}
-                                    </TableCell>
-                                    <TableCell
-                                        data-label="Aksi"
-                                        className="p-3"
-                                    >
-                                        <Badge
-                                            variant={
-                                                log.aksi === 'ubah_data'
-                                                    ? 'default'
-                                                    : 'secondary'
-                                            }
-                                        >
-                                            {log.aksi === 'ubah_data'
-                                                ? `Ubah data (${log.method})`
-                                                : `Ambil data (${log.method})`}
-                                        </Badge>
-                                    </TableCell>
-                                    <TableCell
-                                        data-label="Endpoint"
-                                        className="p-3 font-mono text-xs"
-                                    >
-                                        {log.endpoint}
-                                    </TableCell>
-                                    <TableCell
-                                        data-label="Status"
-                                        className="tabular p-3"
-                                    >
-                                        {log.status_code}
-                                    </TableCell>
-                                    <TableCell
-                                        data-label="IP"
-                                        className="p-3 font-mono text-xs"
-                                    >
-                                        {log.ip_address ?? '—'}
-                                    </TableCell>
-                                    <TableCell
-                                        data-label="Detail"
-                                        className="max-w-xs truncate p-3 font-mono text-xs text-muted-foreground"
-                                        title={log.ringkasan ?? ''}
-                                    >
-                                        {log.ringkasan ?? '—'}
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                            {logs.length === 0 && (
-                                <TableRow>
-                                    <TableCell
-                                        className="p-3 text-muted-foreground"
-                                        colSpan={7}
-                                    >
-                                        Belum ada aktivitas API tercatat.
-                                    </TableCell>
-                                </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
-                </div>
-            </div>
+            <section className="grid gap-3">
+                <h2 className="text-lg font-semibold">
+                    100 aktivitas terakhir
+                </h2>
+                <TombolPilihan
+                    label="Jenis aktivitas"
+                    value={filterAksi}
+                    items={[
+                        ['semua', 'Semua'],
+                        ['ambil_data', 'Mengambil data'],
+                        ['ubah_data', 'Mengirim data'],
+                    ]}
+                    onChange={(aksi) =>
+                        router.get(
+                            apiClientsIndex().url,
+                            aksi === 'semua' ? {} : { aksi },
+                            { preserveScroll: true },
+                        )
+                    }
+                />
+                <Tabel
+                    kolom={['Waktu', 'Klien', 'Aktivitas', 'Hasil']}
+                    kosong="Belum ada aktivitas."
+                >
+                    {logs.map((l) => (
+                        <TableRow key={l.id} className="align-top">
+                            <TableCell data-label="Waktu">
+                                {waktu(l.created_at)}
+                            </TableCell>
+                            <Sel
+                                label="Klien"
+                                rincian={[l.api_client?.pic_nama, l.ip_address]}
+                            >
+                                {l.api_client?.nama ?? 'Sudah dihapus'}
+                            </Sel>
+                            <Sel
+                                label="Aktivitas"
+                                rincian={[
+                                    `${l.method} ${l.endpoint}`,
+                                    l.ringkasan,
+                                ]}
+                            >
+                                {l.aksi === 'ubah_data'
+                                    ? 'Mengirim data'
+                                    : 'Mengambil data'}
+                            </Sel>
+                            <TableCell data-label="Hasil">
+                                <Status
+                                    nada={
+                                        l.status_code < 400 ? 'baik' : 'buruk'
+                                    }
+                                >
+                                    {l.status_code < 400 ? 'Berhasil' : 'Gagal'}{' '}
+                                    ({l.status_code})
+                                </Status>
+                            </TableCell>
+                        </TableRow>
+                    ))}
+                </Tabel>
+            </section>
         </div>
     );
 }
+
+function TokenBaru({ token, tutup }) {
+    const [disalin, salin] = useClipboard();
+
+    return (
+        <Dialog open={!!token} onOpenChange={(open) => !open && tutup()}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Salin token ini sekarang</DialogTitle>
+                    <DialogDescription>
+                        Token tidak bisa dilihat lagi setelah ditutup.
+                    </DialogDescription>
+                </DialogHeader>
+                <Input
+                    readOnly
+                    aria-label="Token"
+                    value={token ?? ''}
+                    className="font-mono"
+                    onFocus={(e) => e.target.select()}
+                />
+                <DialogFooter>
+                    <Button type="button" variant="outline" onClick={tutup}>
+                        Tutup
+                    </Button>
+                    <Button type="button" onClick={() => salin(token)}>
+                        {disalin === token ? <Check /> : <Copy />}
+                        {disalin === token ? 'Tersalin' : 'Salin token'}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+function IsianKlien({ errors, awal }) {
+    return [
+        ['nama', 'Nama sistem'],
+        ['deskripsi', 'Keperluan'],
+        ['pic_nama', 'Penanggung jawab'],
+        ['pic_kontak', 'Kontak penanggung jawab'],
+        ['ip_diizinkan', 'Alamat IP yang boleh masuk', 'Pisahkan dengan koma.'],
+    ].map(([name, label, bantuan]) => (
+        <IsianTeks
+            key={name}
+            name={name}
+            label={label}
+            bantuan={bantuan}
+            opsional={name !== 'nama'}
+            defaultValue={awal?.[name] ?? ''}
+            error={errors[name]}
+        />
+    ));
+}
+
+function MasaBerlaku({ error }) {
+    return (
+        <IsianPilih
+            label="Token berlaku selama"
+            name="masa_berlaku_hari"
+            defaultValue="180"
+            items={[
+                [30, '30 hari'],
+                [90, '90 hari'],
+                [180, '6 bulan'],
+                [365, '1 tahun'],
+            ]}
+            error={error}
+        />
+    );
+}
+
+function Izin({ pilihan, terpilih = [], error }) {
+    return (
+        <div className="col-span-full grid gap-4">
+            {[
+                ['read:', 'Boleh melihat'],
+                ['write:', 'Boleh mengirim'],
+            ].map(([awalan, judul]) => (
+                <fieldset key={awalan}>
+                    <legend className="mb-1 font-semibold">{judul}</legend>
+                    <div className="grid gap-x-5 sm:grid-cols-2">
+                        {pilihan
+                            .filter((p) => p.value.startsWith(awalan))
+                            .map((p) => (
+                                <Label
+                                    key={p.value}
+                                    className="flex min-h-11 items-center gap-3 leading-snug font-normal"
+                                >
+                                    <Checkbox
+                                        name="abilities[]"
+                                        value={p.value}
+                                        className="size-5"
+                                        defaultChecked={terpilih.includes(
+                                            p.value,
+                                        )}
+                                    />
+                                    {p.label}
+                                </Label>
+                            ))}
+                    </div>
+                </fieldset>
+            ))}
+            <InputError message={error} />
+        </div>
+    );
+}
+
+function DaftarIzin({ izin, pilihan }) {
+    if (izin.length === 0) {
+        return 'Belum ada';
+    }
+
+    return (
+        <details>
+            <summary className="min-h-8 cursor-pointer font-medium text-primary">
+                {izin.length} izin
+            </summary>
+            <ul className="mt-1 list-disc pl-5 text-left">
+                {izin.map((v) => (
+                    <li key={v}>
+                        {pilihan.find((p) => p.value === v)?.label ?? v}
+                    </li>
+                ))}
+            </ul>
+        </details>
+    );
+}
+
+function StatusKlien({ klien: c }) {
+    if (c.is_aktif) {
+        return <Status nada="baik">Aktif</Status>;
+    }
+
+    return c.sso_owner_sub && !c.disetujui_at ? (
+        <Status nada="proses">Menunggu persetujuan</Status>
+    ) : (
+        <Status>Nonaktif</Status>
+    );
+}
+
+function MasaToken({ sampai }) {
+    if (!sampai) {
+        return <Status nada="proses">Token tanpa batas waktu</Status>;
+    }
+
+    const hari = Math.ceil((new Date(sampai) - new Date()) / 86_400_000);
+
+    if (hari < 0) {
+        return <Status nada="buruk">Token habis masa berlaku</Status>;
+    }
+
+    return hari <= 30 ? (
+        <Status nada="proses">Token habis {hari} hari lagi</Status>
+    ) : (
+        <span className="text-sm">Sampai {formatTanggal(sampai)}</span>
+    );
+}
+
 ApiClientsIndex.layout = {
     breadcrumbs: [
-        {
-            title: 'Dashboard',
-            href: dashboard(),
-        },
-        {
-            title: 'Klien API',
-            href: apiClientsIndex(),
-        },
+        { title: 'Dashboard', href: dashboard() },
+        { title: 'Klien API', href: apiClientsIndex() },
     ],
 };

@@ -150,7 +150,7 @@ class ModulPemasukanTest extends TestCase
             'tanggal' => '2026-10-05',
         ]);
 
-        $response->assertSessionHasErrors('nominal');
+        $response->assertSessionHasErrors(['nominal' => 'Paling banyak Rp 500.000, sesuai sisa tagihan.']);
         $this->assertSame('500000.00', $tagihan->fresh()->sisa_tagihan);
     }
 }

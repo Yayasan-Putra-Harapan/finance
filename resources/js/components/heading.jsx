@@ -8,7 +8,7 @@ export default function Heading({
     if (variant === 'small') {
         return (
             <header>
-                <h3 className="mb-0.5 text-base font-semibold">{title}</h3>
+                <h3 className="text-lg font-semibold">{title}</h3>
                 {description && (
                     <p className="text-sm text-muted-foreground">
                         {description}
@@ -18,7 +18,7 @@ export default function Heading({
         );
     }
     return (
-        <header className="mb-2 flex flex-wrap items-end justify-between gap-3">
+        <header className="flex flex-wrap items-end justify-between gap-3">
             <div className="max-w-2xl space-y-1">
                 <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
                 {description && (

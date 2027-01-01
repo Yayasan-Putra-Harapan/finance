@@ -1,39 +1,41 @@
-import { Form, Head, usePage } from '@inertiajs/react';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
-import { Label } from '@/components/ui/label';
-import { useState } from 'react';
+import { Head, usePage } from '@inertiajs/react';
+import { Clock, FileCheck2 } from 'lucide-react';
 import AnggaranController from '@/actions/App/Http/Controllers/Keuangan/AnggaranController';
-import { FilterDaftar } from '@/components/filter-daftar';
-import { Pagination } from '@/components/pagination';
-import { EwsBadge } from '@/components/ews-badge';
-import Heading from '@/components/heading';
-import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { NativeSelect } from '@/components/ui/native-select';
-import { formatRupiah, formatTanggal } from '@/lib/utils';
 import {
-    AksiDialog,
-    FormPanel,
-    Ringkasan,
-    Status,
+    BarisTambah,
+    FormDialog,
+    FormTambah,
     HapusDialog,
+    Ringkasan,
+    Sel,
+    SelAksi,
+    Status,
+    Tabel,
 } from '@/components/data-page';
+import { EwsBadge } from '@/components/ews-badge';
+import { FilterDaftar } from '@/components/filter-daftar';
+import { Meteran } from '@/components/grafik';
+import Heading from '@/components/heading';
+import {
+    IsianPilih,
+    IsianRupiah,
+    IsianTeks,
+    IsianUnit,
+} from '@/components/isian';
+import { Pagination } from '@/components/pagination';
+import { STATUS_ANGGARAN } from '@/components/status-anggaran';
+import { TableCell, TableRow } from '@/components/ui/table';
+import { cn, formatRupiah, formatTanggal, hariIni } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { index as anggaranIndex } from '@/routes/keuangan/anggaran';
-const STATUS_LABEL = {
-    draft: 'Draft',
-    diajukan: 'Diajukan',
-    disetujui: 'Disetujui',
-    ditolak: 'Ditolak',
+
+const STATUS_RAB = {
+    draft: ['Draft', 'netral'],
+    diajukan: ['Menunggu persetujuan', 'proses'],
+    disetujui: ['Disetujui', 'baik'],
+    ditolak: ['Ditolak', 'buruk'],
 };
+
 export default function AnggaranIndex({
     anggarans: halaman,
     ringkasan,
@@ -42,572 +44,321 @@ export default function AnggaranIndex({
     filterUnitId,
 }) {
     const { auth } = usePage().props;
-    const role = auth.user.role;
-    const [editingId, setEditingId] = useState(null);
-    const anggarans = halaman.data;
+    const menyusun = ['admin', 'bendahara_unit'].includes(auth.user.role);
+    const memutuskan = auth.user.role === 'pimpinan_yayasan';
+    const tahun = hariIni().slice(0, 4);
     const { pagu, realisasi, menunggu } = ringkasan;
+
     return (
-        <div className="flex flex-1 flex-col gap-6 p-4">
+        <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
             <Head title="RAB / Anggaran" />
 
-            <Heading
-                title="Rencana Anggaran Biaya (RAB)"
-                description="Susun dan kelola anggaran pemasukan & pengeluaran per unit."
-            />
+            <Heading title="Rencana Anggaran Biaya (RAB)" />
+
+            {menyusun && (
+                <BarisTambah>
+                    <FormTambah
+                        judul="Susun RAB"
+                        tombol="Simpan RAB"
+                        form={AnggaranController.store.form()}
+                    >
+                        {({ errors }) => (
+                            <>
+                                <IsianUnit
+                                    units={units}
+                                    defaultValue={filterUnitId ?? ''}
+                                    error={errors.unit_id}
+                                />
+                                <IsianPilih
+                                    label="Jenis"
+                                    name="jenis"
+                                    defaultValue="pengeluaran"
+                                    items={[
+                                        ['pengeluaran', 'Pengeluaran'],
+                                        ['pemasukan', 'Pemasukan'],
+                                    ]}
+                                    error={errors.jenis}
+                                />
+                                <IsianRab errors={errors} tahun={tahun} />
+                            </>
+                        )}
+                    </FormTambah>
+                </BarisTambah>
+            )}
 
             <FilterDaftar
                 units={units}
                 unitId={filterUnitId}
                 filter={filter}
-                status={STATUS_LABEL}
-                contoh="Kategori RAB"
+                status={Object.fromEntries(
+                    Object.entries(STATUS_RAB).map(([k, [l]]) => [k, l]),
+                )}
+                contoh="Cari kategori RAB"
             />
 
-            <Ringkasan
-                items={[
-                    {
-                        label: 'Pagu pengeluaran disetujui',
-                        value: formatRupiah(pagu),
-                    },
-                    {
-                        label: 'Realisasi',
-                        value: formatRupiah(realisasi),
-                        keterangan:
-                            pagu > 0
-                                ? `${Math.round((realisasi / pagu) * 100)}% dari pagu`
-                                : undefined,
-                    },
-                    {
-                        label: 'Sisa pagu',
-                        value: formatRupiah(pagu - realisasi),
-                        bahaya: realisasi > pagu,
-                    },
-                    {
-                        label: 'Menunggu persetujuan',
-                        value: menunggu,
-                        keterangan: 'RAB berstatus diajukan',
-                    },
-                ]}
-            />
+            <div className="@container">
+                <div className="grid items-stretch gap-3 @3xl:grid-cols-[20rem_1fr]">
+                    {pagu > 0 && (
+                        <div className="flex items-center justify-center rounded-xl border bg-card p-5">
+                            <Meteran
+                                nilai={realisasi}
+                                batas={pagu}
+                                warna={
+                                    realisasi > pagu
+                                        ? 'var(--viz-bahaya)'
+                                        : undefined
+                                }
+                            />
+                        </div>
+                    )}
+                    <Ringkasan
+                        items={[
+                            {
+                                label: 'Pagu pengeluaran disetujui',
+                                value: formatRupiah(pagu),
+                                nada: 'saldo',
+                                ikon: FileCheck2,
+                            },
+                            {
+                                label: 'Sudah terpakai',
+                                value: formatRupiah(realisasi),
+                                nada: 'keluar',
+                            },
+                            {
+                                label:
+                                    realisasi > pagu
+                                        ? 'Lebih dari pagu'
+                                        : 'Sisa',
+                                value: formatRupiah(Math.abs(pagu - realisasi)),
+                                nada: realisasi > pagu ? 'bahaya' : 'beres',
+                            },
+                            {
+                                label: 'Menunggu persetujuan',
+                                value: menunggu,
+                                nada: menunggu > 0 ? 'waspada' : 'netral',
+                                ikon: Clock,
+                            },
+                        ]}
+                    />
+                </div>
+            </div>
 
-            {(role === 'admin' || role === 'bendahara_unit') && (
-                <FormPanel judul="Tambah RAB">
-                    <Form
-                        {...AnggaranController.store.form()}
-                        resetOnSuccess
-                        className="grid grid-cols-1 gap-4 p-5 md:grid-cols-4"
-                    >
-                        {({ processing, errors }) => (
-                            <>
-                                <div className="grid gap-1.5">
-                                    <Label
-                                        className="text-sm font-medium"
-                                        htmlFor="unit_id"
-                                    >
-                                        Unit
-                                    </Label>
-                                    <NativeSelect
-                                        id="unit_id"
-                                        name="unit_id"
-                                        defaultValue={filterUnitId ?? ''}
-                                        required
-                                    >
-                                        <option value="" disabled>
-                                            Pilih unit
-                                        </option>
-                                        {units.map((unit) => (
-                                            <option
-                                                key={unit.id}
-                                                value={unit.id}
-                                            >
-                                                {unit.nama}
-                                            </option>
-                                        ))}
-                                    </NativeSelect>
-                                    <InputError message={errors.unit_id} />
-                                </div>
-                                <div className="grid gap-1.5">
-                                    <Label
-                                        className="text-sm font-medium"
-                                        htmlFor="jenis"
-                                    >
-                                        Jenis
-                                    </Label>
-                                    <NativeSelect
-                                        id="jenis"
-                                        name="jenis"
-                                        defaultValue="pengeluaran"
-                                        required
-                                    >
-                                        <option value="pemasukan">
-                                            Pemasukan
-                                        </option>
-                                        <option value="pengeluaran">
-                                            Pengeluaran
-                                        </option>
-                                    </NativeSelect>
-                                </div>
-                                <div className="grid gap-1.5">
-                                    <Label
-                                        className="text-sm font-medium"
-                                        htmlFor="kategori"
-                                    >
-                                        Kategori
-                                    </Label>
-                                    <Input
-                                        id="kategori"
-                                        name="kategori"
-                                        placeholder="SPP / Operasional / Gaji"
-                                        required
+            <Tabel
+                kolom={['Anggaran', 'Pagu dan pemakaian', 'Status', 'Aksi']}
+                kosong={
+                    filter.cari || filter.status
+                        ? 'Tidak ada RAB yang cocok dengan saringan.'
+                        : 'Belum ada RAB.'
+                }
+            >
+                {halaman.data.map((a) => (
+                    <TableRow key={a.id} className="align-top">
+                        <Sel
+                            label="Anggaran"
+                            className="min-w-56"
+                            rincian={[
+                                units.length > 1 && a.unit.nama,
+                                `${formatTanggal(a.periode_mulai)} - ${formatTanggal(a.periode_selesai)}`,
+                                a.jenis === 'pemasukan' && 'Target pemasukan',
+                                a.catatan,
+                            ]}
+                        >
+                            {a.kategori}
+                        </Sel>
+                        <Pemakaian data={a} />
+                        <TableCell
+                            data-label="Status"
+                            className="whitespace-normal"
+                        >
+                            <div className="flex flex-col items-start gap-1.5">
+                                <Status nada={STATUS_RAB[a.status]?.[1]}>
+                                    {STATUS_RAB[a.status]?.[0] ?? a.status}
+                                </Status>
+                                {a.jenis === 'pengeluaran' &&
+                                    a.status === 'disetujui' && (
+                                        <EwsBadge status={a.status_ews} />
+                                    )}
+                                {a.status === 'ditolak' &&
+                                    a.alasan_penolakan && (
+                                        <p className="max-w-60 text-sm">
+                                            Alasan: {a.alasan_penolakan}
+                                        </p>
+                                    )}
+                            </div>
+                        </TableCell>
+                        <SelAksi>
+                            {a.status === 'draft' && menyusun && (
+                                <FormDialog
+                                    tombol="Ajukan"
+                                    variant="default"
+                                    judul={`Ajukan RAB ${a.kategori}?`}
+                                    keterangan={`Pagu ${formatRupiah(a.pagu)}. Setelah diajukan, RAB tidak bisa diubah sampai diputuskan Pimpinan Yayasan.`}
+                                    form={AnggaranController.ajukan.form(a.id)}
+                                    simpan="Ya, ajukan"
+                                />
+                            )}
+                            {a.status === 'diajukan' && memutuskan && (
+                                <>
+                                    <FormDialog
+                                        tombol="Setujui"
+                                        variant="default"
+                                        judul={`Setujui RAB ${a.kategori}?`}
+                                        keterangan={`${a.unit.nama}, pagu ${formatRupiah(a.pagu)}.`}
+                                        form={AnggaranController.approve.form(
+                                            a.id,
+                                        )}
+                                        simpan="Ya, setujui"
                                     />
-                                    <InputError message={errors.kategori} />
-                                </div>
-                                <div className="grid gap-1.5">
-                                    <Label
-                                        className="text-sm font-medium"
-                                        htmlFor="pagu"
+                                    <FormDialog
+                                        tombol="Tolak"
+                                        judul={`Tolak RAB ${a.kategori}`}
+                                        keterangan={`${a.unit.nama}, pagu ${formatRupiah(a.pagu)}. Alasan ini dibaca bendahara untuk memperbaiki RAB.`}
+                                        form={AnggaranController.reject.form(
+                                            a.id,
+                                        )}
+                                        simpan="Tolak RAB"
+                                        bahaya
                                     >
-                                        Pagu
-                                    </Label>
-                                    <Input
-                                        id="pagu"
-                                        name="pagu"
-                                        type="number"
-                                        min={0}
-                                        step="0.01"
-                                        required
-                                    />
-                                    <InputError message={errors.pagu} />
-                                </div>
-                                <div className="grid gap-1.5">
-                                    <Label
-                                        className="text-sm font-medium"
-                                        htmlFor="periode_mulai"
-                                    >
-                                        Periode Mulai
-                                    </Label>
-                                    <Input
-                                        id="periode_mulai"
-                                        name="periode_mulai"
-                                        type="date"
-                                        required
-                                    />
-                                    <InputError
-                                        message={errors.periode_mulai}
-                                    />
-                                </div>
-                                <div className="grid gap-1.5">
-                                    <Label
-                                        className="text-sm font-medium"
-                                        htmlFor="periode_selesai"
-                                    >
-                                        Periode Selesai
-                                    </Label>
-                                    <Input
-                                        id="periode_selesai"
-                                        name="periode_selesai"
-                                        type="date"
-                                        required
-                                    />
-                                    <InputError
-                                        message={errors.periode_selesai}
-                                    />
-                                </div>
-                                <div className="grid gap-1.5 md:col-span-2">
-                                    <Label
-                                        className="text-sm font-medium"
-                                        htmlFor="catatan"
-                                    >
-                                        Catatan
-                                    </Label>
-                                    <Input
-                                        id="catatan"
-                                        name="catatan"
-                                        placeholder="opsional"
-                                    />
-                                </div>
-                                <div className="flex items-end">
-                                    <Button
-                                        disabled={processing}
-                                        className="w-full"
-                                    >
-                                        Tambah RAB
-                                    </Button>
-                                </div>
-                            </>
-                        )}
-                    </Form>
-                </FormPanel>
-            )}
-
-            <div className="overflow-x-auto rounded-lg border bg-card">
-                <Table className="tabel-kartu w-full text-sm">
-                    <TableHeader className="bg-muted/50 text-left">
-                        <TableRow>
-                            <TableHead className="p-3 font-medium">
-                                Unit
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Kategori
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Periode
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Pagu
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Realisasi
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Status RAB
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                EWS
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Aksi
-                            </TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {anggarans.map((a) =>
-                            editingId === a.id ? (
-                                <TableRow
-                                    key={a.id}
-                                    className="border-t bg-muted/30"
-                                >
-                                    <TableCell colSpan={8} className="p-3">
-                                        <Form
-                                            {...AnggaranController.update.form(
+                                        {({ errors }) => (
+                                            <IsianTeks
+                                                label="Alasan penolakan"
+                                                name="alasan_penolakan"
+                                                maxLength={1000}
+                                                error={errors.alasan_penolakan}
+                                            />
+                                        )}
+                                    </FormDialog>
+                                </>
+                            )}
+                            {['draft', 'ditolak'].includes(a.status) &&
+                                menyusun && (
+                                    <>
+                                        <FormDialog
+                                            tombol="Ubah"
+                                            judul={`Ubah RAB ${a.kategori}`}
+                                            keterangan={
+                                                a.status === 'ditolak'
+                                                    ? 'Setelah disimpan, RAB kembali menjadi draft dan bisa diajukan lagi.'
+                                                    : undefined
+                                            }
+                                            form={AnggaranController.update.form(
                                                 a.id,
                                             )}
-                                            onSuccess={() => setEditingId(null)}
-                                            className="grid grid-cols-1 gap-3 md:grid-cols-4"
                                         >
-                                            {({ processing, errors }) => (
-                                                <>
-                                                    <Input
-                                                        name="kategori"
-                                                        aria-label="Kategori"
-                                                        defaultValue={
-                                                            a.kategori
-                                                        }
-                                                        required
-                                                    />
-                                                    <Input
-                                                        name="pagu"
-                                                        aria-label="Pagu"
-                                                        type="number"
-                                                        min={0}
-                                                        step="0.01"
-                                                        defaultValue={a.pagu}
-                                                        required
-                                                    />
-                                                    <Input
-                                                        name="periode_mulai"
-                                                        aria-label="Periode mulai"
-                                                        type="date"
-                                                        defaultValue={
-                                                            a.periode_mulai
-                                                        }
-                                                        required
-                                                    />
-                                                    <Input
-                                                        name="periode_selesai"
-                                                        aria-label="Periode selesai"
-                                                        type="date"
-                                                        defaultValue={
-                                                            a.periode_selesai
-                                                        }
-                                                        required
-                                                    />
-                                                    <div className="flex gap-2">
-                                                        <Button
-                                                            size="sm"
-                                                            disabled={
-                                                                processing
-                                                            }
-                                                        >
-                                                            Simpan
-                                                        </Button>
-                                                        <Button
-                                                            type="button"
-                                                            size="sm"
-                                                            variant="outline"
-                                                            onClick={() =>
-                                                                setEditingId(
-                                                                    null,
-                                                                )
-                                                            }
-                                                        >
-                                                            Batal
-                                                        </Button>
-                                                    </div>
-                                                    <InputError
-                                                        message={
-                                                            Object.values(
-                                                                errors,
-                                                            )[0]
-                                                        }
-                                                    />
-                                                </>
-                                            )}
-                                        </Form>
-                                    </TableCell>
-                                </TableRow>
-                            ) : (
-                                <TableRow
-                                    key={a.id}
-                                    className="border-t align-top"
-                                >
-                                    <TableCell
-                                        data-label="Unit"
-                                        className="max-w-36 p-3 whitespace-normal"
-                                    >
-                                        {a.unit.nama}
-                                    </TableCell>
-                                    <TableCell
-                                        data-label="Kategori"
-                                        className="p-3"
-                                    >
-                                        <div>
-                                            {a.kategori}
-                                            <div className="text-xs text-muted-foreground capitalize">
-                                                {a.jenis}
-                                            </div>
-                                        </div>
-                                    </TableCell>
-                                    <TableCell
-                                        data-label="Periode"
-                                        className="p-3 text-xs"
-                                    >
-                                        <div>
-                                            {formatTanggal(a.periode_mulai)}
-                                            <div className="text-muted-foreground">
-                                                s.d.{' '}
-                                                {formatTanggal(
-                                                    a.periode_selesai,
-                                                )}
-                                            </div>
-                                        </div>
-                                    </TableCell>
-                                    <TableCell
-                                        data-label="Pagu"
-                                        className="p-3"
-                                    >
-                                        {formatRupiah(a.pagu)}
-                                    </TableCell>
-                                    <TableCell
-                                        data-label="Realisasi"
-                                        className="p-3"
-                                    >
-                                        <div>
-                                            {formatRupiah(a.realisasi)}
-                                            {Number(a.pagu) > 0 && (
-                                                <div className="text-xs text-muted-foreground">
-                                                    {Math.round(
-                                                        (a.realisasi / a.pagu) *
-                                                            100,
-                                                    )}
-                                                    % dari pagu
-                                                </div>
-                                            )}
-                                        </div>
-                                    </TableCell>
-                                    <TableCell
-                                        data-label="Status RAB"
-                                        className="p-3"
-                                    >
-                                        <Status
-                                            nada={
-                                                {
-                                                    disetujui: 'baik',
-                                                    diajukan: 'proses',
-                                                    ditolak: 'buruk',
-                                                }[a.status]
-                                            }
-                                        >
-                                            {STATUS_LABEL[a.status] ?? a.status}
-                                        </Status>
-                                        {a.alasan_penolakan && (
-                                            <div className="mt-1 max-w-48 text-xs whitespace-normal text-muted-foreground">
-                                                {a.alasan_penolakan}
-                                            </div>
-                                        )}
-                                    </TableCell>
-                                    <TableCell data-label="EWS" className="p-3">
-                                        {a.jenis === 'pengeluaran' &&
-                                            a.status === 'disetujui' && (
-                                                <EwsBadge
-                                                    status={a.status_ews}
+                                            {({ errors }) => (
+                                                <IsianRab
+                                                    errors={errors}
+                                                    awal={a}
                                                 />
                                             )}
-                                    </TableCell>
-                                    <TableCell className="p-3">
-                                        <div className="flex justify-end gap-2">
-                                            {a.status === 'draft' &&
-                                                (role === 'admin' ||
-                                                    role ===
-                                                        'bendahara_unit') && (
-                                                    <Form
-                                                        {...AnggaranController.ajukan.form(
-                                                            a.id,
-                                                        )}
-                                                    >
-                                                        {({ processing }) => (
-                                                            <Button
-                                                                size="sm"
-                                                                disabled={
-                                                                    processing
-                                                                }
-                                                            >
-                                                                Ajukan
-                                                            </Button>
-                                                        )}
-                                                    </Form>
-                                                )}
-                                            {a.status === 'diajukan' &&
-                                                role === 'pimpinan_yayasan' && (
-                                                    <div className="flex gap-2">
-                                                        <Form
-                                                            {...AnggaranController.approve.form(
-                                                                a.id,
-                                                            )}
-                                                        >
-                                                            {({
-                                                                processing,
-                                                            }) => (
-                                                                <Button
-                                                                    size="sm"
-                                                                    disabled={
-                                                                        processing
-                                                                    }
-                                                                >
-                                                                    Setujui
-                                                                </Button>
-                                                            )}
-                                                        </Form>
-                                                        <AksiDialog
-                                                            tombol="Tolak"
-                                                            variant="outline"
-                                                            judul="Tolak RAB"
-                                                            keterangan={`${a.kategori}, ${a.unit.nama}. Alasan ini dibaca bendahara untuk merevisi RAB.`}
-                                                        >
-                                                            {(tutup) => (
-                                                                <Form
-                                                                    {...AnggaranController.reject.form(
-                                                                        a.id,
-                                                                    )}
-                                                                    onSuccess={
-                                                                        tutup
-                                                                    }
-                                                                    className="grid gap-4"
-                                                                >
-                                                                    {({
-                                                                        processing,
-                                                                        errors,
-                                                                    }) => (
-                                                                        <>
-                                                                            <div className="grid gap-1.5">
-                                                                                <Label
-                                                                                    htmlFor={`alasan-${a.id}`}
-                                                                                >
-                                                                                    Alasan
-                                                                                    penolakan
-                                                                                </Label>
-                                                                                <Input
-                                                                                    id={`alasan-${a.id}`}
-                                                                                    name="alasan_penolakan"
-                                                                                    maxLength={
-                                                                                        1000
-                                                                                    }
-                                                                                    required
-                                                                                />
-                                                                                <InputError
-                                                                                    message={
-                                                                                        errors.alasan_penolakan
-                                                                                    }
-                                                                                />
-                                                                            </div>
-                                                                            <Button
-                                                                                variant="destructive"
-                                                                                disabled={
-                                                                                    processing
-                                                                                }
-                                                                            >
-                                                                                Tolak
-                                                                                RAB
-                                                                            </Button>
-                                                                        </>
-                                                                    )}
-                                                                </Form>
-                                                            )}
-                                                        </AksiDialog>
-                                                    </div>
-                                                )}
-                                            {['draft', 'ditolak'].includes(
-                                                a.status,
-                                            ) &&
-                                                (role === 'admin' ||
-                                                    role ===
-                                                        'bendahara_unit') && (
-                                                    <Button
-                                                        size="sm"
-                                                        variant="outline"
-                                                        onClick={() =>
-                                                            setEditingId(a.id)
-                                                        }
-                                                    >
-                                                        Ubah
-                                                    </Button>
-                                                )}
-                                            {['draft', 'ditolak'].includes(
-                                                a.status,
-                                            ) &&
-                                                (role === 'admin' ||
-                                                    role ===
-                                                        'bendahara_unit') && (
-                                                    <HapusDialog
-                                                        form={AnggaranController.destroy.form(
-                                                            a.id,
-                                                        )}
-                                                        pesan={`Hapus RAB ${a.kategori}?`}
-                                                    />
-                                                )}
-                                        </div>
-                                    </TableCell>
-                                </TableRow>
-                            ),
-                        )}
-                        {anggarans.length === 0 && (
-                            <TableRow>
-                                <TableCell
-                                    className="p-3 text-muted-foreground"
-                                    colSpan={8}
-                                >
-                                    {filter.cari || filter.status
-                                        ? 'Tidak ada data yang cocok dengan filter.'
-                                        : 'Belum ada RAB.'}
-                                </TableCell>
-                            </TableRow>
-                        )}
-                    </TableBody>
-                </Table>
-            </div>
+                                        </FormDialog>
+                                        <HapusDialog
+                                            form={AnggaranController.destroy.form(
+                                                a.id,
+                                            )}
+                                            pesan={`Hapus RAB ${a.kategori}?`}
+                                        />
+                                    </>
+                                )}
+                        </SelAksi>
+                    </TableRow>
+                ))}
+            </Tabel>
             <Pagination links={halaman.links} />
         </div>
     );
 }
+
+/** Isian yang sama untuk menyusun dan mengubah RAB; periode awalnya satu tahun berjalan. */
+function IsianRab({ errors, awal, tahun }) {
+    return (
+        <>
+            <IsianTeks
+                label="Kategori"
+                name="kategori"
+                placeholder="Contoh: Operasional"
+                defaultValue={awal?.kategori}
+                error={errors.kategori}
+            />
+            <IsianRupiah
+                label="Pagu (batas anggaran)"
+                name="pagu"
+                defaultValue={awal?.pagu}
+                error={errors.pagu}
+            />
+            <IsianTeks
+                label="Mulai berlaku"
+                name="periode_mulai"
+                type="date"
+                defaultValue={
+                    awal?.periode_mulai.slice(0, 10) ?? `${tahun}-01-01`
+                }
+                error={errors.periode_mulai}
+            />
+            <IsianTeks
+                label="Sampai"
+                name="periode_selesai"
+                type="date"
+                defaultValue={
+                    awal?.periode_selesai.slice(0, 10) ?? `${tahun}-12-31`
+                }
+                error={errors.periode_selesai}
+            />
+            <IsianTeks
+                label="Catatan"
+                name="catatan"
+                opsional
+                defaultValue={awal?.catatan ?? ''}
+                error={errors.catatan}
+            />
+        </>
+    );
+}
+
+function Pemakaian({ data: a }) {
+    const persen = Number(a.pagu) > 0 ? (a.realisasi / a.pagu) * 100 : 0;
+    const warna =
+        a.jenis === 'pengeluaran'
+            ? STATUS_ANGGARAN.find((s) => s.key === a.status_ews)?.batang
+            : undefined;
+
+    return (
+        <TableCell
+            data-label="Pagu"
+            className="tabular min-w-56 whitespace-normal"
+        >
+            <div>
+                <div className="font-semibold">{formatRupiah(a.pagu)}</div>
+                {a.status === 'disetujui' && (
+                    <>
+                        <div
+                            aria-hidden="true"
+                            className="my-1.5 h-2.5 min-w-40 overflow-hidden rounded-full bg-muted"
+                        >
+                            <div
+                                className={cn(
+                                    'h-full rounded-full',
+                                    warna ?? 'bg-primary',
+                                )}
+                                style={{ width: `${Math.min(persen, 100)}%` }}
+                            />
+                        </div>
+                        <div className="text-sm text-muted-foreground">
+                            {a.jenis === 'pengeluaran'
+                                ? 'Terpakai'
+                                : 'Tercapai'}{' '}
+                            {formatRupiah(a.realisasi)} ({Math.round(persen)}%)
+                        </div>
+                    </>
+                )}
+            </div>
+        </TableCell>
+    );
+}
+
 AnggaranIndex.layout = {
     breadcrumbs: [
-        {
-            title: 'Dashboard',
-            href: dashboard(),
-        },
-        {
-            title: 'RAB / Anggaran',
-            href: anggaranIndex(),
-        },
+        { title: 'Dashboard', href: dashboard() },
+        { title: 'RAB / Anggaran', href: anggaranIndex() },
     ],
 };

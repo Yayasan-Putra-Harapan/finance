@@ -52,11 +52,6 @@ class DashboardController extends Controller
             'totalPengeluaranBulanIni' => (float) Transaksi::query()->where('jenis', 'keluar')->whereBetween('tanggal', $rentang)->sum('nominal'),
             'totalSaldoKasBank' => (float) KasBankAccount::query()->sum('saldo'),
             'rabMenungguPersetujuan' => Anggaran::query()->where('status', 'diajukan')->count(),
-            'unitKritisAtauMelebihi' => Anggaran::query()
-                ->where('jenis', 'pengeluaran')
-                ->where('status', 'disetujui')
-                ->whereIn('status_ews', ['kritis', 'melebihi_anggaran'])
-                ->count(),
         ];
     }
 
@@ -76,12 +71,6 @@ class DashboardController extends Controller
             'totalSaldoKasBank' => (float) KasBankAccount::query()->where('unit_id', $unitId)->sum('saldo'),
             'tagihanBelumLunas' => TagihanSiswa::query()->where('unit_id', $unitId)->where('status', '!=', 'lunas')->count(),
             'rabDraft' => Anggaran::query()->where('unit_id', $unitId)->where('status', 'draft')->count(),
-            'unitKritisAtauMelebihi' => Anggaran::query()
-                ->where('unit_id', $unitId)
-                ->where('jenis', 'pengeluaran')
-                ->where('status', 'disetujui')
-                ->whereIn('status_ews', ['kritis', 'melebihi_anggaran'])
-                ->count(),
         ];
     }
 
@@ -133,15 +122,9 @@ class DashboardController extends Controller
             $kategori = $kategori->take(5)->push(['kategori' => 'Lainnya', 'total' => $kategori->skip(5)->sum('total')]);
         }
 
-        $statusEws = Anggaran::query()
-            ->tap($batas)
-            ->where('jenis', 'pengeluaran')
-            ->where('status', 'disetujui')
-            ->tap($tahunIni)
-            ->get(['status_ews'])
-            ->countBy(fn (Anggaran $a) => $a->status_ews ?? 'aman');
-
-        $serapan = Anggaran::query()
+        // Satu baris per RAB pengeluaran, yang paling gawat di atas.
+        $urutan = ['melebihi_anggaran' => 0, 'kritis' => 1, 'waspada' => 2, 'aman' => 3];
+        $anggaranBerjalan = Anggaran::query()
             ->tap($batas)
             ->with('unit:id,nama')
             ->withSum('transaksis as terpakai', 'nominal')
@@ -149,12 +132,15 @@ class DashboardController extends Controller
             ->where('status', 'disetujui')
             ->tap($tahunIni)
             ->get()
-            ->groupBy(fn (Anggaran $a) => $yayasan ? $a->unit->nama : $a->kategori)
-            ->map(fn ($rows, $label) => [
-                'label' => $label,
-                'pagu' => (float) $rows->sum('pagu'),
-                'realisasi' => (float) $rows->sum('terpakai'),
+            ->map(fn (Anggaran $a) => [
+                'id' => $a->id,
+                'unit' => $a->unit->nama,
+                'kategori' => $a->kategori,
+                'pagu' => (float) $a->pagu,
+                'realisasi' => (float) $a->getAttribute('terpakai'),
+                'status' => $a->status_ews ?? 'aman',
             ])
+            ->sortBy(fn (array $a) => [$urutan[$a['status']] ?? 3, $a['pagu'] > 0 ? -$a['realisasi'] / $a['pagu'] : 0])
             ->values();
 
         $tagihan = TagihanSiswa::query()->tap($batas)->where('status', '!=', 'lunas')->whereDate('jatuh_tempo', '<', $hari);
@@ -164,8 +150,7 @@ class DashboardController extends Controller
         return [
             'arusKas' => $arusKas,
             'pengeluaranKategori' => $kategori,
-            'statusEws' => $statusEws,
-            'serapan' => $serapan,
+            'anggaranBerjalan' => $anggaranBerjalan,
             'kewajiban' => [
                 'tagihanLewat' => ['jumlah' => (clone $tagihan)->count(), 'total' => (float) $tagihan->sum('sisa_tagihan')],
                 'hutangLewat' => ['jumlah' => (clone $hutang)->count(), 'total' => (float) $hutang->sum('nominal')],

@@ -7,7 +7,6 @@ use App\Http\Controllers\Concerns\ScopesToUnit;
 use App\Http\Controllers\Controller;
 use App\Models\KasBankAccount;
 use App\Models\Transaksi;
-use App\Models\Unit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -27,7 +26,7 @@ class KasBankAccountController extends Controller
                 ->when($unitId, fn ($q) => $q->where('unit_id', $unitId))
                 ->orderBy('nama')
                 ->get(),
-            'units' => Unit::query()->orderBy('nama')->get(['id', 'nama']),
+            'units' => $this->unitTerlihat($request),
             'filterUnitId' => $unitId,
         ]);
     }
@@ -39,7 +38,7 @@ class KasBankAccountController extends Controller
             'nama' => ['required', 'string', 'max:255'],
             'jenis' => ['required', 'in:kas,bank'],
             'nomor_rekening' => ['nullable', 'string', 'max:100'],
-            'saldo' => ['required', 'numeric', 'min:0'],
+            'saldo' => ['required', 'numeric', 'min:0', 'max:9999999999999'],
         ]);
 
         $this->authorizeUnit($request, (int) $data['unit_id']);

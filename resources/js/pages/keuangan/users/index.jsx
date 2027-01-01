@@ -1,351 +1,179 @@
-import { Form, Head } from '@inertiajs/react';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
-import { Label } from '@/components/ui/label';
+import { Head } from '@inertiajs/react';
 import { useState } from 'react';
 import UserController from '@/actions/App/Http/Controllers/Keuangan/UserController';
+import {
+    BarisTambah,
+    FormDialog,
+    FormTambah,
+    HapusDialog,
+    Sel,
+    SelAksi,
+    Tabel,
+} from '@/components/data-page';
 import Heading from '@/components/heading';
-import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { NativeSelect } from '@/components/ui/native-select';
-import { FormPanel, HapusDialog } from '@/components/data-page';
+import { IsianPilih, IsianTeks } from '@/components/isian';
+import { TableRow } from '@/components/ui/table';
 import { dashboard } from '@/routes';
 import { index as usersIndex } from '@/routes/keuangan/users';
-const ROLE_LABEL = {
-    admin: 'Admin Sistem',
-    pimpinan_yayasan: 'Pimpinan Yayasan',
-    bendahara_yayasan: 'Bendahara Yayasan',
-    bendahara_unit: 'Bendahara Unit',
+
+const PERAN = {
+    admin: ['Admin Sistem', 'Mengatur semua data dan pengaturan sistem.'],
+    pimpinan_yayasan: [
+        'Pimpinan Yayasan',
+        'Menyetujui RAB dan melihat laporan seluruh unit.',
+    ],
+    bendahara_yayasan: [
+        'Bendahara Yayasan',
+        'Mencatat transaksi dan melihat laporan seluruh unit.',
+    ],
+    bendahara_unit: [
+        'Bendahara Unit',
+        'Menyusun RAB dan mencatat transaksi untuk satu unit.',
+    ],
 };
+
 export default function UsersIndex({ users, units, roles, karyawans }) {
-    const [editingId, setEditingId] = useState(null);
     return (
-        <div className="flex flex-1 flex-col gap-6 p-4">
+        <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
             <Head title="Pengguna" />
 
-            <Heading
-                title="Pengelolaan Pengguna"
-                description="Kelola akun dan peran pengguna sistem."
-            />
+            <Heading title="Pengguna" />
 
-            <FormPanel judul="Tambah pengguna">
-                <Form
-                    {...UserController.store.form()}
-                    resetOnSuccess
-                    className="grid grid-cols-1 gap-4 p-5 md:grid-cols-5"
+            <BarisTambah>
+                <FormTambah
+                    judul="Tambah pengguna"
+                    tombol="Simpan pengguna"
+                    form={UserController.store.form()}
                 >
-                    {({ processing, errors }) => (
+                    {({ errors }) => (
                         <>
-                            <div className="grid gap-1.5">
-                                <Label
-                                    className="text-sm font-medium"
-                                    htmlFor="name"
-                                >
-                                    Nama
-                                </Label>
-                                <Input
-                                    id="name"
-                                    name="name"
-                                    placeholder={
-                                        karyawans.length
-                                            ? 'otomatis dari master data'
-                                            : ''
-                                    }
-                                    required={karyawans.length === 0}
-                                />
-                                <InputError message={errors.name} />
-                            </div>
-                            <div className="grid gap-1.5">
-                                <Label
-                                    className="text-sm font-medium"
-                                    htmlFor="email"
-                                >
-                                    Email
-                                </Label>
-                                <Input
-                                    id="email"
-                                    name="email"
-                                    type="email"
-                                    list="daftar_karyawan"
-                                    required
-                                />
-                                <datalist id="daftar_karyawan">
-                                    {karyawans.map((k) => (
-                                        <option key={k.email} value={k.email}>
-                                            {k.nama_pegawai}
-                                        </option>
-                                    ))}
-                                </datalist>
-                                <InputError message={errors.email} />
-                            </div>
-                            <div className="grid gap-1.5">
-                                <Label
-                                    className="text-sm font-medium"
-                                    htmlFor="password"
-                                >
-                                    Password
-                                </Label>
-                                <Input
-                                    id="password"
-                                    name="password"
-                                    type="password"
-                                    minLength={8}
-                                    required
-                                />
-                                <InputError message={errors.password} />
-                            </div>
-                            <div className="grid gap-1.5">
-                                <Label
-                                    className="text-sm font-medium"
-                                    htmlFor="role"
-                                >
-                                    Peran
-                                </Label>
-                                <NativeSelect
-                                    id="role"
-                                    name="role"
-                                    defaultValue="bendahara_unit"
-                                    required
-                                >
-                                    {roles.map((role) => (
-                                        <option key={role} value={role}>
-                                            {ROLE_LABEL[role] ?? role}
-                                        </option>
-                                    ))}
-                                </NativeSelect>
-                                <InputError message={errors.role} />
-                            </div>
-                            <div className="grid gap-1.5">
-                                <Label
-                                    className="text-sm font-medium"
-                                    htmlFor="unit_id"
-                                >
-                                    Unit (untuk Bendahara Unit)
-                                </Label>
-                                <NativeSelect
-                                    id="unit_id"
-                                    name="unit_id"
-                                    defaultValue=""
-                                >
-                                    <option value="">-</option>
-                                    {units.map((unit) => (
-                                        <option key={unit.id} value={unit.id}>
-                                            {unit.nama}
-                                        </option>
-                                    ))}
-                                </NativeSelect>
-                                <InputError message={errors.unit_id} />
-                            </div>
-                            <div className="flex items-end md:col-span-5">
-                                <Button disabled={processing}>
-                                    Tambah Pengguna
-                                </Button>
-                            </div>
+                            <IsianTeks
+                                label="Email"
+                                name="email"
+                                type="email"
+                                list="daftar_karyawan"
+                                error={errors.email}
+                            />
+                            <datalist id="daftar_karyawan">
+                                {karyawans.map((k) => (
+                                    <option key={k.email} value={k.email}>
+                                        {k.nama_pegawai}
+                                    </option>
+                                ))}
+                            </datalist>
+                            <IsianTeks
+                                label="Nama"
+                                name="name"
+                                opsional={karyawans.length > 0}
+                                error={errors.name}
+                            />
+                            <IsianTeks
+                                label="Kata sandi"
+                                name="password"
+                                type="password"
+                                autoComplete="new-password"
+                                minLength={8}
+                                bantuan="Paling sedikit 8 karakter."
+                                error={errors.password}
+                            />
+                            <PeranUnit
+                                errors={errors}
+                                roles={roles}
+                                units={units}
+                            />
                         </>
                     )}
-                </Form>
-            </FormPanel>
+                </FormTambah>
+            </BarisTambah>
 
-            <div className="overflow-x-auto rounded-lg border bg-card">
-                <Table className="tabel-kartu w-full text-sm">
-                    <TableHeader className="bg-muted/50 text-left">
-                        <TableRow>
-                            <TableHead className="p-3 font-medium">
-                                Nama
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Email
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Peran
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Unit
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Aksi
-                            </TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {users.map((user) =>
-                            editingId === user.id ? (
-                                <TableRow
-                                    key={user.id}
-                                    className="border-t bg-muted/30"
-                                >
-                                    <TableCell colSpan={5} className="p-3">
-                                        <Form
-                                            {...UserController.update.form(
-                                                user.id,
-                                            )}
-                                            onSuccess={() => setEditingId(null)}
-                                            className="grid grid-cols-1 gap-3 md:grid-cols-5"
-                                        >
-                                            {({ processing, errors }) => (
-                                                <>
-                                                    <Input
-                                                        name="name"
-                                                        defaultValue={user.name}
-                                                        required
-                                                    />
-                                                    <Input
-                                                        name="email"
-                                                        type="email"
-                                                        defaultValue={
-                                                            user.email
-                                                        }
-                                                        required
-                                                    />
-                                                    <NativeSelect
-                                                        name="role"
-                                                        defaultValue={user.role}
-                                                        required
-                                                    >
-                                                        {roles.map((role) => (
-                                                            <option
-                                                                key={role}
-                                                                value={role}
-                                                            >
-                                                                {ROLE_LABEL[
-                                                                    role
-                                                                ] ?? role}
-                                                            </option>
-                                                        ))}
-                                                    </NativeSelect>
-                                                    <NativeSelect
-                                                        name="unit_id"
-                                                        defaultValue={
-                                                            user.unit?.id ?? ''
-                                                        }
-                                                    >
-                                                        <option value="">
-                                                            -
-                                                        </option>
-                                                        {units.map((unit) => (
-                                                            <option
-                                                                key={unit.id}
-                                                                value={unit.id}
-                                                            >
-                                                                {unit.nama}
-                                                            </option>
-                                                        ))}
-                                                    </NativeSelect>
-                                                    <div className="flex gap-2">
-                                                        <Button
-                                                            size="sm"
-                                                            disabled={
-                                                                processing
-                                                            }
-                                                        >
-                                                            Simpan
-                                                        </Button>
-                                                        <Button
-                                                            type="button"
-                                                            size="sm"
-                                                            variant="outline"
-                                                            onClick={() =>
-                                                                setEditingId(
-                                                                    null,
-                                                                )
-                                                            }
-                                                        >
-                                                            Batal
-                                                        </Button>
-                                                    </div>
-                                                    <InputError
-                                                        message={
-                                                            errors.name ??
-                                                            errors.email ??
-                                                            errors.role ??
-                                                            errors.unit_id
-                                                        }
-                                                    />
-                                                </>
-                                            )}
-                                        </Form>
-                                    </TableCell>
-                                </TableRow>
-                            ) : (
-                                <TableRow key={user.id} className="border-t">
-                                    <TableCell
-                                        data-label="Nama"
-                                        className="p-3"
-                                    >
-                                        {user.name}
-                                    </TableCell>
-                                    <TableCell
-                                        data-label="Email"
-                                        className="p-3"
-                                    >
-                                        {user.email}
-                                    </TableCell>
-                                    <TableCell
-                                        data-label="Peran"
-                                        className="p-3"
-                                    >
-                                        {ROLE_LABEL[user.role] ?? user.role}
-                                    </TableCell>
-                                    <TableCell
-                                        data-label="Unit"
-                                        className="p-3"
-                                    >
-                                        {user.unit?.nama ?? '-'}
-                                    </TableCell>
-                                    <TableCell className="p-3">
-                                        <div className="flex items-center gap-2">
-                                            <Button
-                                                size="sm"
-                                                variant="outline"
-                                                onClick={() =>
-                                                    setEditingId(user.id)
-                                                }
-                                            >
-                                                Ubah
-                                            </Button>
-                                            <HapusDialog
-                                                form={UserController.destroy.form(
-                                                    user.id,
-                                                )}
-                                                pesan={`Hapus pengguna ${user.name}?`}
-                                            />
-                                        </div>
-                                    </TableCell>
-                                </TableRow>
-                            ),
-                        )}
-                        {users.length === 0 && (
-                            <TableRow>
-                                <TableCell
-                                    className="p-3 text-muted-foreground"
-                                    colSpan={5}
-                                >
-                                    Belum ada pengguna.
-                                </TableCell>
-                            </TableRow>
-                        )}
-                    </TableBody>
-                </Table>
-            </div>
+            <Tabel
+                kolom={['Pengguna', 'Peran', 'Aksi']}
+                kosong="Belum ada pengguna."
+            >
+                {users.map((u) => (
+                    <TableRow key={u.id}>
+                        <Sel label="Pengguna" rincian={[u.email]}>
+                            {u.name}
+                        </Sel>
+                        <Sel label="Peran" rincian={[u.unit?.nama]}>
+                            {PERAN[u.role]?.[0] ?? u.role}
+                        </Sel>
+                        <SelAksi>
+                            <FormDialog
+                                tombol="Ubah"
+                                judul={`Ubah ${u.name}`}
+                                form={UserController.update.form(u.id)}
+                            >
+                                {({ errors }) => (
+                                    <>
+                                        <IsianTeks
+                                            label="Nama"
+                                            name="name"
+                                            defaultValue={u.name}
+                                            error={errors.name}
+                                        />
+                                        <IsianTeks
+                                            label="Email"
+                                            name="email"
+                                            type="email"
+                                            defaultValue={u.email}
+                                            error={errors.email}
+                                        />
+                                        <PeranUnit
+                                            errors={errors}
+                                            roles={roles}
+                                            units={units}
+                                            awal={u}
+                                        />
+                                    </>
+                                )}
+                            </FormDialog>
+                            <HapusDialog
+                                form={UserController.destroy.form(u.id)}
+                                pesan={`Hapus pengguna ${u.name}?`}
+                            />
+                        </SelAksi>
+                    </TableRow>
+                ))}
+            </Tabel>
         </div>
     );
 }
+
+/** Unit hanya ditanyakan untuk Bendahara Unit. */
+function PeranUnit({ errors, roles, units, awal }) {
+    const [peran, setPeran] = useState(awal?.role ?? 'bendahara_unit');
+
+    return (
+        <>
+            <IsianPilih
+                label="Peran"
+                name="role"
+                value={peran}
+                onChange={(e) => setPeran(e.target.value)}
+                items={roles.map((r) => [r, PERAN[r]?.[0] ?? r])}
+                bantuan={PERAN[peran]?.[1]}
+                error={errors.role}
+            />
+            {peran === 'bendahara_unit' ? (
+                <IsianPilih
+                    label="Unit"
+                    name="unit_id"
+                    kosong="Pilih unit"
+                    items={units.map((u) => [u.id, u.nama])}
+                    defaultValue={awal?.unit?.id ?? ''}
+                    error={errors.unit_id}
+                />
+            ) : (
+                <input type="hidden" name="unit_id" value="" />
+            )}
+        </>
+    );
+}
+
 UsersIndex.layout = {
     breadcrumbs: [
-        {
-            title: 'Dashboard',
-            href: dashboard(),
-        },
-        {
-            title: 'Pengguna',
-            href: usersIndex(),
-        },
+        { title: 'Dashboard', href: dashboard() },
+        { title: 'Pengguna', href: usersIndex() },
     ],
 };

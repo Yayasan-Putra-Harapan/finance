@@ -38,7 +38,6 @@ export default function ConfirmPassword() {
                             <PasswordInput
                                 id="password"
                                 name="password"
-                                placeholder="Kata sandi"
                                 autoComplete="current-password"
                                 autoFocus
                             />
@@ -48,12 +47,13 @@ export default function ConfirmPassword() {
 
                         <div className="flex items-center">
                             <Button
-                                className="w-full"
+                                size="lg"
+                                className="w-full text-base"
                                 disabled={processing}
                                 data-test="confirm-password-button"
                             >
                                 {processing && <Spinner />}
-                                Konfirmasi kata sandi
+                                Lanjutkan
                             </Button>
                         </div>
                     </div>
@@ -63,6 +63,6 @@ export default function ConfirmPassword() {
     );
 }
 ConfirmPassword.layout = {
-    title: 'Konfirmasi kata sandi',
-    description: 'Area ini dilindungi. Masukkan kata sandi untuk melanjutkan.',
+    title: 'Masukkan kata sandi lagi',
+    description: 'Untuk membuka pengaturan keamanan.',
 };

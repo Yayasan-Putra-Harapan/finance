@@ -2,6 +2,7 @@ import { Form } from '@inertiajs/react';
 import { ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import Heading from '@/components/heading';
+import { Pesan } from '@/components/pesan';
 import TwoFactorRecoveryCodes from '@/components/two-factor-recovery-codes';
 import TwoFactorSetupModal from '@/components/two-factor-setup-modal';
 import { Button } from '@/components/ui/button';
@@ -34,17 +35,12 @@ export default function ManageTwoFactor(props) {
     }
     return (
         <div className="space-y-6">
-            <Heading
-                variant="small"
-                title="Autentikasi dua faktor"
-                description="Tambahkan kode dari ponsel saat masuk"
-            />
+            <Heading variant="small" title="Kode tambahan dari ponsel (2FA)" />
             {twoFactorEnabled ? (
                 <div className="flex flex-col items-start justify-start space-y-4">
-                    <p className="text-sm text-muted-foreground">
-                        Saat masuk Anda diminta PIN acak dari aplikasi
-                        autentikator di ponsel.
-                    </p>
+                    <Pesan>
+                        Aktif. Setiap masuk, Anda diminta kode dari ponsel.
+                    </Pesan>
 
                     <div className="relative inline">
                         <Form {...disable.form()}>
@@ -68,10 +64,9 @@ export default function ManageTwoFactor(props) {
                 </div>
             ) : (
                 <div className="flex flex-col items-start justify-start space-y-4">
-                    <p className="text-sm text-muted-foreground">
-                        Setelah diaktifkan, saat masuk Anda diminta PIN dari
-                        aplikasi autentikator di ponsel.
-                    </p>
+                    <Pesan nada="waspada">
+                        Belum aktif. Akun hanya dijaga kata sandi.
+                    </Pesan>
 
                     <div>
                         {hasSetupData ? (

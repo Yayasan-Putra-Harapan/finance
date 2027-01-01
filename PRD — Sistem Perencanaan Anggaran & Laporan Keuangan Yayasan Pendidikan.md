@@ -104,18 +104,18 @@ Pertanyaan terbuka yang perlu dikonfirmasi:
 
 ## Kebutuhan Fungsional — Early Warning System
 
-Sistem mengklasifikasikan status serapan anggaran per kategori dan unit berdasarkan **rasio proyeksi terhadap pagu** (menggabungkan realisasi berjalan dengan proyeksi SES bulan berikutnya):
+Sistem mengklasifikasikan status serapan anggaran per kategori dan unit berdasarkan **rasio proyeksi terhadap pagu** (menggabungkan realisasi sampai akhir bulan lengkap terakhir dengan proyeksi SES bulan berikutnya):
 
 ```latex
-\text{Rasio Proyeksi} = \frac{\text{Realisasi Berjalan} + \text{Proyeksi SES}}{\text{Total Pagu Anggaran}}
+\text{Rasio Proyeksi} = \frac{\text{Realisasi s.d. Bulan Lengkap Terakhir} + \text{Proyeksi SES}}{\text{Total Pagu Anggaran}}
 ```
 
 | Rasio Proyeksi                        | Status            |
 | ------------------------------------- | ----------------- |
 | < 0.80 (< 80%)                        | Aman              |
 | 0.80 – 0.89 (80% – < 90%)             | Waspada           |
-| 0.90 – 0.99 (90% – < 100%)            | Kritis            |
-| ≥ 1.00 (≥ 100%) atau realisasi > pagu | Melebihi Anggaran |
+| 0.90 – 1.00 (90% – 100%)              | Kritis            |
+| > 1.00 (> 100%) atau realisasi > pagu | Melebihi Anggaran |
 
 Apabila riwayat transaksi pengeluaran belum mencapai 6 bulan (sehingga proyeksi SES belum tersedia), sistem menggunakan **rasio serapan terhadap expected pace waktu** sebagai cadangan:
 

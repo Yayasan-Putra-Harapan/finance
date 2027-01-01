@@ -114,7 +114,7 @@ function Sidebar({
     return <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
         <SheetHeader className="sr-only">
           <SheetTitle>Sidebar</SheetTitle>
-          <SheetDescription>Displays the mobile sidebar.</SheetDescription>
+          <SheetDescription>Menu utama</SheetDescription>
         </SheetHeader>
         <SheetContent data-sidebar="sidebar" data-slot="sidebar" data-mobile="true" className="bg-sidebar text-sidebar-foreground w-(--sidebar-width) p-0 [&>button]:hidden" style={{
         "--sidebar-width": SIDEBAR_WIDTH_MOBILE
@@ -150,7 +150,7 @@ function SidebarTrigger({
     toggleSidebar();
   }} {...props}>
       {isMobile || state === "collapsed" ? <PanelLeftOpenIcon /> : <PanelLeftCloseIcon />}
-      <span className="sr-only">Toggle sidebar</span>
+      <span className="sr-only">Buka atau tutup menu</span>
     </Button>;
 }
 function SidebarRail({

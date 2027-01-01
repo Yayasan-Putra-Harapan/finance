@@ -14,6 +14,15 @@ export function formatRupiah(value) {
     }).format(Number(value));
 }
 
+/** 58646000 => "Rp 58,6 juta"; untuk ringkasan, angka lengkapnya tetap ada di laporan. */
+export function rupiahSingkat(value) {
+    return `Rp ${new Intl.NumberFormat('id-ID', {
+        notation: 'compact',
+        compactDisplay: 'long',
+        maximumFractionDigits: 1,
+    }).format(Number(value))}`;
+}
+
 // Tanggal lokal "YYYY-MM-DD"; toISOString() memakai UTC dan mundur sehari sebelum jam 07.00 WIB.
 export function hariIni() {
     return new Date().toLocaleDateString('sv-SE');

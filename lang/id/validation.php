@@ -60,6 +60,15 @@ return [
     'unique' => ':Attribute sudah dipakai.',
     'url' => ':Attribute harus berupa URL yang benar.',
 
+    'custom' => [
+        'nominal' => ['max' => 'Angkanya terlalu besar. Periksa lagi jumlah nolnya.'],
+        'pagu' => ['max' => 'Angkanya terlalu besar. Periksa lagi jumlah nolnya.'],
+        'gaji_pokok' => ['max' => 'Angkanya terlalu besar. Periksa lagi jumlah nolnya.'],
+        'tunjangan' => ['max' => 'Angkanya terlalu besar. Periksa lagi jumlah nolnya.'],
+        'potongan' => ['max' => 'Angkanya terlalu besar. Periksa lagi jumlah nolnya.'],
+        'saldo' => ['max' => 'Angkanya terlalu besar. Periksa lagi jumlah nolnya.'],
+    ],
+
     'attributes' => [
         'alasan_penolakan' => 'alasan penolakan',
         'anggaran_id' => 'RAB',

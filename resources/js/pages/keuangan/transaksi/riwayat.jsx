@@ -1,136 +1,110 @@
 import { Head } from '@inertiajs/react';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { Sel, Tabel } from '@/components/data-page';
 import Heading from '@/components/heading';
 import { Pagination } from '@/components/pagination';
+import { TableCell, TableRow } from '@/components/ui/table';
 import { UnitFilter } from '@/components/unit-filter';
+import { formatRupiah, formatTanggal } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { index as transaksiIndex, riwayat } from '@/routes/keuangan/transaksi';
 
 const KOLOM = {
     kategori: 'Kategori',
-    nominal: 'Nominal',
+    nominal: 'Jumlah',
     tanggal: 'Tanggal',
     keterangan: 'Keterangan',
-    kas_bank_account_id: 'Akun',
+    kas_bank_account_id: 'Kas atau bank',
     anggaran_id: 'RAB',
     vendor_id: 'Vendor',
-    metode_pembayaran_id: 'Metode',
+    metode_pembayaran_id: 'Cara pembayaran',
     jenis: 'Jenis',
 };
 
-// Tanggal tersimpan sebagai timestamp ISO; tampilkan tanggalnya saja.
-const nilai = (v) => String(v ?? '-').replace(/^(\d{4}-\d{2}-\d{2})T.*$/, '$1');
+// Riwayat menyimpan tanggal sebagai waktu UTC ("2026-12-17T17:00:00Z" berarti 18 Desember di WIB).
+const hari = (v) =>
+    formatTanggal(
+        String(v).includes('T')
+            ? new Date(v).toLocaleDateString('sv-SE')
+            : String(v),
+    );
 
-function ringkas(r) {
+function nilai(kolom, v) {
+    if (v === null || v === undefined || v === '') {
+        return 'kosong';
+    }
+
+    if (kolom === 'nominal') {
+        return formatRupiah(v);
+    }
+
+    if (kolom === 'tanggal') {
+        return hari(v);
+    }
+
+    return kolom.endsWith('_id') ? `nomor ${v}` : String(v);
+}
+
+function kalimat(r) {
     const p = r.perubahan ?? {};
 
     if (r.aksi === 'diubah') {
-        return Object.entries(p)
-            .map(
-                ([k, v]) =>
-                    `${KOLOM[k] ?? k}: ${nilai(v.dari)} → ${nilai(v.menjadi)}`,
-            )
-            .join('; ');
+        return Object.entries(p).map(
+            ([k, v]) =>
+                `${KOLOM[k] ?? k}: dari ${nilai(k, v.dari)} menjadi ${nilai(k, v.menjadi)}`,
+        );
     }
 
-    return `${p.jenis ?? ''} ${p.kategori ?? ''} ${p.nominal ?? ''} (${nilai(p.tanggal)})`;
+    return [
+        [
+            p.jenis && (p.jenis === 'masuk' ? 'Pemasukan' : 'Pengeluaran'),
+            p.kategori,
+            p.nominal && formatRupiah(p.nominal),
+            p.tanggal && hari(p.tanggal),
+        ]
+            .filter(Boolean)
+            .join(', '),
+    ];
 }
 
 export default function TransaksiRiwayat({ riwayats, units, filterUnitId }) {
     return (
-        <div className="flex flex-1 flex-col gap-6 p-4">
+        <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
             <Head title="Riwayat Transaksi" />
+
             <Heading
                 title="Riwayat Perubahan Transaksi"
-                description="Jejak audit: siapa menambah, mengubah, atau menghapus transaksi, termasuk yang sudah dihapus."
+                actions={<UnitFilter units={units} value={filterUnitId} />}
             />
-            <UnitFilter
-                units={units}
-                value={filterUnitId}
-                action={riwayat().url}
-            />
-            <div className="overflow-x-auto rounded-lg border bg-card">
-                <Table className="tabel-kartu w-full text-sm">
-                    <TableHeader className="bg-muted/50 text-left">
-                        <TableRow>
-                            <TableHead className="p-3 font-medium">
-                                Waktu
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Unit
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Transaksi
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Aksi
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Oleh
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Perubahan
-                            </TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {riwayats.data.map((r) => (
-                            <TableRow key={r.id} className="border-t">
-                                <TableCell
-                                    data-label="Waktu"
-                                    className="p-3 text-xs"
-                                >
-                                    {new Date(r.created_at).toLocaleString(
-                                        'id-ID',
-                                    )}
-                                </TableCell>
-                                <TableCell data-label="Unit" className="p-3">
-                                    {r.unit?.nama ?? '-'}
-                                </TableCell>
-                                <TableCell
-                                    data-label="Transaksi"
-                                    className="p-3"
-                                >
-                                    #{r.transaksi_id}
-                                </TableCell>
-                                <TableCell className="p-3 font-medium capitalize">
-                                    {r.aksi}
-                                </TableCell>
-                                <TableCell data-label="Oleh" className="p-3">
-                                    {r.user?.name ?? '-'}
-                                </TableCell>
-                                <TableCell
-                                    data-label="Perubahan"
-                                    className="p-3 text-xs text-muted-foreground"
-                                >
-                                    {ringkas(r)}
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                        {riwayats.data.length === 0 && (
-                            <TableRow>
-                                <TableCell
-                                    className="p-3 text-muted-foreground"
-                                    colSpan={6}
-                                >
-                                    Belum ada riwayat.
-                                </TableCell>
-                            </TableRow>
-                        )}
-                    </TableBody>
-                </Table>
-            </div>
+
+            <Tabel
+                kolom={['Waktu', 'Yang terjadi', 'Oleh']}
+                kosong="Belum ada riwayat."
+            >
+                {riwayats.data.map((r) => (
+                    <TableRow key={r.id} className="align-top">
+                        <TableCell data-label="Waktu">
+                            {new Date(r.created_at).toLocaleString('id-ID', {
+                                dateStyle: 'medium',
+                                timeStyle: 'short',
+                            })}
+                        </TableCell>
+                        <Sel
+                            label="Yang terjadi"
+                            rincian={[...kalimat(r), r.unit?.nama]}
+                        >
+                            Transaksi nomor {r.transaksi_id} {r.aksi}
+                        </Sel>
+                        <TableCell data-label="Oleh">
+                            {r.user?.name ?? '-'}
+                        </TableCell>
+                    </TableRow>
+                ))}
+            </Tabel>
             <Pagination links={riwayats.links} />
         </div>
     );
 }
+
 TransaksiRiwayat.layout = {
     breadcrumbs: [
         { title: 'Dashboard', href: dashboard() },

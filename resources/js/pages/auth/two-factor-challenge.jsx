@@ -18,14 +18,15 @@ export default function TwoFactorChallenge() {
         if (showRecoveryInput) {
             return {
                 title: 'Kode pemulihan',
-                description: 'Masukkan salah satu kode pemulihan darurat Anda.',
-                toggleText: 'pakai kode autentikasi',
+                description: 'Masukkan salah satu kode pemulihan Anda.',
+                toggleText: 'Pakai kode dari ponsel',
             };
         }
         return {
             title: 'Kode autentikasi',
-            description: 'Masukkan kode dari aplikasi autentikator Anda.',
-            toggleText: 'pakai kode pemulihan',
+            description:
+                'Buka aplikasi autentikator di ponsel, lalu ketik 6 angkanya.',
+            toggleText: 'Pakai kode pemulihan',
         };
     }, [showRecoveryInput]);
     setLayoutProps({
@@ -95,24 +96,23 @@ export default function TwoFactorChallenge() {
                             )}
 
                             <Button
-                                type="submit"
-                                className="w-full"
+                                size="lg"
+                                className="w-full text-base"
                                 disabled={processing}
                             >
                                 Lanjut
                             </Button>
 
-                            <div className="text-center text-sm text-muted-foreground">
-                                atau
-                                <button
+                            <div className="text-center">
+                                <Button
                                     type="button"
-                                    className="cursor-pointer text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
+                                    variant="link"
                                     onClick={() =>
                                         toggleRecoveryMode(clearErrors)
                                     }
                                 >
                                     {authConfigContent.toggleText}
-                                </button>
+                                </Button>
                             </div>
                         </>
                     )}

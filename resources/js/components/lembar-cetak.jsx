@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 
 export function TombolCetak() {
     return (
-        <Button variant="outline" size="sm" onClick={() => window.print()}>
+        <Button variant="outline" onClick={() => window.print()}>
             <Printer /> Cetak / simpan PDF
         </Button>
     );
@@ -29,26 +29,30 @@ export function LembarCetak({
             <article className="rounded-lg border bg-white p-6 text-black sm:p-8 print:border-0 print:p-0">
                 <header className="flex flex-wrap items-end justify-between gap-2 border-b-2 border-black pb-3">
                     <div>
-                        <h1 className="text-xl font-bold">{judul}</h1>
+                        <h1 className="text-2xl font-bold">{judul}</h1>
                         <p>{unit}</p>
                     </div>
-                    <p className="tabular text-sm">No. {nomor}</p>
+                    <p className="tabular">No. {nomor}</p>
                 </header>
-                <dl className="my-6 grid grid-cols-[minmax(8rem,auto)_1fr] gap-x-6 gap-y-2 text-sm">
+                <dl className="my-6 grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-6 gap-y-2.5">
                     {baris
                         .filter(([, nilai]) => nilai)
                         .map(([label, nilai]) => (
                             <div key={label} className="contents">
                                 <dt>{label}</dt>
-                                <dd className="tabular font-medium">{nilai}</dd>
+                                <dd className="tabular font-medium wrap-anywhere">
+                                    {nilai}
+                                </dd>
                             </div>
                         ))}
                 </dl>
-                <p className="tabular border-y border-black py-3 text-lg font-bold">
+                <p className="tabular rounded-md bg-slate-100 px-4 py-3 text-xl font-bold print:border print:border-black">
                     {total}
                 </p>
-                <p className="mt-2 text-sm">Terbilang: {terbilang}</p>
-                <div className="mt-10 grid grid-cols-2 gap-8 text-center text-sm">
+                <p className="mt-2 first-letter:uppercase">
+                    Terbilang: {terbilang}
+                </p>
+                <div className="mt-10 grid grid-cols-2 gap-8 text-center">
                     {tandaTangan.map(([peran, nama]) => (
                         <div key={peran}>
                             <p>{peran}</p>

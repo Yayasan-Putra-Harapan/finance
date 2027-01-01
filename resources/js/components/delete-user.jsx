@@ -19,96 +19,83 @@ export default function DeleteUser() {
     const passwordInput = useRef(null);
     return (
         <div className="space-y-6">
-            <Heading
-                variant="small"
-                title="Hapus akun"
-                description="Hapus akun Anda beserta datanya"
-            />
-            <div className="space-y-4 rounded-lg border border-red-100 bg-red-50 p-4 dark:border-red-200/10 dark:bg-red-700/10">
-                <div className="relative space-y-0.5 text-destructive dark:text-red-100">
-                    <p className="font-medium">Perhatian</p>
-                    <p className="text-sm">
-                        Tindakan ini tidak bisa dibatalkan.
-                    </p>
-                </div>
+            <Heading variant="small" title="Hapus akun" />
+            <Dialog>
+                <DialogTrigger asChild>
+                    <Button
+                        variant="destructive"
+                        data-test="delete-user-button"
+                    >
+                        Hapus akun
+                    </Button>
+                </DialogTrigger>
+                <DialogContent>
+                    <DialogTitle>Yakin ingin menghapus akun?</DialogTitle>
+                    <DialogDescription>
+                        Akun dan datanya akan dihapus permanen. Masukkan kata
+                        sandi untuk mengonfirmasi.
+                    </DialogDescription>
 
-                <Dialog>
-                    <DialogTrigger asChild>
-                        <Button
-                            variant="destructive"
-                            data-test="delete-user-button"
-                        >
-                            Hapus akun
-                        </Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                        <DialogTitle>Yakin ingin menghapus akun?</DialogTitle>
-                        <DialogDescription>
-                            Akun dan datanya akan dihapus permanen. Masukkan
-                            kata sandi untuk mengonfirmasi.
-                        </DialogDescription>
+                    <Form
+                        {...ProfileController.destroy.form()}
+                        options={{
+                            preserveScroll: true,
+                        }}
+                        onError={() => passwordInput.current?.focus()}
+                        resetOnSuccess
+                        className="space-y-6"
+                    >
+                        {({ resetAndClearErrors, processing, errors }) => (
+                            <>
+                                <div className="grid gap-2">
+                                    <Label
+                                        htmlFor="password"
+                                        className="sr-only"
+                                    >
+                                        Kata sandi
+                                    </Label>
 
-                        <Form
-                            {...ProfileController.destroy.form()}
-                            options={{
-                                preserveScroll: true,
-                            }}
-                            onError={() => passwordInput.current?.focus()}
-                            resetOnSuccess
-                            className="space-y-6"
-                        >
-                            {({ resetAndClearErrors, processing, errors }) => (
-                                <>
-                                    <div className="grid gap-2">
-                                        <Label
-                                            htmlFor="password"
-                                            className="sr-only"
-                                        >
-                                            Kata sandi
-                                        </Label>
+                                    <PasswordInput
+                                        id="password"
+                                        name="password"
+                                        ref={passwordInput}
+                                        placeholder="Kata sandi"
+                                        autoComplete="current-password"
+                                    />
 
-                                        <PasswordInput
-                                            id="password"
-                                            name="password"
-                                            ref={passwordInput}
-                                            placeholder="Kata sandi"
-                                            autoComplete="current-password"
-                                        />
+                                    <InputError message={errors.password} />
+                                </div>
 
-                                        <InputError message={errors.password} />
-                                    </div>
-
-                                    <DialogFooter className="gap-2">
-                                        <DialogClose asChild>
-                                            <Button
-                                                variant="secondary"
-                                                onClick={() =>
-                                                    resetAndClearErrors()
-                                                }
-                                            >
-                                                Batal
-                                            </Button>
-                                        </DialogClose>
-
+                                <DialogFooter className="gap-2">
+                                    <DialogClose asChild>
                                         <Button
-                                            variant="destructive"
-                                            disabled={processing}
-                                            asChild
+                                            variant="secondary"
+                                            onClick={() =>
+                                                resetAndClearErrors()
+                                            }
                                         >
-                                            <button
-                                                type="submit"
-                                                data-test="confirm-delete-user-button"
-                                            >
-                                                Hapus akun
-                                            </button>
+                                            Batal
                                         </Button>
-                                    </DialogFooter>
-                                </>
-                            )}
-                        </Form>
-                    </DialogContent>
-                </Dialog>
-            </div>
+                                    </DialogClose>
+
+                                    <Button
+                                        variant="destructive"
+                                        disabled={processing}
+                                        asChild
+                                    >
+                                        <button
+                                            type="submit"
+                                            data-test="confirm-delete-user-button"
+                                        >
+                                            Hapus akun
+                                        </button>
+                                    </Button>
+                                </DialogFooter>
+                            </>
+                        )}
+                    </Form>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

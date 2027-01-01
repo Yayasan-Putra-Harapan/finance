@@ -51,7 +51,7 @@ export default function PasskeyRegistration({ onSuccess }) {
                 name: 'Windows',
             },
         ].find(({ pattern }) => pattern.test(ua))?.name;
-        return [browser, os].filter(Boolean).join(' on ') || '';
+        return [browser, os].filter(Boolean).join(' di ') || '';
     });
     const [showForm, setShowForm] = useState(false);
     const { register, isLoading, error, isSupported } = usePasskeyRegister({
@@ -102,9 +102,6 @@ export default function PasskeyRegistration({ onSuccess }) {
                     className="mt-1 block w-full border-foreground/20"
                     autoFocus
                 />
-                <p className="text-xs text-muted-foreground">
-                    A name helps you identify this passkey later.
-                </p>
             </div>
 
             {error && <InputError message={error} />}

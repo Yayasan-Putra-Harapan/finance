@@ -1,86 +1,36 @@
-import { TombolCetak } from '@/components/lembar-cetak';
-import { Head } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { Download } from 'lucide-react';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import {
-    Bar,
-    BarChart,
-    CartesianGrid,
-    Cell,
-    LabelList,
-    ReferenceLine,
-    ResponsiveContainer,
-    Tooltip,
-    XAxis,
-    YAxis,
-} from 'recharts';
-import { STATUS, Titik } from '@/components/dashboard-charts';
+import { Sel, Tabel } from '@/components/data-page';
 import { EwsBadge } from '@/components/ews-badge';
+import { Donat, KartuGrafik, Meteran } from '@/components/grafik';
 import Heading from '@/components/heading';
+import { TombolCetak } from '@/components/lembar-cetak';
 import { PilihTahun } from '@/components/pilih-tahun';
+import { STATUS_ANGGARAN } from '@/components/status-anggaran';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { TableCell, TableRow } from '@/components/ui/table';
 import { UnitFilter } from '@/components/unit-filter';
 import { cn, formatRupiah } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { dashboardEws } from '@/routes/keuangan/laporan';
+import { index as transaksiIndex } from '@/routes/keuangan/transaksi';
 
-const WARNA = Object.fromEntries(STATUS.map((s) => [s.key, s.warna]));
-
-// Kartu ringkasan memakai warna status yang sama dengan lencana EWS.
-const KARTU = {
-    aman: 'bg-green-50 text-green-900 dark:bg-green-950/40 dark:text-green-200',
-    waspada:
-        'bg-yellow-50 text-yellow-900 dark:bg-yellow-950/40 dark:text-yellow-200',
-    kritis: 'bg-orange-50 text-orange-900 dark:bg-orange-950/40 dark:text-orange-200',
-    melebihi_anggaran:
-        'bg-red-50 text-red-900 dark:bg-red-950/40 dark:text-red-200',
-};
-
-const potong = (t) => (t.length > 40 ? `${t.slice(0, 39)}…` : t);
-
-function TooltipEws({ active, payload }) {
-    if (!active || !payload?.length) {
-        return null;
-    }
-
-    const a = payload[0].payload;
-
-    return (
-        <div className="rounded-lg border bg-popover p-3 text-sm text-popover-foreground shadow-md">
-            <p className="font-medium">{a.unit}</p>
-            <p className="text-xs text-muted-foreground">{a.kategori}</p>
-            <dl className="tabular mt-2 grid grid-cols-[auto_auto] gap-x-4 gap-y-0.5 text-xs">
-                <dt className="text-muted-foreground">Pagu</dt>
-                <dd className="text-right">{formatRupiah(a.pagu)}</dd>
-                <dt className="text-muted-foreground">Realisasi</dt>
-                <dd className="text-right">{formatRupiah(a.realisasi)}</dd>
-                <dt className="text-muted-foreground">Kecepatan serapan</dt>
-                <dd className="text-right">{a.rasio_serapan.toFixed(2)}x</dd>
-            </dl>
-            <div className="mt-2">
-                <EwsBadge status={a.status_ews} />
-            </div>
-        </div>
-    );
-}
+const gaya = (status) => STATUS_ANGGARAN.find((s) => s.key === status);
+const angka = (v, digit = 2) =>
+    v.toLocaleString('id-ID', { maximumFractionDigits: digit });
 
 export default function DashboardEws({
     anggarans,
     ringkasan,
+    tanpaRab,
     units,
     filterUnitId,
     tahun,
     daftarTahun,
 }) {
+    const { auth } = usePage().props;
     // ?status= dari dashboard utama membuka halaman ini sudah tersaring.
     const [status, setStatus] = useState(() => {
         const s =
@@ -88,304 +38,247 @@ export default function DashboardEws({
                 ? null
                 : new URLSearchParams(window.location.search).get('status');
 
-        return s in KARTU ? s : null;
+        return gaya(s) ? s : null;
     });
-    const [sorot, setSorot] = useState(null);
 
+    const urutan = STATUS_ANGGARAN.map((s) => s.key);
     const baris = anggarans
         .filter((a) => !status || a.status_ews === status)
-        .sort((a, b) => b.rasio_serapan - a.rasio_serapan);
-    const data = baris.map((a) => ({
-        ...a,
-        label: `${a.unit} · ${a.kategori}`,
-    }));
+        .sort(
+            (a, b) =>
+                urutan.indexOf(a.status_ews) - urutan.indexOf(b.status_ews) ||
+                b.rasio_serapan - a.rasio_serapan,
+        );
+    const jumlah = (k) => anggarans.reduce((n, a) => n + a[k], 0);
     const maks = Math.max(1.2, ...baris.map((a) => a.rasio_serapan));
 
     return (
-        <div className="flex flex-1 flex-col gap-6 p-4">
+        <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
             <Head title="Peringatan Anggaran" />
 
             <Heading
                 title="Peringatan Anggaran (EWS)"
-                description={`Status anggaran pengeluaran tiap unit dan kategori tahun ${tahun}. Klik kartu status untuk menyaring grafik dan tabel.`}
+                actions={
+                    <div className="flex flex-wrap items-center gap-2">
+                        <TombolCetak />
+                        <Button asChild variant="outline">
+                            <a
+                                href={`/keuangan/laporan/dashboard-ews/export?tahun=${tahun}${filterUnitId ? `&unit_id=${filterUnitId}` : ''}`}
+                            >
+                                <Download />
+                                Unduh CSV
+                            </a>
+                        </Button>
+                    </div>
+                }
             />
 
-            <div className="flex flex-wrap items-center gap-4">
-                <UnitFilter
-                    units={units}
-                    value={filterUnitId}
-                    action={dashboardEws().url}
-                    tahun={tahun}
-                />
+            <div className="tanpa-cetak flex flex-wrap items-center gap-4">
+                <UnitFilter units={units} value={filterUnitId} />
                 <PilihTahun tahun={tahun} daftar={daftarTahun} />
-                <TombolCetak />
-                <Button asChild variant="outline" size="sm">
-                    <a
-                        href={`/keuangan/laporan/dashboard-ews/export?tahun=${tahun}${filterUnitId ? `&unit_id=${filterUnitId}` : ''}`}
-                    >
-                        <Download className="mr-1.5 size-4" />
-                        Ekspor CSV
-                    </a>
-                </Button>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-                {STATUS.map((c) => (
-                    <button
-                        key={c.key}
-                        type="button"
-                        aria-pressed={status === c.key}
-                        onClick={() =>
-                            setStatus(status === c.key ? null : c.key)
-                        }
-                        className={cn(
-                            'min-h-11 rounded-xl border border-transparent p-4 text-left transition hover:brightness-95',
-                            KARTU[c.key],
-                            status === c.key && 'ring-2 ring-foreground/60',
-                            status && status !== c.key && 'opacity-50',
-                        )}
-                    >
-                        <span className="block text-sm font-medium opacity-80">
-                            {c.label}
-                        </span>
-                        <span className="tabular mt-2 block text-3xl font-bold">
-                            {ringkasan[c.key] ?? 0}
-                        </span>
-                        <span className="text-xs opacity-70">RAB</span>
-                    </button>
-                ))}
-            </div>
+            {anggarans.length > 0 && (
+                <div className="@container">
+                    <div className="grid gap-6 @3xl:grid-cols-2">
+                        <KartuGrafik judul="Status anggaran">
+                            <Donat
+                                label="Anggaran"
+                                format={(v) => v}
+                                singkat={(v) => v}
+                                dipilih={status}
+                                onPilih={setStatus}
+                                data={STATUS_ANGGARAN.map((s) => ({
+                                    key: s.key,
+                                    nama: s.label,
+                                    ikon: s.ikon,
+                                    warna: s.warna,
+                                    nilai: ringkasan[s.key] ?? 0,
+                                }))}
+                            />
+                        </KartuGrafik>
+                        <KartuGrafik judul="Pemakaian seluruh pagu">
+                            <Meteran
+                                nilai={jumlah('realisasi')}
+                                batas={jumlah('pagu')}
+                                warna={
+                                    jumlah('realisasi') > jumlah('pagu')
+                                        ? 'var(--viz-bahaya)'
+                                        : undefined
+                                }
+                            />
+                        </KartuGrafik>
+                    </div>
+                </div>
+            )}
 
-            {data.length > 0 && (
+            {tanpaRab.jumlah > 0 && (
+                <div
+                    role="alert"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-waspada/50 bg-waspada/10 p-4"
+                >
+                    <p className="max-w-prose">
+                        {tanpaRab.jumlah} pengeluaran senilai{' '}
+                        {formatRupiah(tanpaRab.total)} tanpa RAB, jadi tidak
+                        ikut dihitung di sini.
+                    </p>
+                    {auth.user.role !== 'pimpinan_yayasan' && (
+                        <Button asChild variant="outline">
+                            <Link
+                                href={transaksiIndex({
+                                    query: {
+                                        rab: 'tanpa',
+                                        jenis: 'keluar',
+                                        dari: `${tahun}-01-01`,
+                                        sampai: `${tahun}-12-31`,
+                                        ...(filterUnitId && {
+                                            unit_id: filterUnitId,
+                                        }),
+                                    },
+                                })}
+                            >
+                                Lihat daftarnya
+                            </Link>
+                        </Button>
+                    )}
+                </div>
+            )}
+
+            <Tabel
+                kolom={[
+                    'Anggaran',
+                    'Pemakaian',
+                    'Perkiraan dari pagu',
+                    'Status',
+                ]}
+                kosong={
+                    status
+                        ? 'Tidak ada anggaran dengan status ini.'
+                        : `Belum ada RAB pengeluaran yang disetujui pada ${tahun}.`
+                }
+            >
+                {baris.map((a) => {
+                    const persen =
+                        a.pagu > 0 ? (a.realisasi / a.pagu) * 100 : 0;
+
+                    return (
+                        <TableRow key={a.id} className="align-top">
+                            <Sel
+                                label="Anggaran"
+                                rincian={[units.length > 1 && a.unit]}
+                            >
+                                {a.kategori}
+                            </Sel>
+                            <TableCell
+                                data-label="Pemakaian"
+                                className="tabular min-w-60 whitespace-normal"
+                            >
+                                <div>
+                                    <div className="font-semibold">
+                                        {formatRupiah(a.realisasi)} (
+                                        {Math.round(persen)}%)
+                                    </div>
+                                    <div
+                                        aria-hidden="true"
+                                        className="my-1.5 h-2.5 min-w-40 overflow-hidden rounded-full bg-muted"
+                                    >
+                                        <div
+                                            className={cn(
+                                                'h-full rounded-full',
+                                                gaya(a.status_ews)?.batang,
+                                            )}
+                                            style={{
+                                                width: `${Math.min(persen, 100)}%`,
+                                            }}
+                                        />
+                                    </div>
+                                    <div className="text-sm text-muted-foreground">
+                                        dari pagu {formatRupiah(a.pagu)}
+                                    </div>
+                                </div>
+                            </TableCell>
+                            <Sel
+                                label="Perkiraan dari pagu"
+                                className="tabular"
+                                rincian={[
+                                    a.rasio_proyeksi === null
+                                        ? 'Riwayat kurang dari 6 bulan'
+                                        : null,
+                                ]}
+                            >
+                                {a.rasio_proyeksi === null
+                                    ? '-'
+                                    : `${angka(a.rasio_proyeksi * 100, 1)}%`}
+                            </Sel>
+                            <TableCell data-label="Status">
+                                <EwsBadge status={a.status_ews} />
+                            </TableCell>
+                        </TableRow>
+                    );
+                })}
+            </Tabel>
+
+            {baris.length > 0 && (
                 <Card>
                     <CardHeader>
-                        <CardTitle>Kecepatan serapan per kategori</CardTitle>
+                        <CardTitle className="text-lg">
+                            Kecepatan pemakaian anggaran
+                        </CardTitle>
+                        <p className="flex items-center gap-2">
+                            <span
+                                aria-hidden="true"
+                                className="h-5 w-0.5 bg-foreground"
+                            />
+                            Garis ini berarti sesuai jadwal. Batang yang lewat
+                            berarti terlalu cepat.
+                        </p>
                     </CardHeader>
                     <CardContent>
-                        <p className="mb-3 text-sm text-muted-foreground">
-                            Serapan dibanding waktu yang sudah berjalan. Garis
-                            putus-putus 1,0 berarti sesuai jadwal; makin ke
-                            kanan makin cepat habis. Warna batang mengikuti
-                            status.
-                        </p>
-                        <ResponsiveContainer
-                            width="100%"
-                            height={Math.max(180, data.length * 40)}
-                        >
-                            <BarChart
-                                data={data}
-                                layout="vertical"
-                                margin={{ left: 4, right: 48, top: 16 }}
-                                onMouseLeave={() => setSorot(null)}
-                            >
-                                <CartesianGrid
-                                    horizontal={false}
-                                    stroke="var(--border)"
-                                />
-                                <XAxis
-                                    type="number"
-                                    domain={[0, Math.ceil(maks * 10) / 10]}
-                                    tickFormatter={(v) => `${v}x`}
-                                    stroke="var(--muted-foreground)"
-                                    fontSize={12}
-                                    tickLine={false}
-                                />
-                                <YAxis
-                                    type="category"
-                                    dataKey="label"
-                                    width={230}
-                                    tickFormatter={potong}
-                                    stroke="var(--muted-foreground)"
-                                    fontSize={12}
-                                    tickLine={false}
-                                    axisLine={false}
-                                />
-                                <ReferenceLine
-                                    x={1}
-                                    stroke="var(--muted-foreground)"
-                                    strokeDasharray="4 4"
-                                    label={{
-                                        value: 'Sesuai jadwal',
-                                        position: 'top',
-                                        fontSize: 11,
-                                        fill: 'var(--muted-foreground)',
-                                    }}
-                                />
-                                <Tooltip
-                                    cursor={{ fill: 'var(--muted)' }}
-                                    content={<TooltipEws />}
-                                />
-                                <Bar
-                                    dataKey="rasio_serapan"
-                                    radius={[0, 4, 4, 0]}
-                                    maxBarSize={20}
-                                    isAnimationActive={false}
-                                    onMouseEnter={(d) => setSorot(d.id)}
-                                >
-                                    {data.map((a) => (
-                                        <Cell
-                                            key={a.id}
-                                            fill={WARNA[a.status_ews] ?? '#999'}
-                                            fillOpacity={
-                                                sorot && sorot !== a.id
-                                                    ? 0.35
-                                                    : 1
-                                            }
+                        <ul className="space-y-4">
+                            {baris.map((a) => (
+                                <li key={a.id}>
+                                    <p className="flex flex-wrap justify-between gap-x-4">
+                                        <span>
+                                            <span className="font-semibold">
+                                                {a.kategori}
+                                            </span>
+                                            {units.length > 1 && ` ${a.unit}`}
+                                        </span>
+                                        <span className="tabular">
+                                            {angka(a.rasio_serapan)} kali jadwal
+                                        </span>
+                                    </p>
+                                    <div
+                                        aria-hidden="true"
+                                        className="relative mt-1.5 h-3 rounded-full bg-muted"
+                                    >
+                                        <div
+                                            className={cn(
+                                                'h-full rounded-full',
+                                                gaya(a.status_ews)?.batang,
+                                            )}
+                                            style={{
+                                                width: `${(a.rasio_serapan / maks) * 100}%`,
+                                            }}
                                         />
-                                    ))}
-                                    <LabelList
-                                        dataKey="rasio_serapan"
-                                        position="right"
-                                        formatter={(v) => `${v.toFixed(2)}x`}
-                                        fontSize={12}
-                                        fill="var(--foreground)"
-                                    />
-                                </Bar>
-                            </BarChart>
-                        </ResponsiveContainer>
-                        <ul className="mt-3 flex flex-wrap gap-4 text-xs text-muted-foreground">
-                            {STATUS.map((s) => (
-                                <li
-                                    key={s.key}
-                                    className="flex items-center gap-1.5"
-                                >
-                                    <Titik warna={s.warna} />
-                                    {s.label}
+                                        <span
+                                            className="absolute -inset-y-1 w-0.5 bg-foreground"
+                                            style={{ left: `${100 / maks}%` }}
+                                        />
+                                    </div>
                                 </li>
                             ))}
                         </ul>
                     </CardContent>
                 </Card>
             )}
-
-            <div className="overflow-x-auto rounded-lg border bg-card">
-                <Table className="tabel-kartu w-full text-sm">
-                    <TableHeader className="bg-muted/50 text-left">
-                        <TableRow>
-                            {[
-                                'Unit',
-                                'Kategori',
-                                'Pagu',
-                                'Realisasi',
-                                'Kecepatan serapan',
-                                'Proyeksi terhadap pagu',
-                                'Status',
-                            ].map((h) => (
-                                <TableHead key={h} className="p-3 font-medium">
-                                    {h}
-                                </TableHead>
-                            ))}
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {baris.map((a) => {
-                            const persen =
-                                a.pagu > 0 ? (a.realisasi / a.pagu) * 100 : 0;
-
-                            return (
-                                <TableRow
-                                    key={a.id}
-                                    onMouseEnter={() => setSorot(a.id)}
-                                    onMouseLeave={() => setSorot(null)}
-                                    className={cn(
-                                        'border-t',
-                                        sorot === a.id && 'bg-muted/60',
-                                    )}
-                                >
-                                    <TableCell
-                                        data-label="Unit"
-                                        className="p-3"
-                                    >
-                                        {a.unit}
-                                    </TableCell>
-                                    <TableCell
-                                        data-label="Kategori"
-                                        className="p-3"
-                                    >
-                                        {a.kategori}
-                                    </TableCell>
-                                    <TableCell
-                                        data-label="Pagu"
-                                        className="tabular p-3"
-                                    >
-                                        {formatRupiah(a.pagu)}
-                                    </TableCell>
-                                    <TableCell
-                                        data-label="Realisasi"
-                                        className="tabular min-w-40 p-3"
-                                    >
-                                        {formatRupiah(a.realisasi)}
-                                        <div
-                                            aria-hidden="true"
-                                            className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted"
-                                        >
-                                            <div
-                                                className="h-full"
-                                                style={{
-                                                    width: `${Math.min(persen, 100)}%`,
-                                                    backgroundColor:
-                                                        WARNA[a.status_ews],
-                                                }}
-                                            />
-                                        </div>
-                                        <span className="text-xs text-muted-foreground">
-                                            {Math.round(persen)}% dari pagu
-                                        </span>
-                                    </TableCell>
-                                    <TableCell
-                                        data-label="Kecepatan serapan"
-                                        className="tabular p-3"
-                                    >
-                                        {a.rasio_serapan.toLocaleString(
-                                            'id-ID',
-                                            { maximumFractionDigits: 2 },
-                                        )}
-                                        x
-                                    </TableCell>
-                                    <TableCell
-                                        data-label="Proyeksi terhadap pagu"
-                                        className="p-3"
-                                    >
-                                        {a.rasio_proyeksi === null
-                                            ? 'Riwayat kurang dari 6 bulan'
-                                            : `${(a.rasio_proyeksi * 100).toFixed(1)}%`}
-                                    </TableCell>
-                                    <TableCell
-                                        data-label="Status"
-                                        className="p-3"
-                                    >
-                                        <EwsBadge status={a.status_ews} />
-                                    </TableCell>
-                                </TableRow>
-                            );
-                        })}
-                        {baris.length === 0 && (
-                            <TableRow>
-                                <TableCell
-                                    className="p-3 text-muted-foreground"
-                                    colSpan={7}
-                                >
-                                    {status
-                                        ? 'Tidak ada RAB dengan status ini.'
-                                        : `Belum ada RAB pengeluaran yang disetujui pada ${tahun}.`}
-                                </TableCell>
-                            </TableRow>
-                        )}
-                    </TableBody>
-                </Table>
-            </div>
         </div>
     );
 }
+
 DashboardEws.layout = {
     breadcrumbs: [
-        {
-            title: 'Dashboard',
-            href: dashboard(),
-        },
-        {
-            title: 'Peringatan Anggaran',
-            href: dashboardEws(),
-        },
+        { title: 'Dashboard', href: dashboard() },
+        { title: 'Peringatan Anggaran', href: dashboardEws() },
     ],
 };

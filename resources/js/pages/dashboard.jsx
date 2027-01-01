@@ -1,100 +1,92 @@
-import { Head, Link, usePage } from '@inertiajs/react';
-import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
-import { ArusKasChart, StatusEwsChart } from '@/components/dashboard-charts';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
-    KategoriChart,
-    PerhatianChart,
-    SerapanChart,
-} from '@/components/dashboard-charts-lanjutan';
+    Banknote,
+    CalendarClock,
+    ChartColumn,
+    CreditCard,
+    FileClock,
+    FilePen,
+    FilePlus2,
+    FileText,
+    FileWarning,
+    HandCoins,
+    ReceiptText,
+    ArrowDownLeft,
+    ArrowUpRight,
+} from 'lucide-react';
+import { ArusKas } from '@/components/dashboard/arus-kas';
+import { KondisiAnggaran } from '@/components/dashboard/kondisi-anggaran';
+import { Tugas } from '@/components/dashboard/tugas';
+import { Ringkasan } from '@/components/data-page';
+import { bagian, Donat, KartuGrafik } from '@/components/grafik';
 import Heading from '@/components/heading';
 import { PilihTahun } from '@/components/pilih-tahun';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { cn, formatRupiah, formatTanggal } from '@/lib/utils';
+import { cn, formatRupiah, formatTanggal, rupiahSingkat } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { index as anggaranIndex } from '@/routes/keuangan/anggaran';
 import { index as hutangIndex } from '@/routes/keuangan/hutang-vendor';
+import {
+    dashboardEws,
+    konsolidasi,
+    pilihUnit,
+} from '@/routes/keuangan/laporan';
+import { readAll } from '@/routes/keuangan/notifications';
 import { index as penggajianIndex } from '@/routes/keuangan/penggajian';
-import { index as transaksiIndex } from '@/routes/keuangan/transaksi';
-import { dashboardEws } from '@/routes/keuangan/laporan';
 import { index as tagihanSiswaIndex } from '@/routes/keuangan/tagihan-siswa';
-import { index as unitsIndex } from '@/routes/keuangan/units';
+import { index as transaksiIndex } from '@/routes/keuangan/transaksi';
+
+const salam = () => {
+    const jam = new Date().getHours();
+
+    if (jam < 4 || jam >= 18) {
+        return 'Selamat malam';
+    }
+
+    return jam < 11
+        ? 'Selamat pagi'
+        : jam < 15
+          ? 'Selamat siang'
+          : 'Selamat sore';
+};
+
+const tanggalLengkap = () =>
+    new Date().toLocaleDateString('id-ID', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+    });
 
 export default function Dashboard({
     summary,
-    serapan,
+    anggaranBerjalan,
     kewajiban,
     transaksiTerbaru,
     arusKas,
     pengeluaranKategori,
-    statusEws,
     tahun,
     daftarTahun,
     bulanan,
 }) {
     const { notifications, auth } = usePage().props;
     const yayasan = summary.scope === 'yayasan';
+    const peran = auth.user.role;
+    // Pimpinan Yayasan tidak punya akses ke halaman operasional.
+    const operasional = peran !== 'pimpinan_yayasan';
+    const menyusunRab = ['admin', 'bendahara_unit'].includes(peran);
 
-    // Hal yang butuh tindakan; baris dengan nilai 0 tampil netral.
-    const perhatian = yayasan
-        ? [
-              {
-                  label: 'RAB berstatus kritis atau melebihi anggaran',
-                  pendek: 'Kritis / melebihi',
-                  value: summary.unitKritisAtauMelebihi,
-                  href: dashboardEws(),
-                  urgent: true,
-              },
-              {
-                  label: 'RAB menunggu persetujuan',
-                  pendek: 'Menunggu persetujuan',
-                  value: summary.rabMenungguPersetujuan,
-                  href: anggaranIndex(),
-              },
-              {
-                  label: 'Unit terdaftar',
-                  pendek: 'Unit terdaftar',
-                  info: true,
-                  value: summary.totalUnit,
-                  href: auth.user.role === 'admin' ? unitsIndex() : null,
-              },
-          ]
-        : [
-              {
-                  label: 'Kategori berstatus kritis atau melebihi anggaran',
-                  pendek: 'Kritis / melebihi',
-                  value: summary.unitKritisAtauMelebihi,
-                  href: dashboardEws(),
-                  urgent: true,
-              },
-              {
-                  label: 'Tagihan siswa belum lunas',
-                  pendek: 'Tagihan belum lunas',
-                  value: summary.tagihanBelumLunas,
-                  href: tagihanSiswaIndex(),
-              },
-              {
-                  label: 'RAB masih draft',
-                  pendek: 'RAB masih draft',
-                  value: summary.rabDraft,
-                  href: anggaranIndex(),
-              },
-          ];
-
-    // Pimpinan Yayasan tidak punya akses ke halaman operasional, jadi barisnya tanpa tautan.
-    const operasional = auth.user.role !== 'pimpinan_yayasan';
-    const tagihan = [
-        [
-            'Tagihan siswa lewat jatuh tempo',
-            kewajiban.tagihanLewat,
-            tagihanSiswaIndex(),
-        ],
-        [
-            'Hutang vendor lewat jatuh tempo',
-            kewajiban.hutangLewat,
-            hutangIndex(),
-        ],
-        ['Gaji belum dibayar', kewajiban.gajiBelumDibayar, penggajianIndex()],
-    ];
+    const tugas = daftarTugas({
+        summary,
+        anggaranBerjalan,
+        kewajiban,
+        tahun,
+        bulanan,
+        peran,
+        operasional,
+        menyusunRab,
+    });
 
     return (
         <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
@@ -102,273 +94,388 @@ export default function Dashboard({
 
             <div className="flex flex-wrap items-end justify-between gap-3">
                 <Heading
-                    title={`Halo, ${auth.user.name}`}
-                    description={`Ringkasan keuangan ${yayasan ? 'seluruh unit yayasan' : (summary.unit ?? 'unit Anda')} ${bulanan ? 'bulan ini' : `tahun ${tahun}`}.`}
+                    title={`${salam()}, ${auth.user.name}`}
+                    description={tanggalLengkap()}
                 />
                 <PilihTahun tahun={tahun} daftar={daftarTahun} />
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-4">
-                <Card className="gap-3 border-0 bg-sidebar text-sidebar-foreground lg:col-span-2">
-                    <CardHeader>
-                        <CardTitle className="text-sm font-medium text-sidebar-foreground/70">
-                            {yayasan
-                                ? 'Total saldo kas & bank'
-                                : 'Saldo kas & bank unit'}
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="tabular text-3xl font-bold tracking-tight md:text-4xl">
-                        {formatRupiah(summary.totalSaldoKasBank)}
-                    </CardContent>
-                </Card>
-
-                <Arus
-                    title={
-                        bulanan ? 'Pemasukan bulan ini' : `Pemasukan ${tahun}`
-                    }
-                    value={summary.totalPemasukanBulanIni}
-                    sebelumnya={bulanan ? arusKas.at(-2)?.masuk : undefined}
-                    icon={ArrowUpRight}
-                    tone="masuk"
+            {/* Susunan mengikuti lebar isi dalam rem, jadi ikut menyesuaikan saat tulisan diperbesar. */}
+            <div className="@container flex flex-col gap-6">
+                <Keuangan
+                    summary={summary}
+                    yayasan={yayasan}
+                    bulanan={bulanan}
+                    tahun={tahun}
+                    bulanLalu={bulanan ? arusKas.at(-2) : undefined}
                 />
-                <Arus
-                    title={
-                        bulanan
-                            ? 'Pengeluaran bulan ini'
-                            : `Pengeluaran ${tahun}`
-                    }
-                    value={summary.totalPengeluaranBulanIni}
-                    sebelumnya={bulanan ? arusKas.at(-2)?.keluar : undefined}
-                    icon={ArrowDownRight}
-                    tone="keluar"
-                />
-            </div>
-            <div className="grid gap-4 lg:grid-cols-5">
-                <Card className="min-w-0 lg:col-span-3">
-                    <CardHeader>
-                        <CardTitle>Arus kas {tahun}</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <ArusKasChart data={arusKas} />
-                    </CardContent>
-                </Card>
-                <Card className="lg:col-span-2">
-                    <CardHeader>
-                        <CardTitle>Status anggaran (EWS)</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <StatusEwsChart jumlah={statusEws} />
-                    </CardContent>
-                </Card>
-            </div>
 
-            <div className="grid gap-4 lg:grid-cols-5">
-                <Card className="lg:col-span-3">
-                    <CardHeader>
-                        <CardTitle>Perlu perhatian</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <PerhatianChart
-                            items={perhatian.filter((p) => !p.info)}
+                <JalanPintas
+                    operasional={operasional}
+                    menyusunRab={menyusunRab}
+                    yayasan={yayasan}
+                />
+
+                <div className="grid items-start gap-6 @4xl:grid-cols-5">
+                    <div className="grid min-w-0 grid-cols-1 gap-6 @4xl:col-span-2">
+                        <Tugas items={tugas} />
+                        {notifications.length > 0 && (
+                            <Pemberitahuan data={notifications} />
+                        )}
+                    </div>
+                    <div className="min-w-0 @4xl:col-span-3">
+                        <KondisiAnggaran
+                            key={tahun}
+                            data={anggaranBerjalan}
+                            tahun={tahun}
+                            banyakUnit={yayasan}
                         />
-                        {perhatian
-                            .filter((p) => p.info)
-                            .map((p) => (
-                                <p
-                                    key={p.label}
-                                    className="mt-2 text-sm text-muted-foreground"
-                                >
-                                    {p.value} {p.label.toLowerCase()}
-                                </p>
-                            ))}
-                    </CardContent>
-                </Card>
+                    </div>
+                </div>
 
-                <Card className="lg:col-span-2">
-                    <CardHeader>
-                        <CardTitle>Notifikasi terbaru</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        {notifications.length === 0 ? (
-                            <p className="text-sm text-muted-foreground">
-                                Belum ada notifikasi. Peringatan anggaran dan
-                                pengingat tagihan akan muncul di sini.
-                            </p>
-                        ) : (
-                            <ul className="space-y-3">
-                                {notifications.map((n) => (
-                                    <li key={n.id} className="text-sm">
-                                        <p>{n.data.message}</p>
-                                        <p className="text-xs text-muted-foreground">
-                                            {new Date(
-                                                n.created_at,
-                                            ).toLocaleString('id-ID')}
-                                        </p>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </CardContent>
-                </Card>
-            </div>
-
-            <div className="grid gap-4 lg:grid-cols-5">
-                <Card className="lg:col-span-3">
-                    <CardHeader>
-                        <CardTitle>
-                            {yayasan
-                                ? 'Serapan anggaran per unit'
-                                : 'Serapan anggaran per kategori'}
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        {serapan.length === 0 ? (
-                            <p className="text-sm text-muted-foreground">
-                                Belum ada RAB pengeluaran disetujui pada {tahun}
-                                .
-                            </p>
-                        ) : (
-                            <SerapanChart data={serapan} />
-                        )}
-                    </CardContent>
-                </Card>
-
-                <Card className="lg:col-span-2">
-                    <CardHeader>
-                        <CardTitle>Tagihan dan kewajiban</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <ul className="divide-y">
-                            {tagihan.map(([label, data, href]) => {
-                                const isi = (
-                                    <>
-                                        <span className="text-sm">
-                                            {label}
-                                            <span className="block text-xs text-muted-foreground">
-                                                {data.jumlah} data
-                                            </span>
-                                        </span>
-                                        <span className="tabular ml-auto text-sm font-semibold whitespace-nowrap">
-                                            {formatRupiah(data.total)}
-                                        </span>
-                                    </>
-                                );
-
-                                return (
-                                    <li key={label}>
-                                        {operasional ? (
-                                            <Link
-                                                href={href}
-                                                className="-mx-2 flex items-center gap-3 rounded-md px-2 py-3 hover:bg-muted"
-                                            >
-                                                {isi}
-                                            </Link>
-                                        ) : (
-                                            <div className="flex items-center gap-3 py-3">
-                                                {isi}
-                                            </div>
-                                        )}
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                    </CardContent>
-                </Card>
-            </div>
-
-            <div className="grid gap-4 lg:grid-cols-5">
-                <Card className="lg:col-span-2">
-                    <CardHeader>
-                        <CardTitle>Pengeluaran per kategori {tahun}</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <KategoriChart data={pengeluaranKategori} />
-                    </CardContent>
-                </Card>
-                <Card className="lg:col-span-3">
-                    <CardHeader className="flex-row items-center justify-between">
-                        <CardTitle>Transaksi terakhir</CardTitle>
-                        {operasional && (
-                            <Link
-                                href={transaksiIndex()}
-                                className="text-sm font-medium text-primary hover:underline"
-                            >
-                                Lihat semua
-                            </Link>
-                        )}
-                    </CardHeader>
-                    <CardContent>
-                        {transaksiTerbaru.length === 0 ? (
-                            <p className="text-sm text-muted-foreground">
-                                Belum ada transaksi.
-                            </p>
-                        ) : (
-                            <ul className="divide-y">
-                                {transaksiTerbaru.map((t) => (
-                                    <li
-                                        key={t.id}
-                                        className="flex items-center justify-between gap-3 py-2.5 text-sm"
-                                    >
-                                        <span className="min-w-0">
-                                            <span className="font-medium">
-                                                {t.kategori}
-                                            </span>
-                                            <span className="block text-xs text-muted-foreground">
-                                                {formatTanggal(t.tanggal)},{' '}
-                                                {t.unit.nama}
-                                            </span>
-                                        </span>
-                                        <span
-                                            className={cn(
-                                                'tabular font-semibold whitespace-nowrap',
-                                                t.jenis === 'masuk'
-                                                    ? 'text-emerald-700 dark:text-emerald-400'
-                                                    : 'text-destructive',
-                                            )}
-                                        >
-                                            {t.jenis === 'masuk' ? '+' : '-'}{' '}
-                                            {formatRupiah(t.nominal)}
-                                        </span>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </CardContent>
-                </Card>
+                <div className="grid items-start gap-6 @4xl:grid-cols-5">
+                    <div className="min-w-0 @4xl:col-span-3">
+                        <ArusKas data={arusKas} tahun={tahun} />
+                    </div>
+                    <div className="grid min-w-0 grid-cols-1 gap-6 @4xl:col-span-2">
+                        <Kategori data={pengeluaranKategori} tahun={tahun} />
+                        <TransaksiTerakhir
+                            data={transaksiTerbaru}
+                            tahun={tahun}
+                            tautan={operasional}
+                        />
+                    </div>
+                </div>
             </div>
         </div>
     );
 }
 
-function Arus({ title, value, sebelumnya, icon: Icon, tone }) {
-    const masuk = tone === 'masuk';
+function daftarTugas({
+    summary,
+    anggaranBerjalan,
+    kewajiban,
+    tahun,
+    bulanan,
+    peran,
+    operasional,
+    menyusunRab,
+}) {
+    const hitung = (status) =>
+        anggaranBerjalan.filter((a) => a.status === status).length;
+    const [melebihi, kritis] = [hitung('melebihi_anggaran'), hitung('kritis')];
+    const ews = (status) => dashboardEws({ query: { tahun, status } });
+
+    return [
+        summary.rabMenungguPersetujuan > 0 && {
+            ikon: FileClock,
+            teks: `${summary.rabMenungguPersetujuan} RAB menunggu persetujuan`,
+            tombol: 'Periksa RAB',
+            href: anggaranIndex({ query: { status: 'diajukan' } }),
+            gawat: peran === 'pimpinan_yayasan',
+        },
+        melebihi > 0 && {
+            ikon: FileWarning,
+            teks: `${melebihi} anggaran melebihi pagu`,
+            tombol: 'Lihat anggaran',
+            href: ews('melebihi_anggaran'),
+            gawat: true,
+        },
+        kritis > 0 && {
+            ikon: FileWarning,
+            teks: `${kritis} anggaran hampir habis`,
+            tombol: 'Lihat anggaran',
+            href: ews('kritis'),
+        },
+        bulanan &&
+            anggaranBerjalan.length === 0 && {
+                ikon: FilePlus2,
+                teks: `Belum ada RAB pengeluaran yang disetujui untuk ${tahun}`,
+                tombol: menyusunRab ? 'Susun RAB' : 'Lihat RAB',
+                href: anggaranIndex(
+                    menyusunRab ? { query: { tambah: 1 } } : undefined,
+                ),
+            },
+        summary.rabDraft > 0 && {
+            ikon: FilePen,
+            teks: `${summary.rabDraft} RAB belum diajukan`,
+            tombol: 'Lanjutkan',
+            href: anggaranIndex({ query: { status: 'draft' } }),
+        },
+        kewajiban.tagihanLewat.jumlah > 0 && {
+            ikon: CalendarClock,
+            teks: `${kewajiban.tagihanLewat.jumlah} tagihan siswa lewat jatuh tempo`,
+            gawat: true,
+            rincian: formatRupiah(kewajiban.tagihanLewat.total),
+            tombol: 'Lihat tagihan',
+            href: operasional
+                ? tagihanSiswaIndex({ query: { status: 'lewat' } })
+                : null,
+        },
+        kewajiban.hutangLewat.jumlah > 0 && {
+            ikon: CreditCard,
+            teks: `${kewajiban.hutangLewat.jumlah} hutang vendor lewat jatuh tempo`,
+            gawat: true,
+            rincian: formatRupiah(kewajiban.hutangLewat.total),
+            tombol: 'Lihat hutang',
+            href: operasional ? hutangIndex() : null,
+        },
+        kewajiban.gajiBelumDibayar.jumlah > 0 && {
+            ikon: Banknote,
+            teks: `${kewajiban.gajiBelumDibayar.jumlah} gaji belum dibayar`,
+            rincian: formatRupiah(kewajiban.gajiBelumDibayar.total),
+            tombol: 'Lihat gaji',
+            href: operasional ? penggajianIndex() : null,
+        },
+    ].filter(Boolean);
+}
+
+function Keuangan({ summary, yayasan, bulanan, tahun, bulanLalu }) {
+    const waktu = bulanan ? 'bulan ini' : `tahun ${tahun}`;
+    const banding = (nilai, lalu) => {
+        if (lalu === undefined || nilai === lalu) {
+            return undefined;
+        }
+
+        return `${nilai > lalu ? 'Naik' : 'Turun'} ${rupiahSingkat(Math.abs(nilai - lalu))} dari bulan lalu`;
+    };
 
     return (
-        <Card className="gap-3 lg:col-span-1">
-            <CardHeader className="flex-row items-center justify-between">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                    {title}
-                </CardTitle>
-                <span
-                    className={cn(
-                        'flex size-7 items-center justify-center rounded-full',
-                        masuk
-                            ? 'bg-primary/10 text-primary'
-                            : 'bg-destructive/10 text-destructive',
-                    )}
+        <Ringkasan
+            items={[
+                {
+                    label: yayasan
+                        ? 'Saldo semua kas dan bank'
+                        : 'Saldo kas dan bank',
+                    value: formatRupiah(summary.totalSaldoKasBank),
+                    nada: 'saldo',
+                    utama: true,
+                },
+                {
+                    label: `Pemasukan ${waktu}`,
+                    value: formatRupiah(summary.totalPemasukanBulanIni),
+                    keterangan: banding(
+                        summary.totalPemasukanBulanIni,
+                        bulanLalu?.masuk,
+                    ),
+                    nada: 'masuk',
+                },
+                {
+                    label: `Pengeluaran ${waktu}`,
+                    value: formatRupiah(summary.totalPengeluaranBulanIni),
+                    keterangan: banding(
+                        summary.totalPengeluaranBulanIni,
+                        bulanLalu?.keluar,
+                    ),
+                    nada: 'keluar',
+                },
+            ]}
+        />
+    );
+}
+
+function JalanPintas({ operasional, menyusunRab, yayasan }) {
+    const items = [
+        ...(operasional
+            ? [
+                  {
+                      label: 'Catat pengeluaran',
+                      warna: 'bg-keluar',
+                      ikon: ReceiptText,
+                      href: transaksiIndex({ query: { tambah: 'keluar' } }),
+                  },
+                  {
+                      label: 'Terima pembayaran siswa',
+                      warna: 'bg-masuk',
+                      ikon: HandCoins,
+                      href: tagihanSiswaIndex({ query: { status: 'belum' } }),
+                  },
+              ]
+            : [
+                  {
+                      label: 'Periksa RAB',
+                      ikon: FileClock,
+                      href: anggaranIndex({ query: { status: 'diajukan' } }),
+                  },
+                  {
+                      label: 'Pantau anggaran',
+                      ikon: FileWarning,
+                      href: dashboardEws(),
+                  },
+              ]),
+        ...(menyusunRab
+            ? [
+                  {
+                      label: 'Susun RAB',
+                      ikon: FilePlus2,
+                      href: anggaranIndex({ query: { tambah: 1 } }),
+                  },
+              ]
+            : []),
+        yayasan
+            ? {
+                  label: 'Lihat rekap antar unit',
+                  ikon: ChartColumn,
+                  href: konsolidasi(),
+              }
+            : {
+                  label: 'Lihat laporan unit',
+                  ikon: FileText,
+                  href: pilihUnit(),
+              },
+    ];
+
+    return (
+        <nav
+            aria-label="Jalan pintas"
+            className="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-3"
+        >
+            {items.map(({ label, ikon: Ikon, href, warna = 'bg-saldo' }) => (
+                <Link
+                    key={label}
+                    href={href}
+                    className="flex min-h-16 items-center gap-3 rounded-xl border bg-card px-4 py-3 font-semibold outline-none hover:border-primary hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 >
-                    <Icon className="size-4" />
-                </span>
-            </CardHeader>
-            <CardContent className="tabular text-2xl font-bold tracking-tight">
-                {formatRupiah(value)}
-                {sebelumnya !== undefined && (
-                    <p className="mt-1 text-xs font-normal tracking-normal text-muted-foreground">
-                        Bulan lalu {formatRupiah(sebelumnya)}
-                        {sebelumnya > 0 &&
-                            ` (${value >= sebelumnya ? '+' : '-'}${Math.round((Math.abs(value - sebelumnya) / sebelumnya) * 100)}%)`}
-                    </p>
+                    <span
+                        className={cn(
+                            'flex size-10 shrink-0 items-center justify-center rounded-lg text-white',
+                            warna,
+                        )}
+                    >
+                        <Ikon className="size-5" aria-hidden="true" />
+                    </span>
+                    {label}
+                </Link>
+            ))}
+        </nav>
+    );
+}
+
+function Kategori({ data, tahun }) {
+    return (
+        <KartuGrafik judul={`Pengeluaran per kategori ${tahun}`}>
+            {data.length === 0 ? (
+                <p className="text-muted-foreground">
+                    Belum ada pengeluaran pada tahun {tahun}.
+                </p>
+            ) : (
+                <Donat
+                    label="Pengeluaran"
+                    format={rupiahSingkat}
+                    data={bagian(
+                        data.map((d) => ({ nama: d.kategori, nilai: d.total })),
+                    )}
+                />
+            )}
+        </KartuGrafik>
+    );
+}
+
+function TransaksiTerakhir({ data, tahun, tautan }) {
+    return (
+        <Card>
+            <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
+                <CardTitle className="text-lg">Transaksi terakhir</CardTitle>
+                {tautan && (
+                    <Button asChild variant="outline">
+                        <Link href={transaksiIndex()}>Lihat semua</Link>
+                    </Button>
                 )}
+            </CardHeader>
+            <CardContent>
+                {data.length === 0 ? (
+                    <p className="text-muted-foreground">
+                        Belum ada transaksi pada tahun {tahun}.
+                    </p>
+                ) : (
+                    <ul className="divide-y">
+                        {data.map((t) => (
+                            <li
+                                key={t.id}
+                                className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                            >
+                                <Arah masuk={t.jenis === 'masuk'} />
+                                <span className="min-w-24 flex-1">
+                                    <span className="block font-semibold">
+                                        {t.kategori}
+                                    </span>
+                                    <span className="block text-sm text-muted-foreground">
+                                        {formatTanggal(t.tanggal)},{' '}
+                                        {t.unit.nama}
+                                    </span>
+                                </span>
+                                <span className="text-right whitespace-nowrap">
+                                    <span
+                                        className={cn(
+                                            'tabular block font-semibold',
+                                            t.jenis === 'masuk'
+                                                ? 'text-green-800 dark:text-green-300'
+                                                : 'text-violet-800 dark:text-violet-300',
+                                        )}
+                                    >
+                                        {t.jenis === 'masuk' ? '+' : '-'}{' '}
+                                        {formatRupiah(t.nominal)}
+                                    </span>
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </CardContent>
+        </Card>
+    );
+}
+
+function Arah({ masuk }) {
+    const Ikon = masuk ? ArrowDownLeft : ArrowUpRight;
+
+    return (
+        <span
+            className={cn(
+                'flex size-9 shrink-0 items-center justify-center rounded-lg text-white',
+                masuk ? 'bg-masuk' : 'bg-keluar',
+            )}
+        >
+            <Ikon className="size-5" aria-hidden="true" />
+            <span className="sr-only">
+                {masuk ? 'Uang masuk' : 'Uang keluar'}
+            </span>
+        </span>
+    );
+}
+
+function Pemberitahuan({ data }) {
+    return (
+        <Card>
+            <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
+                <CardTitle className="text-lg">Pemberitahuan</CardTitle>
+                <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                        router.post(readAll().url, {}, { preserveScroll: true })
+                    }
+                >
+                    Tandai sudah dibaca
+                </Button>
+            </CardHeader>
+            <CardContent>
+                <ul className="max-h-96 divide-y overflow-y-auto">
+                    {data.map((n) => (
+                        <li key={n.id} className="py-3 first:pt-0">
+                            <p>{n.data.message}</p>
+                            <p className="mt-0.5 text-sm text-muted-foreground">
+                                {new Date(n.created_at).toLocaleString(
+                                    'id-ID',
+                                    {
+                                        dateStyle: 'long',
+                                        timeStyle: 'short',
+                                    },
+                                )}
+                            </p>
+                        </li>
+                    ))}
+                </ul>
             </CardContent>
         </Card>
     );

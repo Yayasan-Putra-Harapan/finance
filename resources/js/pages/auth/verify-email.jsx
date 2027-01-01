@@ -1,5 +1,6 @@
 // Components
 import { Form, Head } from '@inertiajs/react';
+import { Pesan } from '@/components/pesan';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -11,22 +12,26 @@ export default function VerifyEmail({ status }) {
             <Head title="Verifikasi email" />
 
             {status === 'verification-link-sent' && (
-                <div className="mb-4 text-center text-sm font-medium text-emerald-700 dark:text-emerald-400">
+                <Pesan>
                     Tautan verifikasi baru sudah dikirim ke email Anda.
-                </div>
+                </Pesan>
             )}
 
             <Form {...send.form()} className="space-y-6 text-center">
                 {({ processing }) => (
                     <>
-                        <Button disabled={processing} variant="secondary">
+                        <Button
+                            size="lg"
+                            className="w-full text-base"
+                            disabled={processing}
+                        >
                             {processing && <Spinner />}
                             Kirim ulang email verifikasi
                         </Button>
 
                         <TextLink
                             href={logout()}
-                            className="mx-auto block text-sm"
+                            className="mx-auto flex min-h-10 w-fit items-center"
                         >
                             Keluar
                         </TextLink>
@@ -38,5 +43,5 @@ export default function VerifyEmail({ status }) {
 }
 VerifyEmail.layout = {
     title: 'Verifikasi email',
-    description: 'Klik tautan yang kami kirim ke email Anda untuk verifikasi.',
+    description: 'Buka email Anda lalu tekan tautan yang kami kirim.',
 };

@@ -20,13 +20,14 @@ class SesService
     private const ALPHA_CANDIDATES = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
 
     /**
-     * Ambil deret realisasi pengeluaran bulanan untuk satu unit & kategori, urut kronologis.
+     * Ambil deret realisasi pengeluaran bulanan untuk satu unit & kategori, urut kronologis, dari bulan
+     * pertama yang punya transaksi sampai bulan lengkap terakhir. Bulan tanpa transaksi bernilai 0.
      *
      * @return array<string, float> key = "YYYY-MM", value = total realisasi
      */
     public function deretHistoris(int $unitId, string $kategori): array
     {
-        return Transaksi::query()
+        $deret = Transaksi::query()
             ->where('unit_id', $unitId)
             ->where('kategori', $kategori)
             ->where('jenis', 'keluar')
@@ -37,6 +38,28 @@ class SesService
             ->map(fn ($rows) => (float) $rows->sum('nominal'))
             ->sortKeys()
             ->all();
+
+        if ($deret === []) {
+            return [];
+        }
+
+        $lengkap = [];
+
+        for ($bulan = Carbon::parse(array_key_first($deret).'-01'); $bulan->lessThan(now()->startOfMonth()); $bulan->addMonth()) {
+            $lengkap[$bulan->format('Y-m')] = $deret[$bulan->format('Y-m')] ?? 0.0;
+        }
+
+        return $lengkap;
+    }
+
+    /**
+     * Riwayat cukup bila ada transaksi pada minimal 6 bulan (bulan bernilai 0 tidak dihitung).
+     *
+     * @param  array<string, float>  $deret
+     */
+    public function riwayatCukup(array $deret): bool
+    {
+        return count(array_filter($deret)) >= self::MIN_BULAN_HISTORIS;
     }
 
     /**
@@ -107,8 +130,18 @@ class SesService
     }
 
     /**
-     * Pilih alpha: tetap (EwsSetting::alpha_ses, hasil eksperimen) bila diatur admin,
-     * selain itu alpha dengan MAPE terkecil pada deret ini.
+     * Satu alpha untuk seluruh sistem: nilai tetap (EwsSetting::alpha_ses) bila diatur, selain itu
+     * alpha dengan rata-rata MAPE terkecil dari eksperimen seluruh deret.
+     */
+    public function alphaSistem(): float
+    {
+        return EwsSetting::current()->alpha_ses
+            ?? $this->eksperimen()['terbaik']['alpha']
+            ?? self::ALPHA_CANDIDATES[0];
+    }
+
+    /**
+     * Proyeksi bulan berikutnya untuk satu unit & kategori dengan alpha sistem.
      *
      * @return array{alpha: float, mape: float, proyeksi: float, uji: list<array{alpha: float, mape: float, proyeksi: float}>}|null null jika data historis < 6 bulan
      */
@@ -116,28 +149,20 @@ class SesService
     {
         $deret = $this->deretHistoris($unitId, $kategori);
 
-        if (count($deret) < self::MIN_BULAN_HISTORIS) {
+        if (! $this->riwayatCukup($deret)) {
             return null;
         }
 
         $actuals = array_values($deret);
-        $uji = $this->ujiAlpha($actuals);
-        $tetap = EwsSetting::current()->alpha_ses;
+        $alpha = $this->alphaSistem();
+        $forecasts = $this->hitungForecast($actuals, $alpha);
 
-        $terpilih = $uji[0];
-
-        foreach ($uji as $baris) {
-            if ($baris['mape'] < $terpilih['mape']) {
-                $terpilih = $baris;
-            }
-        }
-
-        if ($tetap !== null) {
-            $forecasts = $this->hitungForecast($actuals, $tetap);
-            $terpilih = ['alpha' => $tetap, 'mape' => $this->hitungMape($actuals, $forecasts), 'proyeksi' => $forecasts[count($forecasts) - 1]];
-        }
-
-        return ['alpha' => $terpilih['alpha'], 'mape' => $terpilih['mape'], 'proyeksi' => $terpilih['proyeksi'], 'uji' => $uji];
+        return [
+            'alpha' => $alpha,
+            'mape' => $this->hitungMape($actuals, $forecasts),
+            'proyeksi' => $forecasts[count($forecasts) - 1],
+            'uji' => $this->ujiAlpha($actuals),
+        ];
     }
 
     /**
@@ -158,7 +183,7 @@ class SesService
             foreach ($kategoris as $kategori) {
                 $deret = $this->deretHistoris($unitId, $kategori);
 
-                if (count($deret) < self::MIN_BULAN_HISTORIS) {
+                if (! $this->riwayatCukup($deret)) {
                     continue;
                 }
 
@@ -192,16 +217,15 @@ class SesService
             return null;
         }
 
-        $deret = $this->deretHistoris($unitId, $kategori);
-        $periodeTerakhir = Carbon::createFromFormat('Y-m', array_key_last($deret));
-        $periodeProyeksi = $periodeTerakhir->copy()->addMonth()->format('Y-m');
+        // Deret berakhir di bulan lengkap terakhir, jadi bulan yang diproyeksikan adalah bulan berjalan.
+        $periodeProyeksi = now()->format('Y-m');
 
         return SesProjection::query()->updateOrCreate(
             ['unit_id' => $unitId, 'kategori' => $kategori, 'periode_proyeksi' => $periodeProyeksi],
             [
                 'alpha' => $hasil['alpha'],
                 'proyeksi' => $hasil['proyeksi'],
-                'mape' => $hasil['mape'],
+                'mape' => min($hasil['mape'], 9999.99),
                 'computed_at' => now(),
             ],
         );

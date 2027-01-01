@@ -17,6 +17,7 @@ use App\Services\PayrollCalculatorService;
 use App\Services\PresensiClient;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Throwable;
@@ -47,7 +48,7 @@ class PenggajianController extends Controller
                 ->paginate(25)->withQueryString(),
             'ringkasan' => ['draft' => $ringkas('draft'), 'dibayar' => $ringkas('dibayar')],
             'filter' => ['cari' => $cari, 'status' => $status],
-            'units' => Unit::query()->orderBy('nama')->get(['id', 'nama']),
+            'units' => $this->unitTerlihat($request),
             'kasBankAccounts' => KasBankAccount::query()->when($unitId, fn ($q) => $q->where('unit_id', $unitId))->get(['id', 'nama', 'unit_id']),
             'filterUnitId' => $unitId,
             'karyawans' => Karyawan::query()->where('status_aktif', true)
@@ -70,18 +71,18 @@ class PenggajianController extends Controller
             'kode_pegawai' => ['nullable', 'string', 'max:50'],
             'nama_pegawai' => ['nullable', 'string', 'max:255'],
             'periode' => ['required', 'string', 'max:20'],
-            'gaji_pokok' => ['required', 'numeric', 'min:0'],
-            'tunjangan' => ['required', 'numeric', 'min:0'],
-            'potongan' => ['required', 'numeric', 'min:0'],
+            'gaji_pokok' => ['required', 'numeric', 'min:0', 'max:9999999999999'],
+            'tunjangan' => ['required', 'numeric', 'min:0', 'max:9999999999999'],
+            'potongan' => ['required', 'numeric', 'min:0', 'max:9999999999999'],
             'hitung_otomatis' => ['nullable', 'boolean'],
             'hari_hadir' => ['nullable', 'integer', 'min:0', 'max:31'],
             'jumlah_terlambat' => ['nullable', 'integer', 'min:0', 'max:31'],
             'jumlah_alpha' => ['nullable', 'integer', 'min:0', 'max:31'],
             'jam_lembur' => ['nullable', 'numeric', 'min:0', 'max:200'],
-            'tarif_hadir' => ['nullable', 'numeric', 'min:0'],
-            'tarif_lembur' => ['nullable', 'numeric', 'min:0'],
-            'potongan_terlambat' => ['nullable', 'numeric', 'min:0'],
-            'potongan_alpha' => ['nullable', 'numeric', 'min:0'],
+            'tarif_hadir' => ['nullable', 'numeric', 'min:0', 'max:9999999999999'],
+            'tarif_lembur' => ['nullable', 'numeric', 'min:0', 'max:9999999999999'],
+            'potongan_terlambat' => ['nullable', 'numeric', 'min:0', 'max:9999999999999'],
+            'potongan_alpha' => ['nullable', 'numeric', 'min:0', 'max:9999999999999'],
         ]);
 
         $this->authorizeUnit($request, (int) $data['unit_id']);
@@ -89,7 +90,7 @@ class PenggajianController extends Controller
 
         $tunjangan = (float) $data['tunjangan'];
         $potongan = (float) $data['potongan'];
-        $totalGaji = max(0.0, (float) $data['gaji_pokok'] + $tunjangan - $potongan);
+        $totalGaji = (float) $data['gaji_pokok'] + $tunjangan - $potongan;
         $sumberPresensi = null;
 
         if ($request->boolean('hitung_otomatis')) {
@@ -113,7 +114,9 @@ class PenggajianController extends Controller
             $sumberPresensi = 'manual';
         }
 
-        Penggajian::query()->create([
+        $this->tolakGajiMinus($totalGaji);
+
+        $gaji = new Penggajian([
             'unit_id' => $data['unit_id'],
             'kode_pegawai' => $data['kode_pegawai'] ?? null,
             'nama_pegawai' => $data['nama_pegawai'],
@@ -129,6 +132,11 @@ class PenggajianController extends Controller
             'total_gaji' => $totalGaji,
             'status' => 'draft',
         ]);
+
+        $this->antrePerUnit((int) $data['unit_id'], function () use ($data, $gaji): void {
+            $this->tolakGajiGanda((int) $data['unit_id'], $data);
+            $gaji->save();
+        });
         $this->toastSuccess('Data penggajian berhasil ditambahkan.');
 
         return back(fallback: route('keuangan.penggajian.index'));
@@ -142,11 +150,11 @@ class PenggajianController extends Controller
         $data = $request->validate([
             'unit_id' => ['required', 'exists:units,id'],
             'periode' => ['required', 'regex:/^\d{4}-\d{2}$/'],
-            'gaji_pokok_default' => ['required', 'numeric', 'min:0'],
-            'tarif_hadir' => ['nullable', 'numeric', 'min:0'],
-            'tarif_lembur' => ['nullable', 'numeric', 'min:0'],
-            'potongan_terlambat' => ['nullable', 'numeric', 'min:0'],
-            'potongan_alpha' => ['nullable', 'numeric', 'min:0'],
+            'gaji_pokok_default' => ['required', 'numeric', 'min:0', 'max:9999999999999'],
+            'tarif_hadir' => ['nullable', 'numeric', 'min:0', 'max:9999999999999'],
+            'tarif_lembur' => ['nullable', 'numeric', 'min:0', 'max:9999999999999'],
+            'potongan_terlambat' => ['nullable', 'numeric', 'min:0', 'max:9999999999999'],
+            'potongan_alpha' => ['nullable', 'numeric', 'min:0', 'max:9999999999999'],
         ]);
 
         $this->authorizeUnit($request, (int) $data['unit_id']);
@@ -195,19 +203,20 @@ class PenggajianController extends Controller
             'kode_pegawai' => ['nullable', 'string', 'max:50'],
             'nama_pegawai' => ['required', 'string', 'max:255'],
             'periode' => ['required', 'string', 'max:20'],
-            'gaji_pokok' => ['required', 'numeric', 'min:0'],
-            'tunjangan' => ['required', 'numeric', 'min:0'],
-            'potongan' => ['required', 'numeric', 'min:0'],
+            'gaji_pokok' => ['required', 'numeric', 'min:0', 'max:9999999999999'],
+            'tunjangan' => ['required', 'numeric', 'min:0', 'max:9999999999999'],
+            'potongan' => ['required', 'numeric', 'min:0', 'max:9999999999999'],
         ]);
 
         if (($data['kode_pegawai'] ?? null) !== $penggajian->kode_pegawai) {
             $data['nama_pegawai'] = $this->namaDariMaster(Karyawan::class, $penggajian->unit_id, $data['kode_pegawai'] ?? null, $data['nama_pegawai'], 'kode_pegawai');
         }
 
-        $penggajian->update([
-            ...$data,
-            'total_gaji' => $data['gaji_pokok'] + $data['tunjangan'] - $data['potongan'],
-        ]);
+        $this->tolakGajiGanda($penggajian->unit_id, $data, $penggajian->id);
+        $totalGaji = $data['gaji_pokok'] + $data['tunjangan'] - $data['potongan'];
+        $this->tolakGajiMinus($totalGaji);
+
+        $penggajian->update([...$data, 'total_gaji' => $totalGaji]);
         $this->toastSuccess('Data penggajian berhasil diperbarui.');
 
         return back(fallback: route('keuangan.penggajian.index'));
@@ -224,6 +233,12 @@ class PenggajianController extends Controller
             'kas_bank_account_id' => ['required', $this->kasMilikUnit($penggajian->unit_id)],
             'tanggal_bayar' => self::ATURAN_TANGGAL,
         ]);
+
+        if ((float) $penggajian->total_gaji <= 0) {
+            $this->toastError('Total gaji ini Rp 0 atau kurang. Perbaiki dulu lewat tombol Ubah.');
+
+            return back(fallback: route('keuangan.penggajian.index'));
+        }
 
         // Hubungkan ke RAB gaji yang berlaku agar pembayaran gaji ikut realisasi & EWS.
         $anggaran = Anggaran::query()
@@ -264,9 +279,38 @@ class PenggajianController extends Controller
             return true;
         });
 
-        $dibayar ? $this->toastSuccess('Gaji berhasil dibayarkan.') : $this->toastError('Gaji ini sudah dibayar sebelumnya.');
+        $dibayar ? $this->toastPengeluaran('Gaji berhasil dibayarkan.', $anggaran?->id) : $this->toastError('Gaji ini sudah dibayar sebelumnya.');
 
         return back(fallback: route('keuangan.penggajian.index'));
+    }
+
+    private function tolakGajiMinus(float $totalGaji): void
+    {
+        if ($totalGaji < 0) {
+            throw ValidationException::withMessages(['potongan' => 'Potongan lebih besar dari gaji dan tunjangan.']);
+        }
+    }
+
+    /**
+     * Satu pegawai hanya punya satu gaji per periode. Tanpa kode pegawai, namanya yang dibandingkan.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function tolakGajiGanda(int $unitId, array $data, ?int $kecuali = null): void
+    {
+        $kode = $data['kode_pegawai'] ?? null;
+
+        $ada = Penggajian::query()
+            ->where('unit_id', $unitId)
+            ->where('periode', $data['periode'])
+            ->where('kode_pegawai', $kode)
+            ->when($kode === null, fn ($q) => $q->where('nama_pegawai', $data['nama_pegawai']))
+            ->when($kecuali, fn ($q) => $q->whereKeyNot($kecuali))
+            ->exists();
+
+        if ($ada) {
+            throw ValidationException::withMessages(['periode' => "Gaji {$data['nama_pegawai']} untuk bulan ini sudah ada."]);
+        }
     }
 
     public function destroy(Request $request, Penggajian $penggajian): RedirectResponse

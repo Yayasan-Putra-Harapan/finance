@@ -13,45 +13,36 @@ class AnggaranSeeder extends Seeder
     {
         $pimpinan = User::query()->where('role', User::ROLE_PIMPINAN_YAYASAN)->first();
 
-        $pemasukan = [
-            'SPP' => 600_000_000,
-            'BOS' => 150_000_000,
-            'Infaq' => 40_000_000,
-        ];
+        Unit::query()->get()->each(function (Unit $unit) use ($pimpinan) {
+            foreach (DataSimulasi::TAHUN as $tahun) {
+                $pagu = [
+                    'pemasukan' => [
+                        'SPP' => DataSimulasi::spp($unit->kode_unit, $tahun) * 12,
+                        'BOS' => 150_000_000,
+                        'Infaq' => 40_000_000,
+                    ],
+                    'pengeluaran' => [],
+                ];
 
-        $pengeluaran = [
-            'Gaji' => 500_000_000,
-            'Operasional' => 240_000_000,
-            'Pemeliharaan' => 60_000_000,
-        ];
+                foreach (array_keys(DataSimulasi::KATEGORI) as $kategori) {
+                    $pagu['pengeluaran'][$kategori] = DataSimulasi::pagu($unit->kode_unit, $kategori, $tahun);
+                }
 
-        Unit::query()->get()->each(function (Unit $unit) use ($pemasukan, $pengeluaran, $pimpinan) {
-            foreach ($pemasukan as $kategori => $pagu) {
-                Anggaran::query()->create([
-                    'unit_id' => $unit->id,
-                    'jenis' => 'pemasukan',
-                    'kategori' => $kategori,
-                    'pagu' => $pagu,
-                    'periode_mulai' => '2026-01-01',
-                    'periode_selesai' => '2026-12-31',
-                    'status' => 'disetujui',
-                    'approved_by' => $pimpinan?->id,
-                    'approved_at' => now(),
-                ]);
-            }
-
-            foreach ($pengeluaran as $kategori => $pagu) {
-                Anggaran::query()->create([
-                    'unit_id' => $unit->id,
-                    'jenis' => 'pengeluaran',
-                    'kategori' => $kategori,
-                    'pagu' => $pagu,
-                    'periode_mulai' => '2026-01-01',
-                    'periode_selesai' => '2026-12-31',
-                    'status' => 'disetujui',
-                    'approved_by' => $pimpinan?->id,
-                    'approved_at' => now(),
-                ]);
+                foreach ($pagu as $jenis => $perKategori) {
+                    foreach ($perKategori as $kategori => $nilai) {
+                        Anggaran::query()->create([
+                            'unit_id' => $unit->id,
+                            'jenis' => $jenis,
+                            'kategori' => $kategori,
+                            'pagu' => $nilai,
+                            'periode_mulai' => "{$tahun}-01-01",
+                            'periode_selesai' => "{$tahun}-12-31",
+                            'status' => 'disetujui',
+                            'approved_by' => $pimpinan?->id,
+                            'approved_at' => now(),
+                        ]);
+                    }
+                }
             }
         });
     }

@@ -1,37 +1,19 @@
-import { Link } from '@inertiajs/react';
 import { useState } from 'react';
 import {
     Bar,
     BarChart,
     CartesianGrid,
-    Cell,
-    Pie,
-    PieChart,
     ResponsiveContainer,
     Tooltip,
     XAxis,
     YAxis,
 } from 'recharts';
-import { cn, formatPeriode, formatRupiah } from '@/lib/utils';
-import { dashboardEws } from '@/routes/keuangan/laporan';
+import { cn, formatPeriode, formatRupiah, rupiahSingkat } from '@/lib/utils';
 
 export const SERI = [
     { key: 'masuk', label: 'Pemasukan', warna: 'var(--viz-masuk)' },
     { key: 'keluar', label: 'Pengeluaran', warna: 'var(--viz-keluar)' },
 ];
-
-// Warna status sama dengan Dashboard EWS; nama dan jumlahnya selalu tertulis di legenda.
-export const STATUS = [
-    { key: 'aman', label: 'Aman', warna: '#22c55e' },
-    { key: 'waspada', label: 'Waspada', warna: '#eab308' },
-    { key: 'kritis', label: 'Kritis', warna: '#f97316' },
-    { key: 'melebihi_anggaran', label: 'Melebihi anggaran', warna: '#ef4444' },
-];
-
-const ringkas = new Intl.NumberFormat('id-ID', {
-    notation: 'compact',
-    maximumFractionDigits: 1,
-});
 
 export const TOOLTIP = {
     background: 'var(--popover)',
@@ -97,7 +79,7 @@ export function PemasukanPengeluaranChart({
                         >
                             <Titik warna={s.warna} />
                             <span>
-                                <span className="block text-xs text-muted-foreground">
+                                <span className="block text-sm text-muted-foreground">
                                     {s.label}
                                 </span>
                                 <span className="tabular text-sm font-semibold">
@@ -108,7 +90,7 @@ export function PemasukanPengeluaranChart({
                     );
                 })}
             </div>
-            <ResponsiveContainer width="100%" height={240}>
+            <ResponsiveContainer width="100%" height={280}>
                 <BarChart
                     data={baris}
                     barGap={2}
@@ -119,16 +101,23 @@ export function PemasukanPengeluaranChart({
                         dataKey={kunci}
                         tickFormatter={labelX}
                         tickLine={false}
+                        interval={kunci === 'unit' ? 0 : 'preserveEnd'}
+                        height={kunci === 'unit' ? 52 : 30}
                         stroke="var(--muted-foreground)"
-                        fontSize={12}
+                        tick={{
+                            fontSize: '0.875rem',
+                            width: kunci === 'unit' ? 110 : undefined,
+                        }}
                     />
                     <YAxis
-                        width={52}
-                        tickFormatter={(v) => ringkas.format(v)}
+                        width={84}
+                        tickFormatter={(v) =>
+                            rupiahSingkat(v).replace(/^Rp\s/, '')
+                        }
                         tickLine={false}
                         axisLine={false}
                         stroke="var(--muted-foreground)"
-                        fontSize={12}
+                        tick={{ fontSize: '0.875rem' }}
                     />
                     <Tooltip
                         cursor={{ fill: 'var(--muted)' }}
@@ -189,90 +178,5 @@ export function PemasukanPengeluaranChart({
                 </details>
             )}
         </>
-    );
-}
-
-export const ArusKasChart = ({ data }) => (
-    <PemasukanPengeluaranChart data={data} />
-);
-
-/** Donat status RAB. Sorot irisan lewat kursor atau legenda; klik legenda membuka EWS yang sudah disaring. */
-export function StatusEwsChart({ jumlah }) {
-    const [aktif, setAktif] = useState(null);
-    const data = STATUS.map((s) => ({ ...s, nilai: jumlah[s.key] ?? 0 }));
-    const total = data.reduce((n, d) => n + d.nilai, 0);
-    const irisan = data.filter((d) => d.nilai > 0);
-    const sorot = data.find((d) => d.key === aktif);
-
-    if (total === 0) {
-        return (
-            <p className="text-sm text-muted-foreground">
-                Belum ada RAB pengeluaran yang disetujui.
-            </p>
-        );
-    }
-
-    return (
-        <div className="flex flex-wrap items-center justify-center gap-6">
-            <div className="relative size-44">
-                <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                        <Pie
-                            data={irisan}
-                            dataKey="nilai"
-                            nameKey="label"
-                            innerRadius={56}
-                            outerRadius={84}
-                            stroke="var(--card)"
-                            strokeWidth={2}
-                            isAnimationActive={false}
-                            onMouseEnter={(_, i) => setAktif(irisan[i].key)}
-                            onMouseLeave={() => setAktif(null)}
-                        >
-                            {irisan.map((d) => (
-                                <Cell
-                                    key={d.key}
-                                    fill={d.warna}
-                                    fillOpacity={
-                                        aktif && aktif !== d.key ? 0.3 : 1
-                                    }
-                                />
-                            ))}
-                        </Pie>
-                    </PieChart>
-                </ResponsiveContainer>
-                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-                    <span className="tabular text-3xl font-bold">
-                        {sorot ? sorot.nilai : total}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                        {sorot ? sorot.label : 'RAB'}
-                    </span>
-                </div>
-            </div>
-            <ul className="min-w-44 flex-1 text-sm">
-                {data.map((d) => (
-                    <li key={d.key} className="border-b last:border-0">
-                        <Link
-                            href={`${dashboardEws().url}?status=${d.key}`}
-                            onMouseEnter={() => setAktif(d.key)}
-                            onMouseLeave={() => setAktif(null)}
-                            onFocus={() => setAktif(d.key)}
-                            onBlur={() => setAktif(null)}
-                            className={cn(
-                                '-mx-2 flex min-h-11 items-center gap-2 rounded-md px-2 hover:bg-muted',
-                                aktif === d.key && 'bg-muted',
-                            )}
-                        >
-                            <Titik warna={d.warna} />
-                            {d.label}
-                            <span className="tabular ml-auto font-semibold">
-                                {d.nilai}
-                            </span>
-                        </Link>
-                    </li>
-                ))}
-            </ul>
-        </div>
     );
 }

@@ -1,34 +1,40 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, router } from '@inertiajs/react';
 import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
-import { Label } from '@/components/ui/label';
-import { useRef } from 'react';
-import {
+    Area,
+    Bar,
+    BarChart,
     CartesianGrid,
+    Cell,
+    ComposedChart,
+    LabelList,
     Legend,
     Line,
-    LineChart,
     ResponsiveContainer,
     Tooltip,
     XAxis,
     YAxis,
 } from 'recharts';
 import LaporanController from '@/actions/App/Http/Controllers/Keuangan/LaporanController';
+import { TOOLTIP } from '@/components/dashboard-charts';
+import { Tabel } from '@/components/data-page';
+import { TombolPilihan } from '@/components/filter-daftar';
+import { PilihUnit } from '@/components/filter-laporan';
+import { KartuGrafik } from '@/components/grafik';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { NativeSelect } from '@/components/ui/native-select';
-import { formatRupiah } from '@/lib/utils';
+import { TableCell, TableRow } from '@/components/ui/table';
+import { formatPeriode, formatRupiah, rupiahSingkat } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { proyeksiSes } from '@/routes/keuangan/laporan';
+
+const TICK = { fontSize: '0.875rem' };
+const persen = (v) =>
+    `${v.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+
 export default function ProyeksiSes({
     unit,
+    units,
     kategoriTersedia,
     kategori,
     deretHistoris,
@@ -36,147 +42,76 @@ export default function ProyeksiSes({
     cukupData,
     minBulan,
 }) {
-    const formRef = useRef(null);
     const bulan = Object.entries(deretHistoris);
-    const chartData = bulan.map(([periode, nilai]) => ({
+    const grafik = bulan.map(([periode, nilai]) => ({
         periode,
         aktual: nilai,
         proyeksi: undefined,
     }));
-    if (hasil && chartData.length > 0) {
-        chartData[chartData.length - 1].proyeksi =
-            chartData[chartData.length - 1].aktual;
-        chartData.push({
-            periode: 'Proyeksi',
+
+    if (hasil && grafik.length > 0) {
+        grafik[grafik.length - 1].proyeksi = grafik[grafik.length - 1].aktual;
+        grafik.push({
+            periode: 'Perkiraan',
             aktual: undefined,
             proyeksi: hasil.proyeksi,
         });
     }
+
     return (
-        <div className="flex flex-1 flex-col gap-6 p-4">
+        <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
             <Head title={`Proyeksi SES - ${unit.nama}`} />
 
             <Heading
-                title={`Proyeksi Anggaran (SES) - ${unit.nama}`}
-                description="Proyeksi realisasi pengeluaran periode berikutnya menggunakan Single Exponential Smoothing, dioptimalkan dengan MAPE."
+                title="Proyeksi Pengeluaran (SES)"
+                description={unit.nama}
+                actions={
+                    <PilihUnit
+                        units={units}
+                        unitId={unit.id}
+                        alamat={proyeksiSes}
+                    />
+                }
             />
 
-            <form
-                ref={formRef}
-                method="get"
-                action={proyeksiSes(unit.id).url}
-                className="flex items-center gap-2"
-            >
-                <Label className="text-sm font-medium" htmlFor="kategori">
-                    Kategori Pengeluaran
-                </Label>
-                <NativeSelect
-                    id="kategori"
-                    name="kategori"
-                    defaultValue={kategori ?? ''}
-                    className="w-64"
-                    onChange={() => formRef.current?.submit()}
-                >
-                    {kategoriTersedia.map((k) => (
-                        <option key={k} value={k}>
-                            {k}
-                        </option>
-                    ))}
-                </NativeSelect>
-            </form>
+            {kategoriTersedia.length > 0 && (
+                <TombolPilihan
+                    label="Kategori pengeluaran"
+                    value={kategori}
+                    items={kategoriTersedia.map((k) => [k, k])}
+                    onChange={(k) =>
+                        router.get(
+                            proyeksiSes(unit.id).url,
+                            { kategori: k },
+                            { preserveScroll: true },
+                        )
+                    }
+                />
+            )}
 
             {!cukupData && (
-                <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
-                    Data historis belum cukup. Minimal {minBulan} bulan
-                    transaksi pengeluaran dibutuhkan untuk kategori ini
-                    (tersedia {bulan.length}
-                    bulan).
+                <p className="rounded-xl border border-dashed p-5">
+                    Riwayat pengeluaran belum cukup. Perkiraan membutuhkan
+                    paling sedikit {minBulan} bulan, sekarang baru ada{' '}
+                    {bulan.length} bulan.
                 </p>
             )}
 
             {cukupData && hasil && (
-                <>
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="text-sm font-medium text-muted-foreground">
-                                    Alpha Terbaik
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="text-2xl font-semibold">
-                                {hasil.alpha}
-                            </CardContent>
-                        </Card>
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="text-sm font-medium text-muted-foreground">
-                                    MAPE
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="text-2xl font-semibold">
-                                {hasil.mape.toFixed(2)}%
-                            </CardContent>
-                        </Card>
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="text-sm font-medium text-muted-foreground">
-                                    Proyeksi Periode Berikutnya
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="text-2xl font-semibold">
-                                {formatRupiah(hasil.proyeksi)}
-                            </CardContent>
-                        </Card>
+                <section className="flex flex-wrap items-end justify-between gap-4 rounded-xl bg-violet-800 p-6 text-white">
+                    <div>
+                        <h2>
+                            Perkiraan pengeluaran {kategori} bulan berikutnya
+                        </h2>
+                        <p className="tabular mt-1 text-3xl font-bold tracking-tight">
+                            {formatRupiah(hasil.proyeksi)}
+                        </p>
+                        <p className="mt-1">
+                            Kesalahan rata-rata (MAPE) {persen(hasil.mape)}
+                        </p>
                     </div>
-
-                    <div className="overflow-x-auto rounded-lg border bg-card md:w-fit">
-                        <Table className="tabel-kartu text-sm">
-                            <TableHeader className="bg-muted/50 text-left">
-                                <TableRow>
-                                    <TableHead className="p-3 font-medium">
-                                        Alpha
-                                    </TableHead>
-                                    <TableHead className="p-3 font-medium">
-                                        MAPE
-                                    </TableHead>
-                                    <TableHead className="p-3 font-medium">
-                                        Proyeksi
-                                    </TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {hasil.uji.map((u) => (
-                                    <TableRow
-                                        key={u.alpha}
-                                        className={`border-t ${u.alpha === hasil.alpha ? 'bg-muted/40 font-medium' : ''}`}
-                                    >
-                                        <TableCell
-                                            data-label="Alpha"
-                                            className="p-3"
-                                        >
-                                            {u.alpha}
-                                        </TableCell>
-                                        <TableCell
-                                            data-label="MAPE"
-                                            className="p-3"
-                                        >
-                                            {u.mape.toFixed(2)}%
-                                        </TableCell>
-                                        <TableCell
-                                            data-label="Proyeksi"
-                                            className="p-3"
-                                        >
-                                            {formatRupiah(u.proyeksi)}
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </div>
-
                     <Form
                         {...LaporanController.simpanProyeksiSes.form(unit.id)}
-                        className="w-fit"
                     >
                         {({ processing }) => (
                             <>
@@ -185,31 +120,31 @@ export default function ProyeksiSes({
                                     name="kategori"
                                     value={kategori ?? ''}
                                 />
-                                <Button disabled={processing}>
-                                    Simpan Proyeksi Ini
+                                <Button
+                                    size="lg"
+                                    variant="secondary"
+                                    disabled={processing}
+                                >
+                                    Simpan perkiraan ini
                                 </Button>
                             </>
                         )}
                     </Form>
-                </>
+                </section>
             )}
 
-            {chartData.length > 0 && (
+            {grafik.length > 0 && (
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-sm font-medium text-muted-foreground">
-                            Tren Realisasi & Proyeksi
+                        <CardTitle className="text-lg">
+                            Pengeluaran {kategori} per bulan
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <ResponsiveContainer width="100%" height={280}>
-                            <LineChart
-                                data={chartData}
-                                margin={{
-                                    left: 8,
-                                    right: 16,
-                                    top: 8,
-                                }}
+                        <ResponsiveContainer width="100%" height={320}>
+                            <ComposedChart
+                                data={grafik}
+                                margin={{ left: 0, right: 16, top: 8 }}
                             >
                                 <CartesianGrid
                                     stroke="var(--border)"
@@ -217,121 +152,152 @@ export default function ProyeksiSes({
                                 />
                                 <XAxis
                                     dataKey="periode"
+                                    tickFormatter={formatPeriode}
+                                    minTickGap={16}
                                     stroke="var(--muted-foreground)"
-                                    fontSize={12}
+                                    tick={TICK}
                                 />
                                 <YAxis
+                                    width={84}
+                                    tickFormatter={(v) =>
+                                        rupiahSingkat(v).replace(/^Rp\s/, '')
+                                    }
+                                    tickLine={false}
+                                    axisLine={false}
                                     stroke="var(--muted-foreground)"
-                                    fontSize={12}
-                                    tickFormatter={(v) => formatRupiah(v)}
-                                    width={90}
+                                    tick={TICK}
                                 />
                                 <Tooltip
-                                    formatter={(value) =>
-                                        formatRupiah(Number(value))
-                                    }
-                                    contentStyle={{
-                                        background: 'var(--popover)',
-                                        border: '1px solid var(--border)',
-                                        borderRadius: 8,
-                                        color: 'var(--popover-foreground)',
-                                    }}
+                                    labelFormatter={formatPeriode}
+                                    formatter={(v) => formatRupiah(Number(v))}
+                                    contentStyle={TOOLTIP}
                                 />
-                                <Legend
-                                    wrapperStyle={{
-                                        fontSize: 12,
-                                    }}
-                                />
-                                <Line
-                                    type="monotone"
+                                <Legend wrapperStyle={TICK} />
+                                <Area
+                                    type="linear"
                                     dataKey="aktual"
-                                    name="Realisasi Aktual"
-                                    stroke="#2a78d6"
-                                    strokeWidth={2}
-                                    dot={{
-                                        r: 3,
-                                    }}
+                                    fill="var(--viz-keluar)"
+                                    fillOpacity={0.15}
+                                    name="Pengeluaran"
+                                    stroke="var(--viz-keluar)"
+                                    strokeWidth={2.5}
+                                    dot={{ r: 3 }}
                                     connectNulls={false}
+                                    isAnimationActive={false}
                                 />
                                 <Line
-                                    type="monotone"
+                                    type="linear"
                                     dataKey="proyeksi"
-                                    name="Proyeksi"
-                                    stroke="#eb6834"
-                                    strokeWidth={2}
-                                    strokeDasharray="5 5"
-                                    dot={{
-                                        r: 3,
-                                    }}
+                                    name="Perkiraan"
+                                    stroke="var(--viz-kategori-2)"
+                                    strokeWidth={2.5}
+                                    strokeDasharray="6 5"
+                                    dot={{ r: 4 }}
                                     connectNulls
+                                    isAnimationActive={false}
                                 />
-                            </LineChart>
+                            </ComposedChart>
                         </ResponsiveContainer>
                     </CardContent>
                 </Card>
             )}
 
-            <div>
-                <Heading
-                    variant="small"
-                    title="Deret Historis Realisasi Bulanan"
-                />
-                <div className="mt-2 overflow-x-auto rounded-lg border bg-card">
-                    <Table className="tabel-kartu w-full text-sm">
-                        <TableHeader className="bg-muted/50 text-left">
-                            <TableRow>
-                                <TableHead className="p-3 font-medium">
-                                    Periode
-                                </TableHead>
-                                <TableHead className="p-3 font-medium">
-                                    Realisasi
-                                </TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {bulan.map(([periode, nilai]) => (
-                                <TableRow key={periode} className="border-t">
-                                    <TableCell
-                                        data-label="Periode"
-                                        className="p-3"
-                                    >
-                                        {periode}
+            {cukupData && hasil && (
+                <KartuGrafik judul="Kesalahan rata-rata (MAPE) tiap alpha">
+                    <ResponsiveContainer width="100%" height={260}>
+                        <BarChart
+                            data={hasil.uji}
+                            margin={{ left: 0, right: 0, top: 24 }}
+                        >
+                            <XAxis
+                                dataKey="alpha"
+                                tickFormatter={(v) => v.toLocaleString('id-ID')}
+                                tickLine={false}
+                                interval={0}
+                                stroke="var(--muted-foreground)"
+                                tick={TICK}
+                            />
+                            <YAxis hide domain={[0, 'dataMax']} />
+                            <Tooltip
+                                cursor={{ fill: 'var(--muted)' }}
+                                labelFormatter={(v) =>
+                                    `Alpha ${v.toLocaleString('id-ID')}`
+                                }
+                                formatter={(v, _, { payload }) => [
+                                    `${persen(v)}, perkiraan ${formatRupiah(payload.proyeksi)}`,
+                                    'MAPE',
+                                ]}
+                                contentStyle={TOOLTIP}
+                            />
+                            <Bar
+                                dataKey="mape"
+                                maxBarSize={48}
+                                radius={[4, 4, 0, 0]}
+                                isAnimationActive={false}
+                            >
+                                {hasil.uji.map((u) => (
+                                    <Cell
+                                        key={u.alpha}
+                                        fill={
+                                            u.alpha === hasil.alpha
+                                                ? 'var(--viz-keluar)'
+                                                : 'var(--viz-lain)'
+                                        }
+                                    />
+                                ))}
+                                <LabelList
+                                    dataKey="mape"
+                                    position="top"
+                                    formatter={(v) =>
+                                        v.toLocaleString('id-ID', {
+                                            maximumFractionDigits: 1,
+                                        })
+                                    }
+                                    fill="var(--foreground)"
+                                    fontSize="0.875rem"
+                                />
+                            </Bar>
+                        </BarChart>
+                    </ResponsiveContainer>
+                    <p className="mt-3 flex items-center gap-2">
+                        <span
+                            aria-hidden="true"
+                            className="size-4 rounded bg-keluar"
+                        />
+                        Alpha yang dipakai:{' '}
+                        {hasil.alpha.toLocaleString('id-ID')}
+                    </p>
+                </KartuGrafik>
+            )}
+
+            {bulan.length > 0 && (
+                <details className="rounded-xl border bg-card px-5">
+                    <summary className="flex min-h-14 cursor-pointer items-center text-lg font-semibold">
+                        Angka tiap bulan
+                    </summary>
+                    <div className="pb-5">
+                        <Tabel kartu={false} kolom={['Bulan', 'Pengeluaran']}>
+                            {bulan.toReversed().map(([periode, nilai]) => (
+                                <TableRow key={periode}>
+                                    <TableCell>
+                                        {formatPeriode(periode)}
                                     </TableCell>
-                                    <TableCell
-                                        data-label="Realisasi"
-                                        className="p-3"
-                                    >
+                                    <TableCell className="tabular">
                                         {formatRupiah(nilai)}
                                     </TableCell>
                                 </TableRow>
                             ))}
-                            {bulan.length === 0 && (
-                                <TableRow>
-                                    <TableCell
-                                        className="p-3 text-muted-foreground"
-                                        colSpan={2}
-                                    >
-                                        Belum ada data historis untuk kategori
-                                        ini.
-                                    </TableCell>
-                                </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
-                </div>
-            </div>
+                        </Tabel>
+                    </div>
+                </details>
+            )}
         </div>
     );
 }
+
 ProyeksiSes.layout = {
     breadcrumbs: [
-        {
-            title: 'Dashboard',
-            href: dashboard(),
-        },
-        {
-            title: 'Proyeksi SES',
-            href: '#',
-        },
+        { title: 'Dashboard', href: dashboard() },
+        { title: 'Proyeksi SES', href: '#' },
     ],
 };

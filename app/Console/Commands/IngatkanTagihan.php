@@ -31,7 +31,15 @@ class IngatkanTagihan extends Command
                     return;
                 }
 
-                Notification::route('mail', $email)->notify(new TagihanJatuhTempo($tagihan));
+                // Satu alamat yang gagal tidak menghentikan pengingat lainnya; dicoba lagi besok.
+                if (! rescue(function () use ($email, $tagihan): bool {
+                    Notification::route('mail', $email)->notify(new TagihanJatuhTempo($tagihan));
+
+                    return true;
+                }, false)) {
+                    return;
+                }
+
                 $tagihan->update(['diingatkan_at' => now()]);
                 $terkirim++;
             });

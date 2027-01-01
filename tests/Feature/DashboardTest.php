@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Anggaran;
 use App\Models\KasBankAccount;
 use App\Models\TagihanSiswa;
 use App\Models\Transaksi;
@@ -45,6 +46,35 @@ class DashboardTest extends TestCase
         $this->get(route('dashboard'))->assertInertia(
             fn ($page) => $page->has('arusKas', now()->month)->where('kewajiban.tagihanLewat.jumlah', 1)->where('kewajiban.tagihanLewat.total', 500000),
         );
+    }
+
+    public function test_kondisi_anggaran_mengurutkan_yang_paling_gawat_dan_membatasi_unit_serta_tahun()
+    {
+        $this->travelTo('2026-06-15');
+        [$a, $b] = [Unit::query()->create(['kode_unit' => 'A', 'nama' => 'Unit A', 'jenjang' => 'SD']), Unit::query()->create(['kode_unit' => 'B', 'nama' => 'Unit B', 'jenjang' => 'SD'])];
+        $admin = User::factory()->role(User::ROLE_ADMIN)->create();
+        $rab = fn (Unit $unit, string $kategori, string $status, int $tahun = 2026) => Anggaran::query()->create([
+            'unit_id' => $unit->id, 'jenis' => 'pengeluaran', 'kategori' => $kategori, 'pagu' => 1000, 'status' => 'disetujui',
+            'status_ews' => $status, 'periode_mulai' => "{$tahun}-01-01", 'periode_selesai' => "{$tahun}-12-31",
+        ]);
+        $rab($a, 'Gaji', 'aman');
+        $kritis = $rab($a, 'Operasional', 'kritis');
+        $rab($a, 'Gaji', 'melebihi_anggaran', 2025);
+        $rab($b, 'Gaji', 'melebihi_anggaran');
+        Transaksi::withoutEvents(fn () => Transaksi::query()->create([
+            'unit_id' => $a->id, 'anggaran_id' => $kritis->id, 'created_by' => $admin->id,
+            'jenis' => 'keluar', 'kategori' => 'Operasional', 'nominal' => 950, 'tanggal' => '2026-06-01',
+        ]));
+
+        $this->actingAs($admin)->get(route('dashboard'))->assertInertia(fn ($page) => $page
+            ->has('anggaranBerjalan', 3)
+            ->where('anggaranBerjalan.0.unit', 'Unit B')
+            ->where('anggaranBerjalan.1.status', 'kritis')
+            ->where('anggaranBerjalan.1.realisasi', 950)
+            ->where('anggaranBerjalan.2.status', 'aman'));
+
+        $this->actingAs(User::factory()->role(User::ROLE_BENDAHARA_UNIT, $a->id)->create())
+            ->get(route('dashboard'))->assertInertia(fn ($page) => $page->has('anggaranBerjalan', 2)->where('anggaranBerjalan.0.kategori', 'Operasional'));
     }
 
     public function test_filter_tahun_memisahkan_arus_kas_dan_kategori()

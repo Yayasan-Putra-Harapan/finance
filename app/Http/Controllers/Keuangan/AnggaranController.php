@@ -7,11 +7,13 @@ use App\Http\Controllers\Concerns\ScopesToUnit;
 use App\Http\Controllers\Controller;
 use App\Models\Anggaran;
 use App\Models\Transaksi;
-use App\Models\Unit;
 use App\Models\User;
+use App\Notifications\RabDiputuskan;
 use App\Notifications\RabMenungguPersetujuan;
+use App\Services\EwsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -46,7 +48,7 @@ class AnggaranController extends Controller
                 'menunggu' => (clone $terfilter)->where('status', 'diajukan')->count(),
             ],
             'filter' => ['cari' => $cari, 'status' => $status],
-            'units' => Unit::query()->orderBy('nama')->get(['id', 'nama']),
+            'units' => $this->unitTerlihat($request),
             'filterUnitId' => $unitId,
             'filterJenis' => $request->string('jenis')->toString(),
         ]);
@@ -60,7 +62,7 @@ class AnggaranController extends Controller
             'unit_id' => ['required', 'exists:units,id'],
             'jenis' => ['required', 'in:pemasukan,pengeluaran'],
             'kategori' => ['required', 'string', 'max:255'],
-            'pagu' => ['required', 'numeric', 'min:1'],
+            'pagu' => ['required', 'numeric', 'min:1', 'max:9999999999999'],
             'periode_mulai' => ['required', 'date'],
             'periode_selesai' => ['required', 'date', 'after:periode_mulai'],
             'catatan' => ['nullable', 'string'],
@@ -68,7 +70,11 @@ class AnggaranController extends Controller
 
         $this->authorizeUnit($request, (int) $data['unit_id']);
 
-        Anggaran::query()->create([...$data, 'status' => 'draft']);
+        $anggaran = new Anggaran([...$data, 'status' => 'draft']);
+        $this->antrePerUnit($anggaran->unit_id, function () use ($anggaran): void {
+            $this->tolakBilaGanda($anggaran);
+            $anggaran->save();
+        });
         $this->toastSuccess('RAB berhasil ditambahkan sebagai draft.');
 
         return back(fallback: route('keuangan.anggaran.index'));
@@ -80,13 +86,15 @@ class AnggaranController extends Controller
 
         $data = $request->validate([
             'kategori' => ['required', 'string', 'max:255'],
-            'pagu' => ['required', 'numeric', 'min:1'],
+            'pagu' => ['required', 'numeric', 'min:1', 'max:9999999999999'],
             'periode_mulai' => ['required', 'date'],
             'periode_selesai' => ['required', 'date', 'after:periode_mulai'],
             'catatan' => ['nullable', 'string'],
         ]);
 
-        $anggaran->update([...$data, 'status' => 'draft']);
+        $anggaran->fill([...$data, 'status' => 'draft']);
+        $this->tolakBilaGanda($anggaran);
+        $anggaran->save();
         $this->toastSuccess('RAB berhasil diperbarui.');
 
         return back(fallback: route('keuangan.anggaran.index'));
@@ -99,24 +107,44 @@ class AnggaranController extends Controller
     {
         $this->authorize('ajukan', $anggaran);
 
+        if ($anggaran->rabBentrok()) {
+            $this->toastError('RAB tidak bisa diajukan: sudah ada RAB lain untuk unit, kategori, dan periode yang sama.');
+
+            return back(fallback: route('keuangan.anggaran.index'));
+        }
+
         $anggaran->update(['status' => 'diajukan', 'alasan_penolakan' => null]);
 
         User::query()->where('role', User::ROLE_PIMPINAN_YAYASAN)->get()
-            ->each(fn (User $pimpinan) => $pimpinan->notify(new RabMenungguPersetujuan($anggaran)));
+            // Gagal kirim email hanya dicatat di log; pemberitahuan di dalam aplikasi sudah tersimpan lebih dulu.
+            ->each(fn (User $pimpinan) => rescue(fn () => $pimpinan->notify(new RabMenungguPersetujuan($anggaran))));
         $this->toastSuccess('RAB berhasil diajukan untuk persetujuan.');
 
         return back(fallback: route('keuangan.anggaran.index'));
     }
 
-    public function approve(Request $request, Anggaran $anggaran): RedirectResponse
+    public function approve(Request $request, Anggaran $anggaran, EwsService $ews): RedirectResponse
     {
         $this->authorize('approve', $anggaran);
+
+        if ($anggaran->rabBentrok(['disetujui'])) {
+            $this->toastError('RAB tidak bisa disetujui: sudah ada RAB disetujui untuk unit, kategori, dan periode yang sama.');
+
+            return back(fallback: route('keuangan.anggaran.index'));
+        }
 
         $anggaran->update([
             'status' => 'disetujui',
             'approved_by' => $request->user()->id,
             'approved_at' => now(),
         ]);
+
+        // Dihitung sekarang, tidak menunggu evaluasi harian.
+        if ($anggaran->jenis === 'pengeluaran') {
+            $ews->evaluasi($anggaran);
+        }
+
+        $this->beriTahuBendahara($anggaran);
         $this->toastSuccess('RAB berhasil disetujui.');
 
         return back(fallback: route('keuangan.anggaran.index'));
@@ -134,9 +162,28 @@ class AnggaranController extends Controller
             'approved_by' => $request->user()->id,
             'approved_at' => now(),
         ]);
+        $this->beriTahuBendahara($anggaran);
         $this->toastSuccess('RAB ditolak.');
 
         return back(fallback: route('keuangan.anggaran.index'));
+    }
+
+    private function tolakBilaGanda(Anggaran $anggaran): void
+    {
+        if ($lain = $anggaran->rabBentrok()) {
+            throw ValidationException::withMessages([
+                'kategori' => "Sudah ada RAB {$lain->kategori} untuk unit ini pada periode {$lain->periode_mulai->format('d/m/Y')} - {$lain->periode_selesai->format('d/m/Y')} (status {$lain->status}).",
+            ]);
+        }
+    }
+
+    private function beriTahuBendahara(Anggaran $anggaran): void
+    {
+        User::query()
+            ->where('role', User::ROLE_BENDAHARA_UNIT)
+            ->where('unit_id', $anggaran->unit_id)
+            ->get()
+            ->each(fn (User $bendahara) => rescue(fn () => $bendahara->notify(new RabDiputuskan($anggaran))));
     }
 
     public function destroy(Anggaran $anggaran): RedirectResponse

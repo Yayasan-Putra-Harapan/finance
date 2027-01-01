@@ -109,10 +109,12 @@ Route::middleware(['auth', 'verified', 'unit.assigned'])->prefix('keuangan')->na
         Route::delete('hutang-vendor/{hutang_vendor}', [HutangVendorController::class, 'destroy'])->name('hutang-vendor.destroy');
 
         // Laporan per unit & proyeksi SES.
+        Route::get('laporan/unit', [LaporanController::class, 'pilihUnit'])->name('laporan.pilih-unit');
+        Route::get('laporan/proyeksi-ses', [LaporanController::class, 'pilihProyeksi'])->name('laporan.pilih-proyeksi');
         Route::get('laporan/unit/{unit}', [LaporanController::class, 'perUnit'])->name('laporan.per-unit');
         Route::get('laporan/unit/{unit}/export', [LaporanController::class, 'exportPerUnit'])->name('laporan.per-unit.export');
-        Route::get('laporan/unit/{unit}/proyeksi-ses', [LaporanController::class, 'proyeksiSes'])->name('laporan.proyeksi-ses');
-        Route::post('laporan/unit/{unit}/proyeksi-ses', [LaporanController::class, 'simpanProyeksiSes'])->name('laporan.proyeksi-ses.store');
+        Route::get('laporan/proyeksi-ses/{unit}', [LaporanController::class, 'proyeksiSes'])->name('laporan.proyeksi-ses');
+        Route::post('laporan/proyeksi-ses/{unit}', [LaporanController::class, 'simpanProyeksiSes'])->name('laporan.proyeksi-ses.store');
     });
 
     // RAB: hanya Pimpinan Yayasan yang menyetujui/menolak.

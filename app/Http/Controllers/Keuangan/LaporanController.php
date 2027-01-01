@@ -14,6 +14,7 @@ use App\Services\EwsService;
 use App\Services\FilterTahun;
 use App\Services\LaporanRingkasanService;
 use App\Services\SesService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -59,14 +60,58 @@ class LaporanController extends Controller
                 'status_label' => EwsService::label($a->status_ews),
             ]);
 
+        // Pengeluaran yang tidak terhubung ke RAB tidak ikut status di atas, jadi ditampilkan terpisah.
+        $tanpaRab = Transaksi::query()
+            ->where('jenis', 'keluar')
+            ->whereNull('anggaran_id')
+            ->whereYear('tanggal', $tahun)
+            ->when($unitId, fn ($q) => $q->where('unit_id', $unitId));
+
         return Inertia::render('keuangan/laporan/dashboard-ews', [
             'anggarans' => $anggarans->values(),
             'ringkasan' => $anggarans->countBy('status_ews'),
-            'units' => Unit::query()->orderBy('nama')->get(['id', 'nama']),
+            'tanpaRab' => ['jumlah' => $tanpaRab->count(), 'total' => (float) $tanpaRab->sum('nominal')],
+            'units' => $this->unitTerlihat($request),
             'filterUnitId' => $unitId,
             'tahun' => $tahun,
             'daftarTahun' => FilterTahun::daftar(),
         ]);
+    }
+
+    /**
+     * Menu "Laporan per Unit": buka laporan unit sendiri, atau unit pertama bagi peran yang melihat semua unit.
+     */
+    public function pilihUnit(Request $request): RedirectResponse
+    {
+        return $this->bukaUnitAwal($request, 'keuangan.laporan.per-unit');
+    }
+
+    public function pilihProyeksi(Request $request): RedirectResponse
+    {
+        return $this->bukaUnitAwal($request, 'keuangan.laporan.proyeksi-ses');
+    }
+
+    private function bukaUnitAwal(Request $request, string $rute): RedirectResponse
+    {
+        $unitId = $this->resolveUnitId($request) ?? Unit::query()->orderBy('nama')->value('id');
+
+        if ($unitId === null) {
+            $this->toastError('Belum ada unit sekolah. Tambahkan unit dulu.');
+
+            return to_route('keuangan.units.index');
+        }
+
+        return to_route($rute, $unitId);
+    }
+
+    /**
+     * @return Collection<int, Unit> Kosong untuk Bendahara Unit karena unitnya terkunci.
+     */
+    private function pilihanUnit(Request $request): Collection
+    {
+        return $request->user()->canViewAllUnits()
+            ? Unit::query()->orderBy('nama')->get(['id', 'nama'])
+            : new Collection;
     }
 
     /**
@@ -77,13 +122,11 @@ class LaporanController extends Controller
         $this->authorizeUnit($request, $unit->id);
 
         $tahun = FilterTahun::tahun($request);
-        [$awal, $akhir] = FilterTahun::periode($tahun);
-        $periodeMulai = $request->date('dari') ?? $awal;
-        $periodeSelesai = $request->date('sampai') ?? $akhir;
+        [$periodeMulai, $periodeSelesai] = FilterTahun::rentang($request);
 
         $transaksiQuery = Transaksi::query()
             ->where('unit_id', $unit->id)
-            ->whereBetween('tanggal', [$periodeMulai, $periodeSelesai]);
+            ->whereBetween('tanggal', [$periodeMulai->toDateString(), $periodeSelesai]);
 
         $totalPemasukan = (clone $transaksiQuery)->where('jenis', 'masuk')->sum('nominal');
         $totalPengeluaran = (clone $transaksiQuery)->where('jenis', 'keluar')->sum('nominal');
@@ -96,13 +139,14 @@ class LaporanController extends Controller
 
         $bukuBesar = BukuBesar::query()
             ->where('unit_id', $unit->id)
-            ->whereBetween('tanggal', [$periodeMulai, $periodeSelesai])
+            ->whereBetween('tanggal', [$periodeMulai->toDateString(), $periodeSelesai])
             ->orderBy('tanggal')
             ->orderBy('id')
             ->get();
 
         return Inertia::render('keuangan/laporan/per-unit', [
             'unit' => $unit,
+            'units' => $this->pilihanUnit($request),
             'totalPemasukan' => (float) $totalPemasukan,
             'totalPengeluaran' => (float) $totalPengeluaran,
             'saldoBersih' => (float) $totalPemasukan - (float) $totalPengeluaran,
@@ -121,9 +165,7 @@ class LaporanController extends Controller
     public function konsolidasi(Request $request): Response
     {
         $tahun = FilterTahun::tahun($request);
-        [$awal, $akhir] = FilterTahun::periode($tahun);
-        $periodeMulai = $request->date('dari') ?? $awal;
-        $periodeSelesai = $request->date('sampai') ?? $akhir;
+        [$periodeMulai, $periodeSelesai] = FilterTahun::rentang($request);
 
         $perUnit = $this->ringkasanService->perUnit($periodeMulai, $periodeSelesai);
 
@@ -161,11 +203,12 @@ class LaporanController extends Controller
 
         return Inertia::render('keuangan/laporan/proyeksi-ses', [
             'unit' => $unit,
+            'units' => $this->pilihanUnit($request),
             'kategoriTersedia' => $kategoriTersedia,
             'kategori' => $kategori,
             'deretHistoris' => $deretHistoris,
             'hasil' => $hasil,
-            'cukupData' => count($deretHistoris) >= SesService::MIN_BULAN_HISTORIS,
+            'cukupData' => $this->sesService->riwayatCukup($deretHistoris),
             'minBulan' => SesService::MIN_BULAN_HISTORIS,
         ]);
     }
@@ -187,13 +230,11 @@ class LaporanController extends Controller
         $this->authorizeUnit($request, $unit->id);
 
         $tahun = FilterTahun::tahun($request);
-        [$awal, $akhir] = FilterTahun::periode($tahun);
-        $periodeMulai = $request->date('dari') ?? $awal;
-        $periodeSelesai = $request->date('sampai') ?? $akhir;
+        [$periodeMulai, $periodeSelesai] = FilterTahun::rentang($request);
 
         $bukuBesar = BukuBesar::query()
             ->where('unit_id', $unit->id)
-            ->whereBetween('tanggal', [$periodeMulai, $periodeSelesai])
+            ->whereBetween('tanggal', [$periodeMulai->toDateString(), $periodeSelesai])
             ->orderBy('tanggal')
             ->orderBy('id')
             ->get();
@@ -215,9 +256,7 @@ class LaporanController extends Controller
     public function exportKonsolidasi(Request $request): StreamedResponse
     {
         $tahun = FilterTahun::tahun($request);
-        [$awal, $akhir] = FilterTahun::periode($tahun);
-        $periodeMulai = $request->date('dari') ?? $awal;
-        $periodeSelesai = $request->date('sampai') ?? $akhir;
+        [$periodeMulai, $periodeSelesai] = FilterTahun::rentang($request);
 
         $perUnit = $this->ringkasanService->perUnit($periodeMulai, $periodeSelesai);
 

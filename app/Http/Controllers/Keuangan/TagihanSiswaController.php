@@ -58,7 +58,7 @@ class TagihanSiswaController extends Controller
             'jumlahSiswa' => Siswa::query()->where('siswa.status_aktif', true)
                 ->join('units', 'units.kode_unit', '=', 'siswa.kode_unit')
                 ->selectRaw('units.id as unit_id, count(*) as jumlah')->groupBy('units.id')->pluck('jumlah', 'unit_id'),
-            'units' => Unit::query()->orderBy('nama')->get(['id', 'nama']),
+            'units' => $this->unitTerlihat($request),
             'kasBankAccounts' => KasBankAccount::query()->when($unitId, fn ($q) => $q->where('unit_id', $unitId))->get(['id', 'nama', 'unit_id']),
             'metodePembayarans' => MetodePembayaran::query()->where('aktif', true)->get(['id', 'nama']),
             'filterUnitId' => $unitId,
@@ -76,20 +76,22 @@ class TagihanSiswaController extends Controller
             'nama_siswa' => ['nullable', 'string', 'max:255'],
             'jenis_tagihan' => ['required', 'in:spp,uang_pangkal,boarding_fee,kegiatan'],
             'periode' => ['required', 'string', 'max:50'],
-            'nominal' => ['required', 'numeric', 'min:1'],
+            'nominal' => ['required', 'numeric', 'min:1', 'max:9999999999999'],
             'jatuh_tempo' => ['required', 'date'],
         ]);
 
         $this->authorizeUnit($request, (int) $data['unit_id']);
         $data['nama_siswa'] = $this->namaDariMaster(Siswa::class, (int) $data['unit_id'], $data['kode_siswa'], $data['nama_siswa'] ?? null, 'kode_siswa');
 
-        $this->tolakTagihanGanda($data);
+        $this->antrePerUnit((int) $data['unit_id'], function () use ($data): void {
+            $this->tolakTagihanGanda($data);
 
-        TagihanSiswa::query()->create([
-            ...$data,
-            'sisa_tagihan' => $data['nominal'],
-            'status' => 'belum_bayar',
-        ]);
+            TagihanSiswa::query()->create([
+                ...$data,
+                'sisa_tagihan' => $data['nominal'],
+                'status' => 'belum_bayar',
+            ]);
+        });
         $this->toastSuccess('Tagihan siswa berhasil ditambahkan.');
 
         return back(fallback: route('keuangan.tagihan-siswa.index'));
@@ -116,7 +118,7 @@ class TagihanSiswaController extends Controller
             'unit_id' => ['required', 'exists:units,id'],
             'jenis_tagihan' => ['required', 'in:spp,uang_pangkal,boarding_fee,kegiatan'],
             'periode' => ['required', 'date_format:Y-m'],
-            'nominal' => ['required', 'numeric', 'min:1'],
+            'nominal' => ['required', 'numeric', 'min:1', 'max:9999999999999'],
             'jatuh_tempo' => ['required', 'date'],
         ]);
 
@@ -166,7 +168,7 @@ class TagihanSiswaController extends Controller
             'nama_siswa' => ['required', 'string', 'max:255'],
             'jenis_tagihan' => ['required', 'in:spp,uang_pangkal,boarding_fee,kegiatan'],
             'periode' => ['required', 'string', 'max:50'],
-            'nominal' => ['required', 'numeric', 'min:1'],
+            'nominal' => ['required', 'numeric', 'min:1', 'max:9999999999999'],
             'jatuh_tempo' => ['required', 'date'],
         ]);
 
@@ -202,6 +204,8 @@ class TagihanSiswaController extends Controller
             'kas_bank_account_id' => ['required', $this->kasMilikUnit($tagihanSiswa->unit_id)],
             'metode_pembayaran_id' => ['nullable', 'exists:metode_pembayarans,id'],
             'tanggal' => self::ATURAN_TANGGAL,
+        ], [
+            'nominal.max' => 'Paling banyak Rp '.number_format((float) $tagihanSiswa->sisa_tagihan, 0, ',', '.').', sesuai sisa tagihan.',
         ]);
 
         $kategori = TagihanSiswa::KATEGORI[$tagihanSiswa->jenis_tagihan] ?? 'Tagihan Siswa';

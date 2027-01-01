@@ -1,73 +1,52 @@
 import { Link } from '@inertiajs/react';
+import { LockKeyhole, Palette, UserRound } from 'lucide-react';
 import Heading from '@/components/heading';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn, toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
-const sidebarNavItems = [
-    {
-        title: 'Profil',
-        href: edit(),
-        icon: null,
-    },
-    {
-        title: 'Keamanan',
-        href: editSecurity(),
-        icon: null,
-    },
-    {
-        title: 'Tampilan',
-        href: editAppearance(),
-        icon: null,
-    },
+
+const MENU = [
+    ['Profil', edit(), UserRound],
+    ['Keamanan', editSecurity(), LockKeyhole],
+    ['Tampilan', editAppearance(), Palette],
 ];
+
 export default function SettingsLayout({ children }) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
+
     return (
-        <div className="px-4 py-6">
-            <Heading
-                title="Pengaturan"
-                description="Kelola profil dan keamanan akun Anda"
-            />
+        <div className="flex flex-col gap-6 p-4 md:p-6">
+            <Heading title="Akun saya" />
 
-            <div className="flex flex-col lg:flex-row lg:space-x-12">
-                <aside className="w-full max-w-xl lg:w-48">
-                    <nav
-                        className="flex flex-col space-y-1 space-x-0"
-                        aria-label="Pengaturan"
-                    >
-                        {sidebarNavItems.map((item, index) => (
-                            <Button
-                                key={`${toUrl(item.href)}-${index}`}
-                                size="sm"
-                                variant="ghost"
-                                asChild
-                                className={cn('w-full justify-start', {
-                                    'bg-muted': isCurrentOrParentUrl(item.href),
-                                })}
-                            >
-                                <Link href={item.href}>
-                                    {item.icon && (
-                                        <item.icon className="h-4 w-4" />
-                                    )}
-                                    {item.title}
-                                </Link>
-                            </Button>
-                        ))}
-                    </nav>
-                </aside>
+            <nav aria-label="Akun saya" className="flex flex-wrap gap-2">
+                {MENU.map(([judul, href, Ikon]) => {
+                    const aktif = isCurrentOrParentUrl(href);
 
-                <Separator className="my-6 lg:hidden" />
+                    return (
+                        <Link
+                            key={toUrl(href)}
+                            href={href}
+                            aria-current={aktif ? 'page' : undefined}
+                            className={cn(
+                                'flex min-h-11 items-center gap-2 rounded-lg border px-4 font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                                aktif
+                                    ? 'border-primary bg-primary text-primary-foreground'
+                                    : 'bg-card hover:bg-accent',
+                            )}
+                        >
+                            <Ikon className="size-5" aria-hidden="true" />
+                            {judul}
+                        </Link>
+                    );
+                })}
+            </nav>
 
-                <div className="flex-1 md:max-w-2xl">
-                    <section className="max-w-xl space-y-12">
-                        {children}
-                    </section>
-                </div>
-            </div>
+            {/* Tiap bagian (div) menjadi kartunya sendiri. */}
+            <section className="grid max-w-2xl gap-6 [&>div]:rounded-xl [&>div]:border [&>div]:bg-card [&>div]:p-5 [&>div]:md:p-6">
+                {children}
+            </section>
         </div>
     );
 }

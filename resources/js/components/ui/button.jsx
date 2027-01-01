@@ -6,6 +6,7 @@ const buttonVariants = cva("inline-flex items-center justify-center gap-2 whites
   variants: {
     variant: {
       default: "bg-primary text-primary-foreground hover:bg-primary/90",
+      hapus: "text-destructive hover:bg-destructive/10 focus-visible:ring-destructive/20",
       destructive: "bg-destructive/10 text-destructive hover:bg-destructive hover:text-white focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40",
       outline: "border border-input bg-background shadow-xs hover:bg-accent hover:text-accent-foreground",
       secondary: "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80",
@@ -13,10 +14,10 @@ const buttonVariants = cva("inline-flex items-center justify-center gap-2 whites
       link: "text-primary underline-offset-4 hover:underline"
     },
     size: {
-      default: "h-9 px-4 py-2 has-[>svg]:px-3",
-      sm: "h-8 rounded-md px-3 has-[>svg]:px-2.5",
-      lg: "h-10 rounded-md px-6 has-[>svg]:px-4",
-      icon: "size-9"
+      default: "h-10 px-4 py-2 has-[>svg]:px-3",
+      sm: "h-9 rounded-md px-3 has-[>svg]:px-2.5",
+      lg: "h-11 rounded-md px-6 has-[>svg]:px-4",
+      icon: "size-10"
     }
   },
   defaultVariants: {

@@ -16,16 +16,10 @@ export default function AuthSimpleLayout({ children, title, description }) {
                         {name}
                     </span>
                 </div>
-                <div className="space-y-3">
-                    <p className="text-3xl leading-tight font-bold tracking-tight">
-                        Anggaran, transaksi, dan laporan seluruh unit dalam satu
-                        buku.
-                    </p>
-                    <p className="max-w-sm text-sm leading-relaxed text-sidebar-foreground/70">
-                        Pantau realisasi terhadap RAB dan dapatkan peringatan
-                        dini sebelum anggaran terlampaui.
-                    </p>
-                </div>
+                <p className="text-3xl leading-tight font-bold tracking-tight">
+                    Anggaran, transaksi, dan laporan seluruh unit dalam satu
+                    buku.
+                </p>
             </aside>
 
             <main className="flex flex-col items-center justify-center bg-background p-6 md:p-10 lg:col-span-3">
@@ -34,12 +28,10 @@ export default function AuthSimpleLayout({ children, title, description }) {
                         <div className="flex size-9 items-center justify-center rounded-lg bg-sidebar lg:hidden">
                             <AppLogoIcon className="size-5 fill-current text-sidebar-primary" />
                         </div>
-                        <h1 className="text-2xl font-bold tracking-tight">
+                        <h1 className="text-3xl font-bold tracking-tight">
                             {title}
                         </h1>
-                        <p className="text-sm text-muted-foreground">
-                            {description}
-                        </p>
+                        {description && <p>{description}</p>}
                     </div>
                     {children}
                 </div>

@@ -19,6 +19,19 @@
             })();
         </script>
 
+        {{-- Ukuran tulisan pilihan pengguna, lihat resources/js/hooks/use-ukuran-tulisan.js --}}
+        <script>
+            (function() {
+                try {
+                    const persen = { 'besar': '118.75%', 'sangat-besar': '131.25%' }[localStorage.getItem('ukuran_tulisan')];
+
+                    if (persen) {
+                        document.documentElement.style.setProperty('--ukuran-dasar', persen);
+                    }
+                } catch (e) {}
+            })();
+        </script>
+
         {{-- Inline style to set the HTML background color based on our theme in app.css --}}
         <style>
             html {

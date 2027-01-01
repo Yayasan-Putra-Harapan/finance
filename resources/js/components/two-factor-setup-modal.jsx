@@ -105,7 +105,7 @@ function TwoFactorSetupStep({
                     <div className="relative flex w-full items-center justify-center">
                         <div className="absolute inset-0 top-1/2 h-px w-full bg-border" />
                         <span className="relative bg-card px-2 py-1">
-                            or, enter the code manually
+                            atau ketik kunci ini di aplikasi
                         </span>
                     </div>
 
@@ -234,21 +234,21 @@ export default function TwoFactorSetupModal({
                 title: 'Autentikasi dua faktor aktif',
                 description:
                     'Autentikasi dua faktor sudah aktif. Simpan kode pemulihan Anda.',
-                buttonText: 'Close',
+                buttonText: 'Tutup',
             };
         }
         if (showVerificationStep) {
             return {
                 title: 'Verifikasi kode',
                 description: 'Masukkan 6 digit kode dari aplikasi autentikator',
-                buttonText: 'Continue',
+                buttonText: 'Lanjut',
             };
         }
         return {
             title: 'Aktifkan autentikasi dua faktor',
             description:
                 'Pindai kode QR atau masukkan kunci penyiapan di aplikasi autentikator',
-            buttonText: 'Continue',
+            buttonText: 'Lanjut',
         };
     }, [twoFactorEnabled, showVerificationStep]);
     const resetModalState = useCallback(() => {

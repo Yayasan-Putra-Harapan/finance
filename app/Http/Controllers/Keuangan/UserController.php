@@ -53,7 +53,12 @@ class UserController extends Controller
 
         // Email yang akunnya pernah dihapus: akun lama dipulihkan agar riwayat transaksinya tetap tersambung.
         $user = User::withTrashed()->firstWhere('email', $data['email']) ?? new User;
-        $user->forceFill(['deleted_at' => null])->fill([
+        $user->forceFill([
+            'deleted_at' => null,
+            'two_factor_secret' => null,
+            'two_factor_recovery_codes' => null,
+            'two_factor_confirmed_at' => null,
+        ])->fill([
             ...$data,
             'password' => Hash::make($data['password']),
             // Akun dibuat & divouch langsung oleh Admin, bukan lewat pendaftaran publik,

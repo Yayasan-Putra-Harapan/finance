@@ -1,28 +1,33 @@
-import { Form, Head, Link } from '@inertiajs/react';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
-import { Label } from '@/components/ui/label';
+import { Head, Link } from '@inertiajs/react';
+import { History } from 'lucide-react';
+import { useState } from 'react';
 import TransaksiController from '@/actions/App/Http/Controllers/Keuangan/TransaksiController';
-import { UnitFilter } from '@/components/unit-filter';
+import {
+    BarisTambah,
+    FormTambah,
+    HapusDialog,
+    Ringkasan,
+    Sel,
+    SelAksi,
+    Tabel,
+} from '@/components/data-page';
+import { saring, TombolPilihan } from '@/components/filter-daftar';
+import { BarisProporsi } from '@/components/grafik';
 import Heading from '@/components/heading';
+import {
+    Isian,
+    IsianPilih,
+    IsianRupiah,
+    IsianTeks,
+    IsianUnit,
+} from '@/components/isian';
 import { Pagination } from '@/components/pagination';
-import InputError from '@/components/input-error';
+import { RabKategori } from '@/components/rab-kategori';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
-import { formatRupiah, formatTanggal, hariIni } from '@/lib/utils';
-import {
-    FormPanel,
-    Ringkasan,
-    Status,
-    HapusDialog,
-} from '@/components/data-page';
+import { TableCell, TableRow } from '@/components/ui/table';
+import { cn, formatRupiah, formatTanggal, hariIni } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import {
     cetak as transaksiCetak,
@@ -30,6 +35,12 @@ import {
     index as transaksiIndex,
     riwayat as transaksiRiwayat,
 } from '@/routes/keuangan/transaksi';
+
+const JENIS = [
+    ['keluar', 'Pengeluaran'],
+    ['masuk', 'Pemasukan'],
+];
+
 export default function TransaksiIndex({
     transaksis,
     units,
@@ -40,465 +51,386 @@ export default function TransaksiIndex({
     filterUnitId,
     filterJenis,
     filterKategori,
+    filterTanpaRab,
     filterDari,
     filterSampai,
     kategoriOptions,
     ringkasan,
 }) {
+    const awal = {
+        unit_id:
+            filterUnitId ??
+            (units.length === 1 ? units[0].id : undefined) ??
+            '',
+        jenis: 'keluar',
+        tanggal: hariIni(),
+    };
+    const [isi, setIsi] = useState(awal);
+    const ubah = (kolom) => (e) => setIsi({ ...isi, [kolom]: e.target.value });
+
     return (
-        <div className="flex flex-1 flex-col gap-6 p-4">
+        <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
             <Head title="Transaksi" />
 
             <Heading
-                title="Transaksi Pemasukan & Pengeluaran"
-                description="Catat seluruh transaksi keuangan unit. Buku besar & saldo kas/bank diperbarui otomatis."
+                title="Transaksi"
+                actions={
+                    <Button variant="outline" asChild>
+                        <Link href={transaksiRiwayat().url}>
+                            <History />
+                            Riwayat perubahan
+                        </Link>
+                    </Button>
+                }
             />
 
-            <UnitFilter
+            <BarisTambah>
+                <FormTambah
+                    judul="Catat transaksi"
+                    tombol="Simpan transaksi"
+                    form={TransaksiController.store.form()}
+                    onBerhasil={() =>
+                        setIsi((lama) => ({ ...awal, jenis: lama.jenis }))
+                    }
+                >
+                    {({ errors }) => (
+                        <>
+                            <div className="col-span-full">
+                                <input
+                                    type="hidden"
+                                    name="jenis"
+                                    value={isi.jenis}
+                                />
+                                <TombolPilihan
+                                    label="Jenis transaksi"
+                                    value={isi.jenis}
+                                    items={JENIS}
+                                    onChange={(jenis) =>
+                                        setIsi({ ...isi, jenis })
+                                    }
+                                />
+                            </div>
+                            <IsianUnit
+                                units={units}
+                                value={isi.unit_id}
+                                onChange={ubah('unit_id')}
+                                error={errors.unit_id}
+                            />
+                            <IsianTeks
+                                label="Tanggal"
+                                name="tanggal"
+                                type="date"
+                                value={isi.tanggal}
+                                onChange={ubah('tanggal')}
+                                error={errors.tanggal}
+                            />
+                            <IsianRupiah
+                                label="Jumlah uang"
+                                name="nominal"
+                                error={errors.nominal}
+                            />
+                            <RabKategori
+                                anggarans={anggarans}
+                                kategoriOptions={kategoriOptions}
+                                unitId={isi.unit_id}
+                                jenis={isi.jenis}
+                                tanggal={isi.tanggal}
+                                errors={errors}
+                            />
+                            <IsianPilih
+                                label={
+                                    isi.jenis === 'masuk'
+                                        ? 'Masuk ke kas atau bank'
+                                        : 'Diambil dari kas atau bank'
+                                }
+                                name="kas_bank_account_id"
+                                opsional
+                                kosong="Tidak dicatat"
+                                items={kasBankAccounts
+                                    .filter(
+                                        (a) =>
+                                            String(a.unit_id) ===
+                                            String(isi.unit_id),
+                                    )
+                                    .map((a) => [a.id, a.nama])}
+                                error={errors.kas_bank_account_id}
+                                bantuan="Pilih supaya saldonya ikut berubah."
+                            />
+                            <IsianPilih
+                                label="Vendor"
+                                name="vendor_id"
+                                opsional
+                                kosong="Tidak ada"
+                                items={vendors.map((v) => [v.id, v.nama])}
+                                error={errors.vendor_id}
+                            />
+                            <IsianPilih
+                                label="Cara pembayaran"
+                                name="metode_pembayaran_id"
+                                opsional
+                                kosong="Tidak dicatat"
+                                items={metodePembayarans.map((m) => [
+                                    m.id,
+                                    m.nama,
+                                ])}
+                                error={errors.metode_pembayaran_id}
+                            />
+                            <IsianTeks
+                                label="Keterangan"
+                                name="keterangan"
+                                opsional
+                                placeholder="Contoh: pembelian kertas ujian"
+                                error={errors.keterangan}
+                            />
+                        </>
+                    )}
+                </FormTambah>
+            </BarisTambah>
+
+            <Saringan
+                key={`${filterDari}-${filterSampai}`}
                 units={units}
-                value={filterUnitId}
-                action={transaksiIndex().url}
+                kategoriOptions={kategoriOptions}
+                kini={{
+                    unit_id: filterUnitId ?? '',
+                    jenis: filterJenis ?? '',
+                    kategori: filterKategori ?? '',
+                    rab: filterTanpaRab ? 'tanpa' : '',
+                    dari: filterDari ?? '',
+                    sampai: filterSampai ?? '',
+                }}
             />
-
-            <form
-                method="get"
-                action={transaksiIndex().url}
-                className="flex flex-wrap items-end gap-3"
-            >
-                {filterUnitId && (
-                    <input type="hidden" name="unit_id" value={filterUnitId} />
-                )}
-                <div className="grid gap-1">
-                    <Label className="text-sm font-medium" htmlFor="f_jenis">
-                        Jenis
-                    </Label>
-                    <NativeSelect
-                        id="f_jenis"
-                        name="jenis"
-                        defaultValue={filterJenis ?? ''}
-                    >
-                        <option value="">Semua</option>
-                        <option value="masuk">Pemasukan</option>
-                        <option value="keluar">Pengeluaran</option>
-                    </NativeSelect>
-                </div>
-                <div className="grid gap-1">
-                    <Label className="text-sm font-medium" htmlFor="f_kategori">
-                        Kategori
-                    </Label>
-                    <NativeSelect
-                        id="f_kategori"
-                        name="kategori"
-                        defaultValue={filterKategori ?? ''}
-                    >
-                        <option value="">Semua</option>
-                        {kategoriOptions.map((k) => (
-                            <option key={k} value={k}>
-                                {k}
-                            </option>
-                        ))}
-                    </NativeSelect>
-                </div>
-                <div className="grid gap-1">
-                    <Label className="text-sm font-medium" htmlFor="f_dari">
-                        Dari
-                    </Label>
-                    <Input
-                        id="f_dari"
-                        name="dari"
-                        type="date"
-                        defaultValue={filterDari ?? ''}
-                    />
-                </div>
-                <div className="grid gap-1">
-                    <Label className="text-sm font-medium" htmlFor="f_sampai">
-                        Sampai
-                    </Label>
-                    <Input
-                        id="f_sampai"
-                        name="sampai"
-                        type="date"
-                        defaultValue={filterSampai ?? ''}
-                    />
-                </div>
-                <Button type="submit" variant="outline">
-                    Terapkan
-                </Button>
-                <Button variant="ghost" asChild>
-                    <Link href={transaksiRiwayat().url}>Riwayat perubahan</Link>
-                </Button>
-            </form>
 
             <Ringkasan
                 items={[
                     {
                         label: 'Pemasukan',
                         value: formatRupiah(ringkasan.masuk),
-                        keterangan: 'sesuai filter',
+                        nada: 'masuk',
                     },
                     {
                         label: 'Pengeluaran',
                         value: formatRupiah(ringkasan.keluar),
-                        keterangan: 'sesuai filter',
+                        nada: 'keluar',
                     },
                     {
                         label: 'Selisih',
                         value: formatRupiah(ringkasan.masuk - ringkasan.keluar),
-                        bahaya: ringkasan.keluar > ringkasan.masuk,
+                        nada:
+                            ringkasan.keluar > ringkasan.masuk
+                                ? 'bahaya'
+                                : 'saldo',
                     },
-                    { label: 'Jumlah transaksi', value: transaksis.total },
                 ]}
             />
-            <FormPanel judul="Catat transaksi baru">
-                <Form
-                    {...TransaksiController.store.form()}
-                    resetOnSuccess
-                    className="grid grid-cols-1 gap-4 p-5 md:grid-cols-4"
-                >
-                    {({ processing, errors }) => (
-                        <>
-                            <div className="grid gap-1.5">
-                                <Label
-                                    className="text-sm font-medium"
-                                    htmlFor="unit_id"
-                                >
-                                    Unit
-                                </Label>
-                                <NativeSelect
-                                    id="unit_id"
-                                    name="unit_id"
-                                    defaultValue={filterUnitId ?? ''}
-                                    required
-                                >
-                                    <option value="" disabled>
-                                        Pilih unit
-                                    </option>
-                                    {units.map((unit) => (
-                                        <option key={unit.id} value={unit.id}>
-                                            {unit.nama}
-                                        </option>
-                                    ))}
-                                </NativeSelect>
-                                <InputError message={errors.unit_id} />
-                            </div>
-                            <div className="grid gap-1.5">
-                                <Label
-                                    className="text-sm font-medium"
-                                    htmlFor="jenis"
-                                >
-                                    Jenis
-                                </Label>
-                                <NativeSelect
-                                    id="jenis"
-                                    name="jenis"
-                                    defaultValue="keluar"
-                                    required
-                                >
-                                    <option value="masuk">Pemasukan</option>
-                                    <option value="keluar">Pengeluaran</option>
-                                </NativeSelect>
-                            </div>
-                            <div className="grid gap-1.5">
-                                <Label
-                                    className="text-sm font-medium"
-                                    htmlFor="kategori"
-                                >
-                                    Kategori
-                                </Label>
-                                <Input
-                                    id="kategori"
-                                    name="kategori"
-                                    list="kategori-list"
-                                    placeholder="Operasional / SPP"
-                                    required
-                                />
-                                <datalist id="kategori-list">
-                                    {kategoriOptions.map((k) => (
-                                        <option key={k} value={k} />
-                                    ))}
-                                </datalist>
-                                <InputError message={errors.kategori} />
-                            </div>
-                            <div className="grid gap-1.5">
-                                <Label
-                                    className="text-sm font-medium"
-                                    htmlFor="nominal"
-                                >
-                                    Nominal
-                                </Label>
-                                <Input
-                                    id="nominal"
-                                    name="nominal"
-                                    type="number"
-                                    min={0.01}
-                                    step="0.01"
-                                    required
-                                />
-                                <InputError message={errors.nominal} />
-                            </div>
-                            <div className="grid gap-1.5">
-                                <Label
-                                    className="text-sm font-medium"
-                                    htmlFor="tanggal"
-                                >
-                                    Tanggal
-                                </Label>
-                                <Input
-                                    id="tanggal"
-                                    name="tanggal"
-                                    type="date"
-                                    defaultValue={hariIni()}
-                                    required
-                                />
-                                <InputError message={errors.tanggal} />
-                            </div>
-                            <div className="grid gap-1.5">
-                                <Label
-                                    className="text-sm font-medium"
-                                    htmlFor="kas_bank_account_id"
-                                >
-                                    Akun Kas/Bank
-                                </Label>
-                                <NativeSelect
-                                    id="kas_bank_account_id"
-                                    name="kas_bank_account_id"
-                                    defaultValue=""
-                                >
-                                    <option value="">-</option>
-                                    {kasBankAccounts.map((a) => (
-                                        <option key={a.id} value={a.id}>
-                                            {a.nama}
-                                        </option>
-                                    ))}
-                                </NativeSelect>
-                            </div>
-                            <div className="grid gap-1.5">
-                                <Label
-                                    className="text-sm font-medium"
-                                    htmlFor="anggaran_id"
-                                >
-                                    RAB Terkait
-                                </Label>
-                                <NativeSelect
-                                    id="anggaran_id"
-                                    name="anggaran_id"
-                                    defaultValue=""
-                                >
-                                    <option value="">-</option>
-                                    {anggarans.map((a) => (
-                                        <option key={a.id} value={a.id}>
-                                            {a.kategori} ({a.jenis})
-                                        </option>
-                                    ))}
-                                </NativeSelect>
-                            </div>
-                            <div className="grid gap-1.5">
-                                <Label
-                                    className="text-sm font-medium"
-                                    htmlFor="vendor_id"
-                                >
-                                    Vendor
-                                </Label>
-                                <NativeSelect
-                                    id="vendor_id"
-                                    name="vendor_id"
-                                    defaultValue=""
-                                >
-                                    <option value="">-</option>
-                                    {vendors.map((v) => (
-                                        <option key={v.id} value={v.id}>
-                                            {v.nama}
-                                        </option>
-                                    ))}
-                                </NativeSelect>
-                            </div>
-                            <div className="grid gap-1.5">
-                                <Label
-                                    className="text-sm font-medium"
-                                    htmlFor="metode_pembayaran_id"
-                                >
-                                    Metode Pembayaran
-                                </Label>
-                                <NativeSelect
-                                    id="metode_pembayaran_id"
-                                    name="metode_pembayaran_id"
-                                    defaultValue=""
-                                >
-                                    <option value="">-</option>
-                                    {metodePembayarans.map((m) => (
-                                        <option key={m.id} value={m.id}>
-                                            {m.nama}
-                                        </option>
-                                    ))}
-                                </NativeSelect>
-                            </div>
-                            <div className="grid gap-1.5 md:col-span-2">
-                                <Label
-                                    className="text-sm font-medium"
-                                    htmlFor="keterangan"
-                                >
-                                    Keterangan
-                                </Label>
-                                <Input
-                                    id="keterangan"
-                                    name="keterangan"
-                                    placeholder="opsional"
-                                />
-                            </div>
-                            <div className="flex items-end">
-                                <Button
-                                    disabled={processing}
-                                    className="w-full"
-                                >
-                                    Catat Transaksi
-                                </Button>
-                            </div>
-                        </>
-                    )}
-                </Form>
-            </FormPanel>
 
-            <div className="overflow-x-auto rounded-lg border bg-card">
-                <Table className="tabel-kartu w-full text-sm">
-                    <TableHeader className="bg-muted/50 text-left">
-                        <TableRow>
-                            <TableHead className="p-3 font-medium">
-                                Tanggal
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Unit
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Jenis
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Kategori
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Nominal
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Akun
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Keterangan
-                            </TableHead>
-                            <TableHead className="p-3 font-medium">
-                                Aksi
-                            </TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {transaksis.data.map((t) => (
-                            <TableRow key={t.id} className="border-t">
-                                <TableCell data-label="Tanggal" className="p-3">
-                                    {formatTanggal(t.tanggal)}
-                                </TableCell>
-                                <TableCell
-                                    data-label="Unit"
-                                    className="max-w-40 p-3 whitespace-normal"
+            <BarisProporsi
+                items={[
+                    {
+                        nama: 'Pemasukan',
+                        nilai: ringkasan.masuk,
+                        warna: 'var(--viz-masuk)',
+                    },
+                    {
+                        nama: 'Pengeluaran',
+                        nilai: ringkasan.keluar,
+                        warna: 'var(--viz-keluar)',
+                    },
+                ]}
+            />
+
+            <Tabel
+                kolom={['Tanggal', 'Transaksi', 'Jumlah', 'Aksi']}
+                kosong="Belum ada transaksi yang sesuai. Tekan Catat transaksi untuk menambah."
+            >
+                {transaksis.data.map((t) => (
+                    <TableRow key={t.id}>
+                        <TableCell data-label="Tanggal">
+                            {formatTanggal(t.tanggal)}
+                        </TableCell>
+                        <Sel
+                            label="Transaksi"
+                            className="min-w-56"
+                            rincian={[
+                                t.keterangan,
+                                [
+                                    units.length > 1 && t.unit.nama,
+                                    t.kas_bank_account?.nama,
+                                ]
+                                    .filter(Boolean)
+                                    .join(', '),
+                                t.jenis === 'keluar' &&
+                                    !t.anggaran_id &&
+                                    'Tanpa RAB',
+                            ]}
+                        >
+                            {t.kategori}
+                        </Sel>
+                        <Sel
+                            label="Jumlah"
+                            className={cn(
+                                'tabular',
+                                t.jenis === 'masuk'
+                                    ? 'text-green-800 dark:text-green-300'
+                                    : 'text-violet-800 dark:text-violet-300',
+                            )}
+                            rincian={[
+                                t.jenis === 'masuk'
+                                    ? 'Uang masuk'
+                                    : 'Uang keluar',
+                            ]}
+                        >
+                            <span className="whitespace-nowrap">
+                                {formatRupiah(t.nominal)}
+                            </span>
+                        </Sel>
+                        <SelAksi>
+                            {t.dapat_diubah && (
+                                <Button variant="outline" asChild>
+                                    <Link href={transaksiEdit(t.id).url}>
+                                        Ubah
+                                    </Link>
+                                </Button>
+                            )}
+                            <Button variant="outline" asChild>
+                                <a
+                                    href={transaksiCetak(t.id).url}
+                                    target="_blank"
+                                    rel="noreferrer"
                                 >
-                                    {t.unit.nama}
-                                </TableCell>
-                                <TableCell data-label="Jenis" className="p-3">
-                                    <Status
-                                        nada={
-                                            t.jenis === 'masuk'
-                                                ? 'baik'
-                                                : 'buruk'
-                                        }
-                                    >
-                                        {t.jenis === 'masuk'
-                                            ? 'Masuk'
-                                            : 'Keluar'}
-                                    </Status>
-                                </TableCell>
-                                <TableCell
-                                    data-label="Kategori"
-                                    className="p-3"
-                                >
-                                    {t.kategori}
-                                </TableCell>
-                                <TableCell data-label="Nominal" className="p-3">
-                                    {formatRupiah(t.nominal)}
-                                </TableCell>
-                                <TableCell data-label="Akun" className="p-3">
-                                    {t.kas_bank_account?.nama ?? '-'}
-                                </TableCell>
-                                <TableCell
-                                    data-label="Keterangan"
-                                    className="max-w-56 p-3 text-xs whitespace-normal text-muted-foreground"
-                                >
-                                    {t.keterangan ?? '-'}
-                                </TableCell>
-                                <TableCell className="p-3">
-                                    <div className="flex flex-wrap justify-end gap-2 md:flex-nowrap">
-                                        {t.dapat_diubah && (
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                asChild
-                                            >
-                                                <Link
-                                                    href={
-                                                        transaksiEdit(t.id).url
-                                                    }
-                                                >
-                                                    Ubah
-                                                </Link>
-                                            </Button>
-                                        )}
-                                        <Button
-                                            size="sm"
-                                            variant="outline"
-                                            asChild
-                                        >
-                                            <a
-                                                href={transaksiCetak(t.id).url}
-                                                target="_blank"
-                                                rel="noreferrer"
-                                            >
-                                                Cetak
-                                            </a>
-                                        </Button>
-                                        <HapusDialog
-                                            form={TransaksiController.destroy.form(
-                                                t.id,
-                                            )}
-                                            pesan={
-                                                'Hapus transaksi ini? Saldo kas/bank & buku besar akan disesuaikan.'
-                                            }
-                                        />
-                                    </div>
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                        {transaksis.data.length === 0 && (
-                            <TableRow>
-                                <TableCell
-                                    className="p-3 text-muted-foreground"
-                                    colSpan={8}
-                                >
-                                    Belum ada transaksi.
-                                </TableCell>
-                            </TableRow>
-                        )}
-                    </TableBody>
-                </Table>
-            </div>
+                                    Cetak
+                                </a>
+                            </Button>
+                            <HapusDialog
+                                form={TransaksiController.destroy.form(t.id)}
+                                pesan={`Hapus transaksi ${t.kategori} ${formatRupiah(t.nominal)}?`}
+                            />
+                        </SelAksi>
+                    </TableRow>
+                ))}
+            </Tabel>
             <Pagination links={transaksis.links} />
         </div>
     );
 }
+
+/** Pilihan langsung berlaku begitu diganti; tanggal berlaku setelah Terapkan ditekan. */
+function Saringan({ units, kategoriOptions, kini }) {
+    const [dari, setDari] = useState(kini.dari);
+    const [sampai, setSampai] = useState(kini.sampai);
+    const ganti = (kolom) => (e) =>
+        saring({ ...kini, [kolom]: e.target?.value ?? e });
+    const aktif =
+        kini.jenis ||
+        kini.kategori ||
+        kini.rab ||
+        kini.dari ||
+        kini.sampai ||
+        (kini.unit_id && units.length > 1);
+
+    return (
+        <section aria-label="Saring transaksi" className="grid gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+                <TombolPilihan
+                    label="Jenis"
+                    value={kini.jenis}
+                    items={[
+                        ['', 'Semua'],
+                        ['masuk', 'Pemasukan'],
+                        ['keluar', 'Pengeluaran'],
+                    ]}
+                    onChange={(jenis) => saring({ ...kini, jenis })}
+                />
+                {aktif && (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => saring({})}
+                    >
+                        Hapus saringan
+                    </Button>
+                )}
+            </div>
+            <form
+                className="flex flex-wrap items-end gap-3"
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    saring({ ...kini, dari, sampai });
+                }}
+            >
+                {units.length > 1 && (
+                    <Isian label="Unit">
+                        {(id) => (
+                            <NativeSelect
+                                id={id}
+                                value={kini.unit_id}
+                                onChange={ganti('unit_id')}
+                            >
+                                <option value="">Semua unit</option>
+                                {units.map((u) => (
+                                    <option key={u.id} value={u.id}>
+                                        {u.nama}
+                                    </option>
+                                ))}
+                            </NativeSelect>
+                        )}
+                    </Isian>
+                )}
+                <Isian label="Kategori">
+                    {(id) => (
+                        <NativeSelect
+                            id={id}
+                            value={kini.kategori}
+                            onChange={ganti('kategori')}
+                        >
+                            <option value="">Semua kategori</option>
+                            {kategoriOptions.map((k) => (
+                                <option key={k}>{k}</option>
+                            ))}
+                        </NativeSelect>
+                    )}
+                </Isian>
+                <Isian label="RAB">
+                    {(id) => (
+                        <NativeSelect
+                            id={id}
+                            value={kini.rab}
+                            onChange={ganti('rab')}
+                        >
+                            <option value="">Semua</option>
+                            <option value="tanpa">Tanpa RAB</option>
+                        </NativeSelect>
+                    )}
+                </Isian>
+                <Isian label="Dari tanggal">
+                    {(id) => (
+                        <Input
+                            id={id}
+                            type="date"
+                            value={dari}
+                            onChange={(e) => setDari(e.target.value)}
+                        />
+                    )}
+                </Isian>
+                <Isian label="Sampai tanggal">
+                    {(id) => (
+                        <Input
+                            id={id}
+                            type="date"
+                            value={sampai}
+                            onChange={(e) => setSampai(e.target.value)}
+                        />
+                    )}
+                </Isian>
+                <Button variant="outline">Terapkan tanggal</Button>
+            </form>
+        </section>
+    );
+}
+
 TransaksiIndex.layout = {
     breadcrumbs: [
-        {
-            title: 'Dashboard',
-            href: dashboard(),
-        },
-        {
-            title: 'Transaksi',
-            href: transaksiIndex(),
-        },
+        { title: 'Dashboard', href: dashboard() },
+        { title: 'Transaksi', href: transaksiIndex() },
     ],
 };

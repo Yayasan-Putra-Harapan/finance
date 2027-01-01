@@ -36,6 +36,26 @@ class FilterTahun
     }
 
     /**
+     * Periode laporan: `?dari=&sampai=` bila diisi, selain itu satu tahun terpilih.
+     *
+     * @return array{0: CarbonInterface, 1: CarbonInterface}
+     */
+    public static function rentang(Request $request): array
+    {
+        $request->validate([
+            'dari' => ['nullable', 'date'],
+            'sampai' => ['nullable', 'date', 'after_or_equal:dari'],
+        ], ['sampai.after_or_equal' => 'Tanggal sampai tidak boleh sebelum tanggal dari.']);
+
+        [$awal, $akhir] = self::periode(self::tahun($request));
+
+        return [
+            $request->date('dari')?->startOfDay() ?? $awal,
+            $request->date('sampai')?->endOfDay() ?? $akhir,
+        ];
+    }
+
+    /**
      * Awal dan akhir tahun terpilih; tahun berjalan berhenti di hari ini.
      *
      * @return array{0: CarbonInterface, 1: CarbonInterface}

@@ -24,7 +24,7 @@ class LaporanRingkasanService
             ->map(function (Unit $unit) use ($periodeMulai, $periodeSelesai) {
                 $query = Transaksi::query()
                     ->where('unit_id', $unit->id)
-                    ->whereBetween('tanggal', [$periodeMulai, $periodeSelesai]);
+                    ->whereBetween('tanggal', [$periodeMulai->toDateString(), $periodeSelesai]);
 
                 $pemasukan = (clone $query)->where('jenis', 'masuk')->sum('nominal');
                 $pengeluaran = (clone $query)->where('jenis', 'keluar')->sum('nominal');

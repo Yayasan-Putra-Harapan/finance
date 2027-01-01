@@ -13,11 +13,10 @@ use App\Models\MetodePembayaran;
 use App\Models\Penggajian;
 use App\Models\Transaksi;
 use App\Models\TransaksiRiwayat;
-use App\Models\Unit;
 use App\Models\Vendor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -33,13 +32,16 @@ class TransaksiController extends Controller
         $unitId = $this->resolveUnitId($request);
         $jenis = $request->string('jenis')->toString();
         $kategori = $request->string('kategori')->toString();
-        $dari = $request->date('dari');
-        $sampai = $request->date('sampai');
+        // Tanggal yang salah ketik di alamat diabaikan.
+        $dari = rescue(fn () => $request->date('dari'), null, false);
+        $sampai = rescue(fn () => $request->date('sampai'), null, false);
+        $tanpaRab = $request->string('rab')->toString() === 'tanpa';
 
         $terfilter = Transaksi::query()
             ->when($unitId, fn ($q) => $q->where('unit_id', $unitId))
             ->when($jenis, fn ($q) => $q->where('jenis', $jenis))
             ->when($kategori, fn ($q) => $q->where('kategori', $kategori))
+            ->when($tanpaRab, fn ($q) => $q->whereNull('anggaran_id'))
             ->when($dari, fn ($q) => $q->whereDate('tanggal', '>=', $dari))
             ->when($sampai, fn ($q) => $q->whereDate('tanggal', '<=', $sampai));
 
@@ -57,17 +59,18 @@ class TransaksiController extends Controller
                 'masuk' => (float) (clone $terfilter)->where('jenis', 'masuk')->sum('nominal'),
                 'keluar' => (float) (clone $terfilter)->where('jenis', 'keluar')->sum('nominal'),
             ],
-            'units' => Unit::query()->orderBy('nama')->get(['id', 'nama']),
+            'units' => $this->unitTerlihat($request),
             'vendors' => Vendor::query()->orderBy('nama')->get(['id', 'nama']),
             'kasBankAccounts' => KasBankAccount::query()->when($unitId, fn ($q) => $q->where('unit_id', $unitId))->get(['id', 'nama', 'unit_id']),
             'metodePembayarans' => MetodePembayaran::query()->where('aktif', true)->get(['id', 'nama']),
             'anggarans' => Anggaran::query()
                 ->where('status', 'disetujui')
                 ->when($unitId, fn ($q) => $q->where('unit_id', $unitId))
-                ->get(['id', 'kategori', 'jenis', 'unit_id']),
+                ->orderBy('kategori')->get(['id', 'kategori', 'jenis', 'unit_id', 'periode_mulai', 'periode_selesai']),
             'filterUnitId' => $unitId,
             'filterJenis' => $jenis,
             'filterKategori' => $kategori,
+            'filterTanpaRab' => $tanpaRab,
             'filterDari' => $dari?->format('Y-m-d'),
             'filterSampai' => $sampai?->format('Y-m-d'),
             'kategoriOptions' => collect(self::KATEGORI_BAKU)
@@ -86,6 +89,11 @@ class TransaksiController extends Controller
             && ! HutangVendor::query()->where('transaksi_id', $t->id)->exists();
     }
 
+    private function beriTahu(string $jenis, string $pesan, ?int $anggaranId): void
+    {
+        $jenis === 'keluar' ? $this->toastPengeluaran($pesan, $anggaranId) : $this->toastSuccess($pesan);
+    }
+
     public function edit(Request $request, Transaksi $transaksi): Response
     {
         $this->authorizeUnit($request, $transaksi->unit_id);
@@ -96,7 +104,10 @@ class TransaksiController extends Controller
             'vendors' => Vendor::query()->orderBy('nama')->get(['id', 'nama']),
             'kasBankAccounts' => KasBankAccount::query()->where('unit_id', $transaksi->unit_id)->get(['id', 'nama']),
             'metodePembayarans' => MetodePembayaran::query()->where('aktif', true)->get(['id', 'nama']),
-            'anggarans' => Anggaran::query()->where('status', 'disetujui')->where('unit_id', $transaksi->unit_id)->get(['id', 'kategori', 'jenis']),
+            'anggarans' => Anggaran::query()
+                ->where('unit_id', $transaksi->unit_id)
+                ->where(fn ($q) => $q->where('status', 'disetujui')->orWhere('id', $transaksi->anggaran_id))
+                ->orderBy('kategori')->get(['id', 'kategori', 'jenis', 'unit_id', 'periode_mulai', 'periode_selesai']),
             'kategoriOptions' => collect(self::KATEGORI_BAKU)->merge(Transaksi::query()->distinct()->pluck('kategori'))->unique()->sort()->values(),
         ]);
     }
@@ -110,18 +121,23 @@ class TransaksiController extends Controller
         $rabTetap = $transaksi->anggaran_id !== null && $request->integer('anggaran_id') === $transaksi->anggaran_id;
 
         $data = $request->validate([
-            'anggaran_id' => ['nullable', $rabTetap ? 'integer' : $this->rabMilikUnit($transaksi->unit_id, $transaksi->jenis)],
+            'anggaran_id' => ['nullable', $this->rabMilikUnit(
+                $transaksi->unit_id, $transaksi->jenis, $request->string('tanggal')->toString(), $request->string('kategori')->toString(), $rabTetap,
+            )],
             'kas_bank_account_id' => ['nullable', $this->kasMilikUnit($transaksi->unit_id)],
             'metode_pembayaran_id' => ['nullable', 'exists:metode_pembayarans,id'],
             'vendor_id' => ['nullable', 'exists:vendors,id'],
             'kategori' => ['required', 'string', 'max:255'],
-            'nominal' => ['required', 'numeric', 'min:0.01'],
+            'nominal' => ['required', 'numeric', 'min:0.01', 'max:9999999999999'],
             'tanggal' => self::ATURAN_TANGGAL,
             'keterangan' => ['nullable', 'string'],
-        ]);
+        ], $this->pesanRab());
 
-        $this->catatUang((int) ($data['kas_bank_account_id'] ?? 0) ?: null, fn () => $transaksi->update($data));
-        $this->toastSuccess('Transaksi berhasil diperbarui.');
+        $this->catatUang(
+            [$transaksi->kas_bank_account_id, (int) ($data['kas_bank_account_id'] ?? 0)],
+            fn () => $transaksi->update($data),
+        );
+        $this->beriTahu($transaksi->jenis, 'Transaksi berhasil diperbarui.', $transaksi->anggaran_id);
 
         return to_route('keuangan.transaksi.index');
     }
@@ -140,7 +156,7 @@ class TransaksiController extends Controller
                 ->latest('id')
                 ->paginate(30)
                 ->withQueryString(),
-            'units' => Unit::query()->orderBy('nama')->get(['id', 'nama']),
+            'units' => $this->unitTerlihat($request),
             'filterUnitId' => $unitId,
         ]);
     }
@@ -151,16 +167,18 @@ class TransaksiController extends Controller
 
         $data = $request->validate([
             'unit_id' => ['required', 'exists:units,id'],
-            'anggaran_id' => ['nullable', $this->rabMilikUnit($unitId, $request->string('jenis')->toString())],
+            'anggaran_id' => ['nullable', $this->rabMilikUnit(
+                $unitId, $request->string('jenis')->toString(), $request->string('tanggal')->toString(), $request->string('kategori')->toString(),
+            )],
             'kas_bank_account_id' => ['nullable', $this->kasMilikUnit($unitId)],
             'metode_pembayaran_id' => ['nullable', 'exists:metode_pembayarans,id'],
             'vendor_id' => ['nullable', 'exists:vendors,id'],
             'jenis' => ['required', 'in:masuk,keluar'],
             'kategori' => ['required', 'string', 'max:255'],
-            'nominal' => ['required', 'numeric', 'min:0.01'],
+            'nominal' => ['required', 'numeric', 'min:0.01', 'max:9999999999999'],
             'tanggal' => self::ATURAN_TANGGAL,
             'keterangan' => ['nullable', 'string'],
-        ]);
+        ], $this->pesanRab());
 
         $this->authorizeUnit($request, (int) $data['unit_id']);
 
@@ -168,7 +186,7 @@ class TransaksiController extends Controller
             (int) ($data['kas_bank_account_id'] ?? 0) ?: null,
             fn () => Transaksi::query()->create([...$data, 'created_by' => $request->user()->id]),
         );
-        $this->toastSuccess('Transaksi berhasil dicatat.');
+        $this->beriTahu($data['jenis'], 'Transaksi berhasil dicatat.', (int) ($data['anggaran_id'] ?? 0) ?: null);
 
         return back(fallback: route('keuangan.transaksi.index'));
     }
@@ -180,8 +198,12 @@ class TransaksiController extends Controller
     {
         $this->authorizeUnit($request, $transaksi->unit_id);
 
-        DB::transaction(fn () => $transaksi->delete());
-        $this->toastSuccess('Transaksi berhasil dihapus.');
+        try {
+            $this->catatUang($transaksi->kas_bank_account_id, fn () => $transaksi->delete());
+            $this->toastSuccess('Transaksi berhasil dihapus.');
+        } catch (ValidationException) {
+            $this->toastError('Transaksi tidak bisa dihapus karena uangnya sudah dipakai. Hapus dulu pengeluaran setelahnya.');
+        }
 
         return back(fallback: route('keuangan.transaksi.index'));
     }

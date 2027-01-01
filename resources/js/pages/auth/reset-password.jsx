@@ -1,92 +1,73 @@
 import { Form, Head } from '@inertiajs/react';
-import InputError from '@/components/input-error';
+import { Isian, IsianTeks } from '@/components/isian';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { update } from '@/routes/password';
+
 export default function ResetPassword({ token, email, passwordRules }) {
     return (
         <>
-            <Head title="Atur ulang kata sandi" />
+            <Head title="Buat kata sandi baru" />
 
             <Form
                 {...update.form()}
-                transform={(data) => ({
-                    ...data,
-                    token,
-                    email,
-                })}
+                transform={(data) => ({ ...data, token, email })}
                 resetOnSuccess={['password', 'password_confirmation']}
+                className="grid gap-5"
             >
                 {({ processing, errors }) => (
-                    <div className="grid gap-6">
-                        <div className="grid gap-2">
-                            <Label htmlFor="email">Email</Label>
-                            <Input
-                                id="email"
-                                type="email"
-                                name="email"
-                                autoComplete="email"
-                                value={email}
-                                className="mt-1 block w-full"
-                                readOnly
-                            />
-                            <InputError
-                                message={errors.email}
-                                className="mt-2"
-                            />
-                        </div>
-
-                        <div className="grid gap-2">
-                            <Label htmlFor="password">Kata sandi</Label>
-                            <PasswordInput
-                                id="password"
-                                name="password"
-                                autoComplete="new-password"
-                                className="mt-1 block w-full"
-                                autoFocus
-                                placeholder="Kata sandi"
-                                passwordrules={passwordRules}
-                            />
-                            <InputError message={errors.password} />
-                        </div>
-
-                        <div className="grid gap-2">
-                            <Label htmlFor="password_confirmation">
-                                Ulangi kata sandi
-                            </Label>
-                            <PasswordInput
-                                id="password_confirmation"
-                                name="password_confirmation"
-                                autoComplete="new-password"
-                                className="mt-1 block w-full"
-                                placeholder="Ulangi kata sandi"
-                                passwordrules={passwordRules}
-                            />
-                            <InputError
-                                message={errors.password_confirmation}
-                                className="mt-2"
-                            />
-                        </div>
-
+                    <>
+                        <IsianTeks
+                            label="Alamat email"
+                            type="email"
+                            name="email"
+                            autoComplete="email"
+                            value={email}
+                            readOnly
+                            error={errors.email}
+                        />
+                        <Isian label="Kata sandi baru" error={errors.password}>
+                            {(id) => (
+                                <PasswordInput
+                                    id={id}
+                                    name="password"
+                                    autoComplete="new-password"
+                                    autoFocus
+                                    required
+                                    passwordrules={passwordRules}
+                                />
+                            )}
+                        </Isian>
+                        <Isian
+                            label="Ulangi kata sandi baru"
+                            error={errors.password_confirmation}
+                        >
+                            {(id) => (
+                                <PasswordInput
+                                    id={id}
+                                    name="password_confirmation"
+                                    autoComplete="new-password"
+                                    required
+                                    passwordrules={passwordRules}
+                                />
+                            )}
+                        </Isian>
                         <Button
                             type="submit"
-                            className="mt-4 w-full"
+                            size="lg"
+                            className="w-full text-base"
                             disabled={processing}
                             data-test="reset-password-button"
                         >
                             {processing && <Spinner />}
-                            Atur ulang kata sandi
+                            Simpan kata sandi baru
                         </Button>
-                    </div>
+                    </>
                 )}
             </Form>
         </>
     );
 }
-ResetPassword.layout = {
-    title: 'Atur ulang kata sandi',
-    description: 'Masukkan kata sandi baru Anda',
-};
+
+ResetPassword.layout = { title: 'Buat kata sandi baru' };

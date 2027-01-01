@@ -31,8 +31,12 @@ class EwsService
     public function __construct(private readonly SesService $sesService) {}
 
     /**
-     * Rasio proyeksi (proposal Bab III, Increment 2): (realisasi berjalan + proyeksi SES periode
-     * berikutnya) / pagu. Null bila riwayat pengeluaran unit+kategori kurang dari 6 bulan.
+     * Rasio proyeksi (laporan TA 3.3.2): (realisasi sampai akhir bulan lengkap terakhir + proyeksi SES
+     * bulan berikutnya) / pagu. Null bila riwayat pengeluaran unit+kategori kurang dari 6 bulan.
+     *
+     * Bulan yang diproyeksikan adalah bulan berjalan, jadi realisasi bulan berjalan tidak dijumlahkan
+     * lagi dengan proyeksinya. Bila realisasi itu sudah melewati proyeksi, realisasinya yang dipakai.
+     * Setelah periode RAB berakhir tidak ada bulan yang diproyeksikan: rasio = realisasi / pagu.
      */
     public function hitungRasioProyeksi(Anggaran $anggaran): ?float
     {
@@ -42,17 +46,38 @@ class EwsService
             return null;
         }
 
-        return ($anggaran->realisasi() + $hasil['proyeksi']) / (float) $anggaran->pagu;
+        $bulanIni = now()->startOfMonth();
+
+        if (! $anggaran->mencakupBulan($bulanIni)) {
+            return self::rasio($anggaran->realisasi(), (float) $anggaran->pagu);
+        }
+
+        $bulanLengkap = $anggaran->realisasiAntara(null, $bulanIni);
+        $bulanBerjalan = $anggaran->realisasiAntara($bulanIni, $bulanIni->copy()->addMonth());
+
+        return self::rasio($bulanLengkap + max($hasil['proyeksi'], $bulanBerjalan), (float) $anggaran->pagu);
     }
 
+    /**
+     * Dibulatkan supaya sisa pecahan float tidak menggeser rasio yang tepat di batas status, dan dibatasi
+     * sesuai kolom rasio_proyeksi supaya pagu yang terlalu kecil tidak menggagalkan pencatatan transaksi.
+     */
+    public static function rasio(float $nilai, float $pagu): float
+    {
+        return min(round($nilai / $pagu, 6), 9999.0);
+    }
+
+    /**
+     * Aman < 80%, Waspada 80% s.d. < 90%, Kritis 90% s.d. 100%, Melebihi > 100% (nilai awal, bisa diubah admin).
+     */
     public function klasifikasikanProyeksi(float $rasio, bool $melebihiPagu, ?EwsSetting $setting = null): string
     {
         $setting ??= EwsSetting::current();
 
         return match (true) {
             $melebihiPagu || $rasio > $setting->proyeksi_melebihi => self::STATUS_MELEBIHI,
-            $rasio > $setting->proyeksi_kritis => self::STATUS_KRITIS,
-            $rasio > $setting->proyeksi_waspada => self::STATUS_WASPADA,
+            $rasio >= $setting->proyeksi_kritis => self::STATUS_KRITIS,
+            $rasio >= $setting->proyeksi_waspada => self::STATUS_WASPADA,
             default => self::STATUS_AMAN,
         };
     }
@@ -142,7 +167,8 @@ class EwsService
         User::query()
             ->where('role', User::ROLE_PIMPINAN_YAYASAN)
             ->get()
-            ->each(fn (User $pimpinan) => $pimpinan->notify(new AnggaranStatusMelebihi($anggaran, $statusBaru)));
+            // Gagal kirim email hanya dicatat di log; pemberitahuan di dalam aplikasi sudah tersimpan lebih dulu.
+            ->each(fn (User $pimpinan) => rescue(fn () => $pimpinan->notify(new AnggaranStatusMelebihi($anggaran, $statusBaru))));
     }
 
     public static function label(string $status): string

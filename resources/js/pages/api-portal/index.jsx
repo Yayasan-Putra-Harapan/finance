@@ -1,85 +1,62 @@
-import { Form, Head, Link, router } from '@inertiajs/react';
-import { Copy, KeyRound, LogOut, RefreshCw, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Form, Head, Link } from '@inertiajs/react';
+import { Check, Copy, LogOut } from 'lucide-react';
 import ApiPortalController from '@/actions/App/Http/Controllers/ApiPortalController';
 import AppLogoIcon from '@/components/app-logo-icon';
-import InputError from '@/components/input-error';
-import { Badge } from '@/components/ui/badge';
+import {
+    BarisTambah,
+    FormDialog,
+    FormTambah,
+    HapusDialog,
+    Sel,
+    SelAksi,
+    Status,
+    Tabel,
+} from '@/components/data-page';
+import Heading from '@/components/heading';
+import { IsianPilih, IsianTeks } from '@/components/isian';
+import { Pesan } from '@/components/pesan';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { TableCell, TableRow } from '@/components/ui/table';
+import { useClipboard } from '@/hooks/use-clipboard';
+import { useFlashApiToken } from '@/hooks/use-flash-api-token';
 import { formatTanggal } from '@/lib/utils';
-import { home } from '@/routes';
+import { dashboard, home } from '@/routes';
 import { api as apiDocs } from '@/routes/docs';
 
-function useFlashApiToken() {
-    const [token, setToken] = useState(null);
-
-    useEffect(() => {
-        return router.on('flash', (event) => {
-            const value = event.detail?.flash?.apiToken;
-            if (value) {
-                setToken(value);
-            }
-        });
-    }, []);
-
-    return [token, setToken];
-}
-
 export default function ApiPortalIndex({ portalUser, ssoEnabled, clients }) {
-    const [apiToken, setApiToken] = useFlashApiToken();
-    const [disalin, setDisalin] = useState(false);
-
-    const salinToken = () => {
-        if (!apiToken) {
-            return;
-        }
-        navigator.clipboard?.writeText(apiToken);
-        setDisalin(true);
-        setTimeout(() => setDisalin(false), 2000);
-    };
+    const [token, setToken] = useFlashApiToken();
+    const [disalin, salin] = useClipboard();
 
     return (
-        <div className="min-h-screen bg-background text-foreground">
-            <Head title="Portal API Developer" />
+        <div className="min-h-svh bg-background text-foreground">
+            <Head title="Portal API" />
 
             <header className="border-b bg-card">
-                <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-3 md:px-6">
+                <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-6">
                     <Link
                         href={home()}
-                        className="flex items-center gap-2.5 font-semibold"
+                        className="flex min-h-10 items-center gap-3 font-semibold"
                     >
-                        <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                            <AppLogoIcon className="size-5 fill-current" />
-                        </div>
-                        <span>Portal API Developer</span>
+                        <span className="flex size-9 items-center justify-center rounded-lg bg-sidebar">
+                            <AppLogoIcon className="size-7 fill-current text-sidebar-primary" />
+                        </span>
+                        Portal API
                     </Link>
-                    <div className="flex flex-wrap items-center gap-3">
-                        <Button asChild variant="outline" size="sm">
-                            <a href={apiDocs().url}>Dokumentasi API</a>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button asChild variant="outline">
+                            <a href={apiDocs().url}>Dokumentasi</a>
                         </Button>
-                        {portalUser && (
+                        {portalUser?.user_id && (
+                            <Button asChild variant="ghost">
+                                <Link href={dashboard()}>Dashboard</Link>
+                            </Button>
+                        )}
+                        {portalUser && !portalUser.user_id && (
                             <Form {...ApiPortalController.logout.form()}>
-                                <Button type="submit" variant="ghost" size="sm">
-                                    <LogOut className="mr-1.5 size-4" />
-                                    Keluar ({portalUser.name})
+                                <Button type="submit" variant="ghost">
+                                    <LogOut />
+                                    Keluar
                                 </Button>
                             </Form>
                         )}
@@ -91,327 +68,173 @@ export default function ApiPortalIndex({ portalUser, ssoEnabled, clients }) {
                 {!portalUser ? (
                     <Card className="mx-auto w-full max-w-md">
                         <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                                <KeyRound className="size-5 text-primary" />
-                                Masuk untuk Membuat API Key
+                            <CardTitle className="text-xl">
+                                Masuk untuk membuat token
                             </CardTitle>
-                            <CardDescription>
-                                Developer atau PIC sistem lain dalam ekosistem
-                                Yayasan dapat membuat dan mengelola API token
-                                baca-saja tanpa perlu masuk ke dashboard
-                                keuangan.
-                            </CardDescription>
                         </CardHeader>
-                        <CardContent className="grid gap-4">
+                        <CardContent>
                             {ssoEnabled ? (
-                                <Button asChild className="h-11 w-full">
+                                <Button asChild size="lg" className="w-full">
                                     <a href="/api-portal/login">
                                         Masuk dengan SSO Yayasan
                                     </a>
                                 </Button>
                             ) : (
-                                <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-                                    SSO Yayasan belum dikonfigurasi pada server
-                                    ini. Hubungi administrator sistem.
-                                </p>
+                                <Pesan nada="waspada">
+                                    SSO Yayasan belum tersedia. Hubungi admin.
+                                </Pesan>
                             )}
-                            <p className="text-xs text-muted-foreground">
-                                Token baru aktif setelah disetujui admin
-                                keuangan, dan hanya bisa membaca data.
-                            </p>
                         </CardContent>
                     </Card>
                 ) : (
                     <>
-                        {apiToken && (
-                            <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-4 text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-100">
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <p className="text-sm font-semibold">
-                                        Token API berhasil dibuat — salin
-                                        sekarang (hanya ditampilkan sekali):
-                                    </p>
+                        <Heading title={`Halo, ${portalUser.name}`} />
+
+                        {token && (
+                            <Pesan>
+                                <p className="font-semibold">
+                                    Salin token ini sekarang. Token tidak bisa
+                                    dilihat lagi setelah ditutup.
+                                </p>
+                                <code className="my-3 block rounded-md bg-background p-3 break-all">
+                                    {token}
+                                </code>
+                                <div className="flex flex-wrap gap-2">
                                     <Button
                                         type="button"
-                                        size="sm"
+                                        onClick={() => salin(token)}
+                                    >
+                                        {disalin === token ? (
+                                            <Check />
+                                        ) : (
+                                            <Copy />
+                                        )}
+                                        {disalin === token
+                                            ? 'Tersalin'
+                                            : 'Salin token'}
+                                    </Button>
+                                    <Button
+                                        type="button"
                                         variant="outline"
-                                        onClick={() => setApiToken(null)}
+                                        onClick={() => setToken(null)}
                                     >
                                         Tutup
                                     </Button>
                                 </div>
-                                <div className="mt-2 flex flex-wrap items-center gap-2">
-                                    <code className="flex-1 rounded bg-background px-3 py-2 font-mono text-xs break-all text-foreground">
-                                        {apiToken}
-                                    </code>
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        onClick={salinToken}
-                                    >
-                                        <Copy className="mr-1.5 size-4" />
-                                        {disalin ? 'Tersalin' : 'Salin'}
-                                    </Button>
-                                </div>
-                            </div>
+                            </Pesan>
                         )}
 
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>
-                                    Buat Klien API & Terbitkan Token
-                                </CardTitle>
-                                <CardDescription>
-                                    Masuk sebagai {portalUser.name}
-                                    {portalUser.email
-                                        ? ` (${portalUser.email})`
-                                        : ''}
-                                    . Token langsung terbit, tetapi baru bisa
-                                    dipakai setelah admin keuangan
-                                    menyetujuinya. Aksesnya baca saja; izin
-                                    kirim data diminta ke admin keuangan.
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                <Form
-                                    {...ApiPortalController.store.form()}
-                                    resetOnSuccess
-                                    className="grid gap-4"
-                                >
-                                    {({ processing, errors }) => (
-                                        <>
-                                            <div className="grid gap-4 sm:grid-cols-2">
-                                                <div className="grid gap-1.5">
-                                                    <Label htmlFor="nama">
-                                                        Nama Sistem
-                                                    </Label>
-                                                    <Input
-                                                        id="nama"
-                                                        name="nama"
-                                                        placeholder="mis. BI Executive Dashboard"
-                                                        required
-                                                    />
-                                                    <InputError
-                                                        message={errors.nama}
-                                                    />
-                                                </div>
-                                                <div className="grid gap-1.5">
-                                                    <Label htmlFor="masa_berlaku_hari">
-                                                        Masa Berlaku Token
-                                                    </Label>
-                                                    <NativeSelect
-                                                        id="masa_berlaku_hari"
-                                                        name="masa_berlaku_hari"
-                                                        defaultValue="180"
-                                                    >
-                                                        <option value="30">
-                                                            30 hari
-                                                        </option>
-                                                        <option value="90">
-                                                            90 hari
-                                                        </option>
-                                                        <option value="180">
-                                                            6 bulan (180 hari)
-                                                        </option>
-                                                        <option value="365">
-                                                            1 tahun (365 hari)
-                                                        </option>
-                                                    </NativeSelect>
-                                                </div>
-                                            </div>
+                        <BarisTambah>
+                            <FormTambah
+                                judul="Buat token baru"
+                                keterangan="Token hanya untuk melihat data dan aktif setelah disetujui admin keuangan."
+                                tombol="Buat token"
+                                form={ApiPortalController.store.form()}
+                            >
+                                {({ errors }) => (
+                                    <>
+                                        <IsianTeks
+                                            label="Nama sistem"
+                                            name="nama"
+                                            error={errors.nama}
+                                        />
+                                        <IsianTeks
+                                            label="Keperluan"
+                                            name="deskripsi"
+                                            opsional
+                                            error={errors.deskripsi}
+                                        />
+                                        <MasaBerlaku
+                                            error={errors.masa_berlaku_hari}
+                                        />
+                                    </>
+                                )}
+                            </FormTambah>
+                        </BarisTambah>
 
-                                            <div className="grid gap-1.5">
-                                                <Label htmlFor="deskripsi">
-                                                    Deskripsi / Keperluan
-                                                </Label>
-                                                <Input
-                                                    id="deskripsi"
-                                                    name="deskripsi"
-                                                    placeholder="Integrasi data piutang & arus kas"
-                                                />
-                                            </div>
-
-                                            <div>
-                                                <Button disabled={processing}>
-                                                    {processing
-                                                        ? 'Menerbitkan...'
-                                                        : 'Buat Klien & Terbitkan Token'}
+                        <Tabel
+                            kolom={[
+                                'Sistem',
+                                'Status',
+                                'Berlaku sampai',
+                                'Aksi',
+                            ]}
+                            kosong="Anda belum punya token."
+                        >
+                            {clients.map((c) => (
+                                <TableRow key={c.id} className="align-top">
+                                    <Sel label="Sistem" rincian={[c.deskripsi]}>
+                                        {c.nama}
+                                    </Sel>
+                                    <TableCell data-label="Status">
+                                        {c.is_aktif ? (
+                                            <Status nada="baik">Aktif</Status>
+                                        ) : c.disetujui_at ? (
+                                            <Status>Nonaktif</Status>
+                                        ) : (
+                                            <Status nada="proses">
+                                                Menunggu persetujuan
+                                            </Status>
+                                        )}
+                                    </TableCell>
+                                    <TableCell data-label="Berlaku sampai">
+                                        {formatTanggal(c.token_expires_at)}
+                                    </TableCell>
+                                    <SelAksi>
+                                        {(c.is_aktif || c.disetujui_at) && (
+                                            <Form
+                                                {...ApiPortalController.toggleActive.form(
+                                                    c.id,
+                                                )}
+                                            >
+                                                <Button variant="outline">
+                                                    {c.is_aktif
+                                                        ? 'Nonaktifkan'
+                                                        : 'Aktifkan'}
                                                 </Button>
-                                            </div>
-                                        </>
-                                    )}
-                                </Form>
-                            </CardContent>
-                        </Card>
-
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Klien API Saya</CardTitle>
-                                <CardDescription>
-                                    Hanya menampilkan klien API yang Anda buat.
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="overflow-x-auto rounded-lg border">
-                                    <Table className="tabel-kartu w-full text-sm">
-                                        <TableHeader className="bg-muted/50 text-left">
-                                            <TableRow>
-                                                <TableHead className="p-3 font-medium">
-                                                    Sistem
-                                                </TableHead>
-                                                <TableHead className="p-3 font-medium">
-                                                    Ability
-                                                </TableHead>
-                                                <TableHead className="p-3 font-medium">
-                                                    Berlaku s.d.
-                                                </TableHead>
-                                                <TableHead className="p-3 font-medium">
-                                                    Status
-                                                </TableHead>
-                                                <TableHead className="p-3 text-right font-medium">
-                                                    Aksi
-                                                </TableHead>
-                                            </TableRow>
-                                        </TableHeader>
-                                        <TableBody>
-                                            {clients.map((c) => (
-                                                <TableRow
-                                                    key={c.id}
-                                                    className="border-t"
-                                                >
-                                                    <TableCell
-                                                        data-label="Sistem"
-                                                        className="p-3 font-medium"
-                                                    >
-                                                        <div>{c.nama}</div>
-                                                        {c.deskripsi && (
-                                                            <div className="text-xs text-muted-foreground">
-                                                                {c.deskripsi}
-                                                            </div>
-                                                        )}
-                                                    </TableCell>
-                                                    <TableCell
-                                                        data-label="Ability"
-                                                        className="p-3"
-                                                    >
-                                                        <div className="flex flex-wrap gap-1">
-                                                            {(
-                                                                c.abilities ??
-                                                                []
-                                                            ).map((ab) => (
-                                                                <Badge
-                                                                    key={ab}
-                                                                    variant="secondary"
-                                                                >
-                                                                    {ab}
-                                                                </Badge>
-                                                            ))}
-                                                        </div>
-                                                    </TableCell>
-                                                    <TableCell
-                                                        data-label="Berlaku s.d."
-                                                        className="p-3"
-                                                    >
-                                                        {c.token_expires_at
-                                                            ? formatTanggal(
-                                                                  c.token_expires_at,
-                                                              )
-                                                            : '—'}
-                                                    </TableCell>
-                                                    <TableCell
-                                                        data-label="Status"
-                                                        className="p-3"
-                                                    >
-                                                        <Badge
-                                                            variant={
-                                                                c.is_aktif
-                                                                    ? 'default'
-                                                                    : 'secondary'
-                                                            }
-                                                        >
-                                                            {c.is_aktif
-                                                                ? 'Aktif'
-                                                                : c.disetujui_at
-                                                                  ? 'Nonaktif'
-                                                                  : 'Menunggu persetujuan admin'}
-                                                        </Badge>
-                                                    </TableCell>
-                                                    <TableCell
-                                                        data-label="Aksi"
-                                                        className="p-3"
-                                                    >
-                                                        <div className="flex flex-wrap justify-end gap-2">
-                                                            <Form
-                                                                {...ApiPortalController.regenerateToken.form(
-                                                                    c.id,
-                                                                )}
-                                                            >
-                                                                <Button
-                                                                    size="sm"
-                                                                    variant="outline"
-                                                                    type="submit"
-                                                                >
-                                                                    <RefreshCw className="mr-1 size-3.5" />
-                                                                    Terbitkan
-                                                                    Ulang
-                                                                </Button>
-                                                            </Form>
-                                                            <Form
-                                                                {...ApiPortalController.toggleActive.form(
-                                                                    c.id,
-                                                                )}
-                                                            >
-                                                                <Button
-                                                                    size="sm"
-                                                                    variant="outline"
-                                                                    type="submit"
-                                                                    disabled={
-                                                                        !c.is_aktif &&
-                                                                        !c.disetujui_at
-                                                                    }
-                                                                >
-                                                                    {c.is_aktif
-                                                                        ? 'Nonaktifkan'
-                                                                        : 'Aktifkan'}
-                                                                </Button>
-                                                            </Form>
-                                                            <Form
-                                                                {...ApiPortalController.destroy.form(
-                                                                    c.id,
-                                                                )}
-                                                            >
-                                                                <Button
-                                                                    size="sm"
-                                                                    variant="ghost"
-                                                                    className="text-destructive hover:bg-destructive hover:text-destructive-foreground"
-                                                                    type="submit"
-                                                                >
-                                                                    <Trash2 className="size-4" />
-                                                                </Button>
-                                                            </Form>
-                                                        </div>
-                                                    </TableCell>
-                                                </TableRow>
-                                            ))}
-                                            {clients.length === 0 && (
-                                                <TableRow>
-                                                    <TableCell
-                                                        colSpan={5}
-                                                        className="p-4 text-center text-muted-foreground"
-                                                    >
-                                                        Belum ada klien API yang
-                                                        Anda buat.
-                                                    </TableCell>
-                                                </TableRow>
+                                            </Form>
+                                        )}
+                                        <FormDialog
+                                            tombol="Token baru"
+                                            judul={`Buat token baru untuk ${c.nama}?`}
+                                            keterangan="Token lama langsung tidak berlaku."
+                                            form={ApiPortalController.regenerateToken.form(
+                                                c.id,
                                             )}
-                                        </TableBody>
-                                    </Table>
-                                </div>
-                            </CardContent>
-                        </Card>
+                                            simpan="Ya, buat token baru"
+                                        />
+                                        <HapusDialog
+                                            form={ApiPortalController.destroy.form(
+                                                c.id,
+                                            )}
+                                            pesan={`Hapus ${c.nama}?`}
+                                        />
+                                    </SelAksi>
+                                </TableRow>
+                            ))}
+                        </Tabel>
                     </>
                 )}
             </main>
         </div>
     );
 }
+
+function MasaBerlaku({ error }) {
+    return (
+        <IsianPilih
+            label="Token berlaku selama"
+            name="masa_berlaku_hari"
+            defaultValue="180"
+            items={[
+                [30, '30 hari'],
+                [90, '90 hari'],
+                [180, '6 bulan'],
+                [365, '1 tahun'],
+            ]}
+            error={error}
+        />
+    );
+}
+
 ApiPortalIndex.layout = false;

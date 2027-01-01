@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Anggaran;
+use App\Models\EwsSetting;
 use App\Models\KasBankAccount;
 use App\Models\TagihanSiswa;
 use App\Models\Transaksi;
@@ -10,73 +11,74 @@ use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
 
 class TransaksiSeeder extends Seeder
 {
     /**
-     * Variasi bulanan (relatif terhadap basis) agar deret historis tidak konstan,
-     * supaya pengujian MAPE pada beberapa nilai alpha bermakna.
+     * Tanggal dan porsi pencatatan pengeluaran tiap bulan.
      *
-     * @var list<float>
+     * @var array<string, list<array{int, float, string}>>
      */
-    private const VARIASI = [1.0, 1.05, 0.95, 1.1, 1.0, 0.9, 1.15];
+    private const PENCATATAN = [
+        'Gaji' => [[25, 1.0, 'Penggajian']],
+        'Operasional' => [
+            [5, 0.30, 'Listrik, air, dan internet'],
+            [12, 0.45, 'ATK dan bahan ajar'],
+            [22, 0.25, 'Kegiatan sekolah'],
+        ],
+        'Pemeliharaan' => [[18, 1.0, 'Pemeliharaan sarana']],
+    ];
 
     public function run(): void
     {
-        Unit::query()->get()->each(function (Unit $unit) {
+        $realisasi = DataSimulasi::realisasi();
+
+        // Alpha sementara supaya eksperimen alpha tidak dihitung ulang di setiap transaksi yang dibuat.
+        EwsSetting::current()->update(['alpha_ses' => 0.1]);
+
+        Unit::query()->get()->each(function (Unit $unit) use ($realisasi) {
             // UserSeeder selalu membuat satu Bendahara Unit per unit sebelum seeder ini berjalan.
             $bendahara = User::query()->where('role', User::ROLE_BENDAHARA_UNIT)->where('unit_id', $unit->id)->firstOrFail();
             $bank = KasBankAccount::query()->where('unit_id', $unit->id)->where('jenis', 'bank')->first();
             $kas = KasBankAccount::query()->where('unit_id', $unit->id)->where('jenis', 'kas')->first();
 
-            $anggaranOperasional = Anggaran::query()->where('unit_id', $unit->id)->where('kategori', 'Operasional')->first();
-            $anggaranGaji = Anggaran::query()->where('unit_id', $unit->id)->where('kategori', 'Gaji')->first();
-            $anggaranSpp = Anggaran::query()->where('unit_id', $unit->id)->where('kategori', 'SPP')->first();
+            $anggaran = Anggaran::query()->where('unit_id', $unit->id)->get()
+                ->keyBy(fn (Anggaran $a) => $a->kategori.$a->periode_mulai->year);
 
-            $bulanMulai = Carbon::create(2026, 4, 1);
+            foreach (DataSimulasi::TAHUN as $tahun) {
+                foreach (range(1, 12) as $nomor) {
+                    $bulan = Carbon::create($tahun, $nomor, 1);
+                    $data = [
+                        'unit_id' => $unit->id,
+                        'kas_bank_account_id' => $bank?->id,
+                        'created_by' => $bendahara->id,
+                    ];
 
-            foreach (self::VARIASI as $index => $faktor) {
-                $bulan = $bulanMulai->copy()->addMonths($index);
+                    $this->catat([
+                        ...$data,
+                        'anggaran_id' => $anggaran->get("SPP{$tahun}")?->id,
+                        'jenis' => 'masuk',
+                        'kategori' => 'SPP',
+                        'nominal' => DataSimulasi::spp($unit->kode_unit, $tahun),
+                        'tanggal' => $bulan->copy()->day(5),
+                        'keterangan' => 'Rekap pembayaran SPP bulan '.$bulan->translatedFormat('F Y'),
+                    ]);
 
-                if ($bulan->greaterThan(now())) {
-                    break;
+                    foreach (self::PENCATATAN as $kategori => $baris) {
+                        foreach ($baris as [$tanggal, $porsi, $keterangan]) {
+                            $this->catat([
+                                ...$data,
+                                'anggaran_id' => $anggaran->get($kategori.$tahun)?->id,
+                                'jenis' => 'keluar',
+                                'kategori' => $kategori,
+                                'nominal' => $realisasi[$unit->kode_unit][$kategori][$bulan->format('Y-m')] * $porsi,
+                                'tanggal' => $bulan->copy()->day($tanggal),
+                                'keterangan' => "{$keterangan} bulan ".$bulan->translatedFormat('F Y'),
+                            ]);
+                        }
+                    }
                 }
-
-                Transaksi::query()->create([
-                    'unit_id' => $unit->id,
-                    'anggaran_id' => $anggaranOperasional?->id,
-                    'kas_bank_account_id' => $bank?->id,
-                    'created_by' => $bendahara->id,
-                    'jenis' => 'keluar',
-                    'kategori' => 'Operasional',
-                    'nominal' => round(18_000_000 * $faktor),
-                    'tanggal' => $bulan->copy()->day(10),
-                    'keterangan' => 'Belanja operasional bulan '.$bulan->translatedFormat('F Y'),
-                ]);
-
-                Transaksi::query()->create([
-                    'unit_id' => $unit->id,
-                    'anggaran_id' => $anggaranGaji?->id,
-                    'kas_bank_account_id' => $bank?->id,
-                    'created_by' => $bendahara->id,
-                    'jenis' => 'keluar',
-                    'kategori' => 'Gaji',
-                    'nominal' => round(38_000_000 * $faktor),
-                    'tanggal' => $bulan->copy()->day(28),
-                    'keterangan' => 'Penggajian bulan '.$bulan->translatedFormat('F Y'),
-                ]);
-
-                Transaksi::query()->create([
-                    'unit_id' => $unit->id,
-                    'anggaran_id' => $anggaranSpp?->id,
-                    'kas_bank_account_id' => $bank?->id,
-                    'created_by' => $bendahara->id,
-                    'jenis' => 'masuk',
-                    'kategori' => 'SPP',
-                    'nominal' => round(45_000_000 * $faktor),
-                    'tanggal' => $bulan->copy()->day(5),
-                    'keterangan' => 'Rekap pembayaran SPP bulan '.$bulan->translatedFormat('F Y'),
-                ]);
             }
 
             // Beberapa tagihan siswa individual: sebagian lunas, sebagian masih piutang.
@@ -106,7 +108,7 @@ class TransaksiSeeder extends Seeder
                         'kas_bank_account_id' => $kas?->id,
                         'created_by' => $bendahara->id,
                         'jenis' => 'masuk',
-                        'anggaran_id' => $anggaranSpp?->id,
+                        'anggaran_id' => $anggaran->get('SPP'.now()->year)?->id,
                         'kategori' => 'SPP',
                         'nominal' => 500_000,
                         'tanggal' => now(),
@@ -115,5 +117,20 @@ class TransaksiSeeder extends Seeder
                 }
             }
         });
+
+        Artisan::call('ses:eksperimen', ['--simpan' => true]);
+        Artisan::call('ews:evaluasi');
+    }
+
+    /**
+     * Transaksi bertanggal setelah hari ini dilewati.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function catat(array $data): void
+    {
+        if ($data['tanggal']->lessThanOrEqualTo(now())) {
+            Transaksi::query()->create($data);
+        }
     }
 }
