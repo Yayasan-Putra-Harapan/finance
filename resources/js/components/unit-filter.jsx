@@ -16,14 +16,14 @@ export function UnitFilter({ units, value }) {
     };
 
     return (
-        <div className="tanpa-cetak flex items-center gap-2">
+        <div className="tanpa-cetak isian-saring flex items-center gap-2">
             <label className="text-sm font-medium" htmlFor="filter_unit">
                 Unit
             </label>
             <NativeSelect
                 id="filter_unit"
                 value={value ?? ''}
-                className="w-56"
+                className="sm:w-56"
                 onChange={ubah}
             >
                 <option value="">Semua unit</option>

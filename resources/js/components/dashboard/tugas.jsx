@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { CircleCheck } from 'lucide-react';
+import { ChevronRight, CircleCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
@@ -37,7 +37,7 @@ export function Tugas({ items }) {
                             }) => (
                                 <li
                                     key={teks}
-                                    className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 first:pt-0 last:pb-0"
+                                    className="relative flex items-center gap-x-4 gap-y-3 py-4 first:pt-0 last:pb-0 max-sm:gap-x-3 max-sm:py-3 sm:flex-wrap"
                                 >
                                     <span
                                         className={cn(
@@ -52,7 +52,7 @@ export function Tugas({ items }) {
                                             aria-hidden="true"
                                         />
                                     </span>
-                                    <span className="min-w-48 flex-1">
+                                    <span className="min-w-0 flex-1 sm:min-w-48">
                                         <span className="block font-semibold">
                                             {teks}
                                         </span>
@@ -68,9 +68,15 @@ export function Tugas({ items }) {
                                             variant={
                                                 gawat ? 'default' : 'outline'
                                             }
-                                            className="max-sm:w-full"
+                                            // Di HP seluruh baris bisa ditekan.
+                                            className="max-sm:size-9 max-sm:p-0 max-sm:after:absolute max-sm:after:inset-0"
                                         >
-                                            <Link href={href}>{tombol}</Link>
+                                            <Link href={href}>
+                                                <span className="max-sm:sr-only">
+                                                    {tombol}
+                                                </span>
+                                                <ChevronRight className="size-5 sm:hidden" />
+                                            </Link>
                                         </Button>
                                     )}
                                 </li>

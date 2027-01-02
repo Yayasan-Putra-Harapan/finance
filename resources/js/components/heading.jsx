@@ -8,7 +8,7 @@ export default function Heading({
     if (variant === 'small') {
         return (
             <header>
-                <h3 className="text-lg font-semibold">{title}</h3>
+                <h2 className="text-lg font-semibold">{title}</h2>
                 {description && (
                     <p className="text-sm text-muted-foreground">
                         {description}
@@ -27,7 +27,7 @@ export default function Heading({
                     </p>
                 )}
             </div>
-            {actions}
+            {actions && <div className="kelompok-aksi">{actions}</div>}
         </header>
     );
 }

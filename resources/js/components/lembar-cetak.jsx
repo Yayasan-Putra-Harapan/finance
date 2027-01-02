@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 export function TombolCetak() {
     return (
         <Button variant="outline" onClick={() => window.print()}>
-            <Printer /> Cetak / simpan PDF
+            <Printer /> Cetak / PDF
         </Button>
     );
 }

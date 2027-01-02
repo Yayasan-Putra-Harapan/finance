@@ -13,6 +13,7 @@ use App\Notifications\RabMenungguPersetujuan;
 use App\Services\EwsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -27,10 +28,13 @@ class AnggaranController extends Controller
 
         $cari = $request->string('cari')->trim()->toString();
         $status = $request->string('status')->toString();
+        $daftarTahun = $this->daftarTahun();
+        $tahun = in_array($request->integer('tahun'), $daftarTahun, true) ? $request->integer('tahun') : null;
 
         $terfilter = Anggaran::query()
             ->when($unitId, fn ($q) => $q->where('unit_id', $unitId))
             ->when($cari, fn ($q) => $q->where('kategori', 'like', "%{$cari}%"))
+            ->when($tahun, fn ($q) => $q->whereDate('periode_mulai', '<=', "{$tahun}-12-31")->whereDate('periode_selesai', '>=', "{$tahun}-01-01"))
             ->when(in_array($status, ['draft', 'diajukan', 'disetujui', 'ditolak'], true), fn ($q) => $q->where('status', $status))
             ->when($request->string('jenis')->toString(), fn ($q, $jenis) => $q->where('jenis', $jenis));
         $berjalan = (clone $terfilter)->where('jenis', 'pengeluaran')->where('status', 'disetujui');
@@ -47,11 +51,25 @@ class AnggaranController extends Controller
                 'realisasi' => (float) Transaksi::query()->whereIn('anggaran_id', (clone $berjalan)->select('id'))->sum('nominal'),
                 'menunggu' => (clone $terfilter)->where('status', 'diajukan')->count(),
             ],
-            'filter' => ['cari' => $cari, 'status' => $status],
+            'filter' => ['cari' => $cari, 'status' => $status, 'tahun' => $tahun],
+            'daftarTahun' => $daftarTahun,
             'units' => $this->unitTerlihat($request),
             'filterUnitId' => $unitId,
             'filterJenis' => $request->string('jenis')->toString(),
         ]);
+    }
+
+    /**
+     * Tahun yang dicakup periode RAB, terbaru lebih dulu. RAB tahun depan ikut karena disusun lebih awal.
+     *
+     * @return list<int>
+     */
+    private function daftarTahun(): array
+    {
+        $awal = Anggaran::query()->min('periode_mulai');
+        $akhir = Anggaran::query()->max('periode_selesai');
+
+        return $awal && $akhir ? range(Carbon::parse($akhir)->year, Carbon::parse($awal)->year) : [];
     }
 
     public function store(Request $request): RedirectResponse

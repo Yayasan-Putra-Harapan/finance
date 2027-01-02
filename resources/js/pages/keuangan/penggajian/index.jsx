@@ -13,7 +13,6 @@ import {
     Tabel,
 } from '@/components/data-page';
 import { FilterDaftar } from '@/components/filter-daftar';
-import { BarisProporsi } from '@/components/grafik';
 import Heading from '@/components/heading';
 import {
     IsianPilih,
@@ -58,7 +57,7 @@ export default function PenggajianIndex({
     const hari = hariIni();
 
     return (
-        <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+        <div className="flex flex-1 flex-col gap-4 p-4 md:gap-6 md:p-6">
             <Head title="Penggajian" />
 
             <Heading title="Penggajian" />
@@ -265,21 +264,6 @@ export default function PenggajianIndex({
                         value: formatRupiah(ringkasan.dibayar.total),
                         keterangan: `${ringkasan.dibayar.jumlah} gaji`,
                         nada: 'beres',
-                    },
-                ]}
-            />
-
-            <BarisProporsi
-                items={[
-                    {
-                        nama: 'Sudah dibayar',
-                        nilai: ringkasan.dibayar.total,
-                        warna: 'var(--viz-masuk)',
-                    },
-                    {
-                        nama: 'Belum dibayar',
-                        nilai: ringkasan.draft.total,
-                        warna: 'var(--viz-waspada)',
                     },
                 ]}
             />

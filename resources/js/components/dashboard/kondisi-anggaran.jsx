@@ -5,7 +5,7 @@ import { STATUS_ANGGARAN } from '@/components/status-anggaran';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { NativeSelect } from '@/components/ui/native-select';
-import { cn, formatRupiah, rupiahSingkat } from '@/lib/utils';
+import { cn, formatRupiah, rupiahPas } from '@/lib/utils';
 import { dashboardEws } from '@/routes/keuangan/laporan';
 
 const AWAL = 4;
@@ -149,12 +149,12 @@ function BarisAnggaran({ data, denganUnit }) {
             </div>
             <p className="tabular flex flex-wrap justify-between gap-x-4 text-sm">
                 <span title={formatRupiah(data.realisasi)}>
-                    Terpakai {rupiahSingkat(data.realisasi)} dari{' '}
-                    {rupiahSingkat(data.pagu)} ({persen}%)
+                    Terpakai {rupiahPas(data.realisasi)} dari{' '}
+                    {rupiahPas(data.pagu)} ({persen}%)
                 </span>
                 <span className="font-semibold">
-                    {sisa >= 0 ? 'Sisa' : 'Lebih'}{' '}
-                    {rupiahSingkat(Math.abs(sisa))}
+                    {sisa >= 0 ? 'Sisa' : 'Melewati pagu'}{' '}
+                    {rupiahPas(Math.abs(sisa))}
                 </span>
             </p>
         </li>

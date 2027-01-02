@@ -8,7 +8,7 @@ export default function AppLogo() {
                 <AppLogoIcon className="size-5 fill-current text-sidebar-primary-foreground" />
             </div>
             <div className="ml-1 grid flex-1 text-left text-sm">
-                <span className="truncate leading-tight font-bold tracking-tight">
+                <span className="line-clamp-2 leading-tight font-bold tracking-tight">
                     {name}
                 </span>
             </div>

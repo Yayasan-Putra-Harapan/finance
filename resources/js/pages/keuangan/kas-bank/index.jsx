@@ -29,7 +29,7 @@ const jumlah = (rows) => rows.reduce((n, a) => n + Number(a.saldo), 0);
 
 export default function KasBankIndex({ accounts, units, filterUnitId }) {
     return (
-        <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+        <div className="flex flex-1 flex-col gap-4 p-4 md:gap-6 md:p-6">
             <Head title="Kas & Bank" />
 
             <Heading

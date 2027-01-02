@@ -29,7 +29,7 @@ export default function LaporanKonsolidasi({
     }));
 
     return (
-        <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+        <div className="flex flex-1 flex-col gap-4 p-4 md:gap-6 md:p-6">
             <Head title="Rekap Antar Unit" />
 
             <Heading
@@ -75,7 +75,7 @@ export default function LaporanKonsolidasi({
                         nada: 'keluar',
                     },
                     {
-                        label: selisih >= 0 ? 'Lebih' : 'Kurang',
+                        label: selisih >= 0 ? 'Surplus' : 'Defisit',
                         value: formatRupiah(Math.abs(selisih)),
                         nada: selisih >= 0 ? 'beres' : 'bahaya',
                         ikon: Scale,
@@ -141,7 +141,8 @@ export default function LaporanKonsolidasi({
                             data-label="Selisih"
                             className={cn(
                                 'tabular',
-                                row.saldo_bersih < 0 && 'text-bahaya',
+                                row.saldo_bersih < 0 &&
+                                    'text-red-700 dark:text-red-300',
                             )}
                         >
                             {formatRupiah(row.saldo_bersih)}

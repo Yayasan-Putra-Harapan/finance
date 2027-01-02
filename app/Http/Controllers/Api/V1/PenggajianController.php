@@ -10,7 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Endpoint baca status penggajian untuk sistem lain — mis. Teacher/Employee App
+ * Endpoint baca status penggajian untuk sistem lain - mis. Teacher/Employee App
  * yang menampilkan slip gaji & status pembayaran ke guru/pegawai.
  * Ability: "read:penggajian". Lihat docs/api-penggajian.md.
  */

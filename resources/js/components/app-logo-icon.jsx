@@ -10,7 +10,7 @@ export default function AppLogoIcon(props) {
                 fontWeight="700"
                 fontFamily="inherit"
             >
-                FY
+                SK
             </text>
         </svg>
     );

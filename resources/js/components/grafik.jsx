@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { cn, formatRupiah, rupiahSingkat } from '@/lib/utils';
+import { cn, formatRupiah, rupiahSingkat, rupiahPas } from '@/lib/utils';
 
 const KATEGORI = [1, 2, 3, 4].map((n) => `var(--viz-kategori-${n})`);
 const LAIN = 'var(--viz-lain)';
@@ -60,7 +60,7 @@ export function Donat({
     return (
         <div className="@container">
             <div className="flex flex-col items-center gap-5 @md:flex-row">
-                <div className="relative size-48 shrink-0">
+                <div className="relative size-48 shrink-0 max-sm:size-44">
                     <ResponsiveContainer width="100%" height="100%">
                         <PieChart>
                             <Pie
@@ -110,7 +110,7 @@ export function Donat({
                                 onMouseEnter={() => setTunjuk(kunci(d))}
                                 onMouseLeave={() => setTunjuk(null)}
                                 className={cn(
-                                    'flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-1.5 text-left outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                                    'flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-1.5 text-left outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 max-sm:gap-2 max-sm:px-1',
                                     pilihan === kunci(d) &&
                                         'bg-accent ring-1 ring-primary',
                                 )}
@@ -223,12 +223,14 @@ export function Batang({ data, warna }) {
     );
 }
 
-/** Setengah lingkaran seperti penunjuk bensin: seberapa banyak pagu yang sudah terpakai. */
+/** Setengah lingkaran seperti penunjuk bensin: seberapa banyak pagu yang sudah terpakai.
+ * `rinci={false}` bila angkanya sudah tertulis di sebelahnya. */
 export function Meteran({
     nilai,
     batas,
     warna = 'var(--viz-keluar)',
     kata = 'Terpakai',
+    rinci = true,
 }) {
     const p = batas > 0 ? (nilai / batas) * 100 : 0;
     const sisa = batas - nilai;
@@ -264,14 +266,29 @@ export function Meteran({
                     %
                 </p>
             </div>
-            <p className="mt-2">
-                {kata}{' '}
-                <strong className="tabular">{rupiahSingkat(nilai)}</strong> dari{' '}
-                <strong className="tabular">{rupiahSingkat(batas)}</strong>
-            </p>
-            <p className={cn('font-semibold', sisa < 0 && 'text-bahaya')}>
-                {sisa >= 0 ? 'Sisa' : 'Lebih'} {rupiahSingkat(Math.abs(sisa))}
-            </p>
+            {rinci && (
+                <>
+                    <p className="mt-2">
+                        {kata}{' '}
+                        <strong className="tabular whitespace-nowrap">
+                            {rupiahPas(nilai)}
+                        </strong>{' '}
+                        dari{' '}
+                        <strong className="tabular whitespace-nowrap">
+                            {rupiahPas(batas)}
+                        </strong>
+                    </p>
+                    <p
+                        className={cn(
+                            'font-semibold',
+                            sisa < 0 && 'text-red-700 dark:text-red-300',
+                        )}
+                    >
+                        {sisa >= 0 ? 'Sisa' : 'Melewati pagu'}{' '}
+                        {rupiahPas(Math.abs(sisa))}
+                    </p>
+                </>
+            )}
         </div>
     );
 }

@@ -1,7 +1,7 @@
 # Stage 1: Build Frontend Assets (PHP 8.4 + Composer + Node 22 untuk Wayfinder & Vite-Plus)
 FROM php:8.4-cli-bookworm AS builder
 
-ARG VITE_APP_NAME="Keuangan Putra Harapan"
+ARG VITE_APP_NAME="Sistem Keuangan Yayasan"
 ENV VITE_APP_NAME=${VITE_APP_NAME}
 
 RUN apt-get update && apt-get install -y --no-install-recommends \

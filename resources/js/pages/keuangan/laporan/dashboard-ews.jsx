@@ -53,7 +53,7 @@ export default function DashboardEws({
     const maks = Math.max(1.2, ...baris.map((a) => a.rasio_serapan));
 
     return (
-        <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+        <div className="flex flex-1 flex-col gap-4 p-4 md:gap-6 md:p-6">
             <Head title="Peringatan Anggaran" />
 
             <Heading
@@ -171,7 +171,7 @@ export default function DashboardEws({
                             </Sel>
                             <TableCell
                                 data-label="Pemakaian"
-                                className="tabular min-w-60 whitespace-normal"
+                                className="sel-batang tabular min-w-60 whitespace-normal"
                             >
                                 <div>
                                     <div className="font-semibold">

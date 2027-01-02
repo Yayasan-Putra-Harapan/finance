@@ -50,7 +50,6 @@ export function initializeTheme() {
     currentAppearance = getStoredAppearance();
     applyTheme(currentAppearance);
 
-    // Set up system theme change listener
     mediaQuery()?.addEventListener('change', handleSystemThemeChange);
 }
 export function useAppearance() {
@@ -63,10 +62,9 @@ export function useAppearance() {
     const updateAppearance = (mode) => {
         currentAppearance = mode;
 
-        // Store in localStorage for client-side persistence...
         localStorage.setItem('tema', mode);
 
-        // Store in cookie for SSR...
+        // Cookie dibaca server supaya halaman tidak berkedip saat dimuat.
         setCookie('tema', mode);
         applyTheme(mode);
         notify();

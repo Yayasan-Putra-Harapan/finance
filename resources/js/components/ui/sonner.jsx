@@ -1,4 +1,5 @@
 import { useFlashToast } from '@/hooks/use-flash-toast';
+import { usePesanGangguan } from '@/hooks/use-pesan-gangguan';
 import { useAppearance } from '@/hooks/use-appearance';
 import { Toaster as Sonner } from 'sonner';
 function Toaster({
@@ -8,6 +9,7 @@ function Toaster({
     appearance
   } = useAppearance();
   useFlashToast();
+  usePesanGangguan();
   return <Sonner duration={8000} richColors closeButton toastOptions={{
     style: {
       fontSize: "1rem"

@@ -100,7 +100,7 @@
     --destructive: oklch(0.55 0.21 27);
     --destructive-foreground: oklch(0.55 0.21 27);
     --border: oklch(0.915 0.008 255);
-    --input: oklch(0.87 0.01 255);
+    --input: oklch(0.63 0.02 255);
     --ring: oklch(0.6 0.15 258);
     --chart-1: oklch(0.55 0.17 258);
     --chart-2: oklch(0.7 0.13 85);
@@ -136,7 +136,7 @@
     --destructive: oklch(0.65 0.2 25);
     --destructive-foreground: oklch(0.72 0.18 25);
     --border: oklch(0.3 0.025 258);
-    --input: oklch(0.34 0.03 258);
+    --input: oklch(0.56 0.03 258);
     --ring: oklch(0.65 0.1 258);
     --chart-1: oklch(0.74 0.11 258);
     --chart-2: oklch(0.8 0.13 85);
@@ -167,6 +167,14 @@
         @apply bg-background text-foreground;
     }
 
+    button:not(:disabled),
+    select:not(:disabled),
+    summary,
+    label[for],
+    [role='button'] {
+        cursor: pointer;
+    }
+
     /* Angka rupiah harus sejajar per digit supaya kolom mudah dibandingkan. */
     table,
     .tabular {
@@ -194,6 +202,7 @@
 
         .tabel-kartu,
         .tabel-kartu tbody,
+        .tabel-kartu tfoot,
         .tabel-kartu tr,
         .tabel-kartu td {
             display: block;
@@ -201,38 +210,101 @@
         }
 
         .tabel-kartu tr {
-            padding-block: 0.75rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.375rem;
+            padding: 0.875rem 1rem;
         }
 
+        /* Label di kiri dan nilai di kanan, selalu sebaris. */
         .tabel-kartu td {
-            display: flex;
-            justify-content: space-between;
+            display: grid;
+            grid-template-columns: auto auto;
+            align-items: baseline;
             gap: 1rem;
-            flex-wrap: wrap;
             min-width: 0;
-            padding: 0.375rem 1rem;
+            padding: 0;
             text-align: right;
             white-space: normal;
         }
 
+        /* Angka yang terlalu panjang turun utuh ke baris berikutnya. */
+        .tabel-kartu td:not(:has(> *)) {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            column-gap: 1rem;
+            row-gap: 0;
+        }
+
+        .tabel-kartu td:not(:has(> *))::before {
+            margin-right: auto;
+        }
+
         .tabel-kartu td[data-label]::before {
             content: attr(data-label);
-            flex-shrink: 0;
             color: var(--muted-foreground);
             text-align: left;
         }
 
         .tabel-kartu td > * {
             min-width: 0;
-            max-width: 100%;
+            justify-self: end;
         }
 
-        .tabel-kartu td:empty {
+        .tabel-kartu td > div {
+            width: 100%;
+            align-items: flex-end;
+        }
+
+        /* Batang pemakaian memakai lebar penuh, label tetap sebaris dengan angkanya. */
+        .tabel-kartu .sel-batang {
+            display: block;
+        }
+
+        .tabel-kartu .sel-batang::before {
+            float: left;
+        }
+
+        .tabel-kartu .sel-batang [aria-hidden] {
+            clear: both;
+        }
+
+        /* Judul kartu: nama barisnya, di kiri dan tanpa label. */
+        .tabel-kartu tr:not(:has(> .sel-utama)) > td:first-child:not([colspan]),
+        .tabel-kartu .sel-utama {
+            display: block;
+            order: -1;
+            margin-bottom: 0.125rem;
+            font-size: 1rem;
+            font-weight: 600;
+            text-align: left;
+        }
+
+        .tabel-kartu tr:not(:has(> .sel-utama)) > td:first-child::before,
+        .tabel-kartu .sel-utama::before {
             display: none;
         }
 
-        .tabel-kartu td > div:only-child:last-child {
-            margin-left: auto;
+        .tabel-kartu td[colspan] {
+            display: block;
+            text-align: center;
+        }
+
+        .tabel-kartu td:empty,
+        .tabel-kartu .sel-kosong {
+            display: none;
+        }
+
+        /* Tombol dibagi rata selebar kartu. */
+        .tabel-kartu .sel-aksi {
+            display: block;
+            margin-top: 0.375rem;
+        }
+
+        .tabel-kartu .sel-aksi > div > * {
+            flex: 1 1 auto;
+            height: 2.75rem;
         }
     }
 }
@@ -246,6 +318,103 @@
     .sel-aksi,
     .tabel-kartu:has(.sel-aksi) th:last-child {
         display: none;
+    }
+}
+
+/* Ikon kalender selalu di ujung kanan isian. */
+input[type='date']::-webkit-datetime-edit {
+    flex: 1;
+}
+
+/* Susunan khusus HP. Ukuran dalam rem, jadi ikut menyesuaikan saat tulisan diperbesar. */
+@media (width < 48rem) {
+    [data-slot='sidebar-inset'] {
+        padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    }
+
+    /* Tulisannya dibatasi lebar layar supaya lima tombol selalu muat. */
+    .nav-bawah {
+        padding-bottom: calc(0.25rem + env(safe-area-inset-bottom));
+        font-size: min(0.8125rem, 3.5vw);
+        line-height: 1.2;
+    }
+
+    /* Beri ruang untuk isian saat papan ketik terbuka. */
+    :root:has(
+            :is(
+                input:not([type='checkbox'], [type='radio'], [type='date']),
+                textarea
+            ):focus
+        )
+        .nav-bawah {
+        display: none;
+    }
+}
+
+@media screen and (width < 40rem) {
+    .kelompok-aksi,
+    .kelompok-aksi > div:not(.isian-saring) {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        width: 100%;
+    }
+
+    .kelompok-aksi > *,
+    .kelompok-aksi > div > [data-slot='button'] {
+        flex: 1 1 auto;
+    }
+
+    .kelompok-aksi [data-slot='button'] {
+        height: 2.75rem;
+    }
+
+    /* Label di atas isiannya; beberapa isian pendek berbagi satu baris. */
+    .isian-saring {
+        flex: 1 1 8.5rem;
+        min-width: 0;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.25rem;
+    }
+
+    .kelompok-aksi > .isian-saring {
+        flex-direction: row;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    /* Nama unit butuh tempat lebih lebar daripada tahun. */
+    .isian-saring:has(#pilih_unit, #filter_unit) {
+        flex: 3 1 9.5rem;
+    }
+
+    .isian-saring:has(#filter_tahun) {
+        flex-basis: 6rem;
+    }
+
+    .isian-saring input[type='date'] {
+        padding-inline: 0.5rem;
+    }
+
+    .isian-saring input[type='date']::-webkit-calendar-picker-indicator {
+        margin-left: 0;
+    }
+
+    .isian-saring :is(select, input) {
+        height: 2.75rem;
+        background-color: var(--card);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
     }
 }
 

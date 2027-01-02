@@ -20,7 +20,14 @@ export function rupiahSingkat(value) {
         notation: 'compact',
         compactDisplay: 'long',
         maximumFractionDigits: 1,
-    }).format(Number(value))}`;
+    }).format(Number(value))}`.replace(/\s/g, '\u00a0'); // Angka tidak terpotong ke baris baru.
+}
+
+/** Seperti rupiahSingkat, tetapi miliaran ditulis lengkap: "4,8 miliar dari 4,8 miliar" menyembunyikan selisihnya. */
+export function rupiahPas(value) {
+    return Math.abs(Number(value)) < 1e9
+        ? rupiahSingkat(value)
+        : formatRupiah(value);
 }
 
 // Tanggal lokal "YYYY-MM-DD"; toISOString() memakai UTC dan mundur sehari sebelum jam 07.00 WIB.

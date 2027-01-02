@@ -17,7 +17,7 @@ export default function SettingsLayout({ children }) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
 
     return (
-        <div className="flex flex-col gap-6 p-4 md:p-6">
+        <div className="flex flex-col gap-4 p-4 md:gap-6 md:p-6">
             <Heading title="Akun saya" />
 
             <nav aria-label="Akun saya" className="flex flex-wrap gap-2">

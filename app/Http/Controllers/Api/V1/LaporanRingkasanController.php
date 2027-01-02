@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 
 /**
  * Endpoint baca ringkasan keuangan per unit (pemasukan, pengeluaran, saldo kas/bank)
- * untuk satu periode — dipakai modul Data Integration & Analytics / Executive
+ * untuk satu periode - dipakai modul Data Integration & Analytics / Executive
  * Dashboard tingkat yayasan. Ability: "read:laporan-ringkasan".
  * Lihat docs/api-laporan-ringkasan.md.
  */

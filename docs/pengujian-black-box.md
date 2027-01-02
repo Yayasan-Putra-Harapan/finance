@@ -2,7 +2,7 @@
 
 Rencana pengujian mengikuti proposal bagian 2.14 dan Bab III (Modul Perencanaan Anggaran dan Modul Laporan Keuangan).
 Status **Lulus** berarti ada test otomatis yang memverifikasi skenario itu dan test tersebut lulus
-(`php artisan test`, 206 test lulus per 2027-01-01). Status **Manual** berarti belum ada test otomatis
+(`php artisan test`, 207 test lulus per 2027-01-01). Status **Manual** berarti belum ada test otomatis
 dan harus diuji lewat antarmuka sebelum dicatat di skripsi. Hasil uji antarmuka (klik di browser)
 tidak termasuk di sini.
 

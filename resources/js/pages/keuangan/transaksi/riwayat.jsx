@@ -68,7 +68,7 @@ function kalimat(r) {
 
 export default function TransaksiRiwayat({ riwayats, units, filterUnitId }) {
     return (
-        <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+        <div className="flex flex-1 flex-col gap-4 p-4 md:gap-6 md:p-6">
             <Head title="Riwayat Transaksi" />
 
             <Heading
@@ -90,6 +90,7 @@ export default function TransaksiRiwayat({ riwayats, units, filterUnitId }) {
                         </TableCell>
                         <Sel
                             label="Yang terjadi"
+                            utama
                             rincian={[...kalimat(r), r.unit?.nama]}
                         >
                             Transaksi nomor {r.transaksi_id} {r.aksi}

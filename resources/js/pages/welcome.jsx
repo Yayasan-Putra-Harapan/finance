@@ -124,19 +124,29 @@ const PERAN = [
 const persen = (v) => `${Math.round(v * 100)}%`;
 
 // Gambar bisa diklik supaya tetap terbaca di layar kecil.
-function Layar({ id, alt }) {
+function Layar({ id, alt, utama }) {
     return (
         <a
             href={`/landing/${id}.jpg`}
             className="block overflow-hidden rounded-lg focus-visible:ring-2 focus-visible:ring-sidebar-primary focus-visible:outline-none"
         >
-            <img
-                src={`/landing/${id}.jpg`}
-                alt={alt}
-                width="1536"
-                height="730"
-                className="h-auto w-full"
-            />
+            <picture>
+                <source
+                    media="(width < 40rem)"
+                    srcSet={`/landing/${id}-hp.jpg`}
+                    width="780"
+                    height="1200"
+                />
+                <img
+                    src={`/landing/${id}.jpg`}
+                    alt={alt}
+                    width="1536"
+                    height="730"
+                    loading={utama ? 'eager' : 'lazy'}
+                    fetchPriority={utama ? 'high' : undefined}
+                    className="h-auto w-full"
+                />
+            </picture>
         </a>
     );
 }
@@ -168,7 +178,7 @@ export default function Welcome({ ambang }) {
         [
             'Melebihi anggaran',
             `Di atas ${persen(ambang.melebihi)}`,
-            'bg-bahaya text-white',
+            'bg-red-600 text-white',
         ],
     ];
 
@@ -177,12 +187,14 @@ export default function Welcome({ ambang }) {
             <Head title="Perencanaan Anggaran dan Laporan Keuangan" />
 
             <header className="border-b">
-                <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 md:px-6">
+                <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 md:gap-4 md:px-6">
                     <div className="flex items-center gap-3">
                         <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sidebar">
                             <AppLogoIcon className="size-7 fill-current text-sidebar-primary" />
                         </div>
-                        <span className="font-bold tracking-tight">{name}</span>
+                        <span className="text-[min(1rem,4vw)] leading-tight font-bold tracking-tight">
+                            {name}
+                        </span>
                     </div>
                     <nav
                         aria-label="Bagian halaman"
@@ -201,7 +213,7 @@ export default function Welcome({ ambang }) {
                             ))}
                         </ul>
                     </nav>
-                    <Button asChild className="h-11">
+                    <Button asChild className="h-11 max-sm:px-3">
                         <Link href={tujuan}>{labelTujuan}</Link>
                     </Button>
                 </div>
@@ -228,6 +240,7 @@ export default function Welcome({ ambang }) {
                     <figure className="mt-12 rounded-xl bg-sidebar p-2 md:p-6">
                         <Layar
                             id="dashboard"
+                            utama
                             alt="Dashboard aplikasi: total saldo kas dan bank, pemasukan dan pengeluaran bulan ini, serta daftar yang perlu perhatian"
                         />
                     </figure>
@@ -297,7 +310,7 @@ export default function Welcome({ ambang }) {
                                         className="flex justify-between gap-4 py-2.5"
                                     >
                                         <dt>{label}</dt>
-                                        <dd className="font-semibold">
+                                        <dd className="font-semibold whitespace-nowrap">
                                             {nilai}
                                         </dd>
                                     </div>

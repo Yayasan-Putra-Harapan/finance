@@ -17,7 +17,7 @@ export function PilihTahun({ tahun, daftar }) {
     };
 
     return (
-        <div className="tanpa-cetak flex items-center gap-2">
+        <div className="tanpa-cetak isian-saring flex items-center gap-2">
             <label className="text-sm font-medium" htmlFor="filter_tahun">
                 Tahun
             </label>
@@ -25,7 +25,7 @@ export function PilihTahun({ tahun, daftar }) {
                 id="filter_tahun"
                 value={tahun}
                 onChange={ubah}
-                className="w-28"
+                className="sm:w-28"
             >
                 {daftar.map((t) => (
                     <option key={t} value={t}>

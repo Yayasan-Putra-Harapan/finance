@@ -59,7 +59,7 @@ export default function ProyeksiSes({
     }
 
     return (
-        <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+        <div className="flex flex-1 flex-col gap-4 p-4 md:gap-6 md:p-6">
             <Head title={`Proyeksi SES - ${unit.nama}`} />
 
             <Heading
@@ -271,7 +271,7 @@ export default function ProyeksiSes({
             )}
 
             {bulan.length > 0 && (
-                <details className="rounded-xl border bg-card px-5">
+                <details className="rounded-xl border bg-card px-5 max-sm:px-4">
                     <summary className="flex min-h-14 cursor-pointer items-center text-lg font-semibold">
                         Angka tiap bulan
                     </summary>

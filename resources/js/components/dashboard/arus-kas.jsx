@@ -10,9 +10,9 @@ import {
     YAxis,
 } from 'recharts';
 import { SERI, Titik } from '@/components/dashboard-charts';
+import { TombolPilihan } from '@/components/filter-daftar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn, formatPeriode, formatRupiah, rupiahSingkat } from '@/lib/utils';
 
 const namaBulan = (v) =>
@@ -38,28 +38,24 @@ export function ArusKas({ data, tahun }) {
                 <CardTitle className="text-lg">
                     Pemasukan dan pengeluaran {tahun}
                 </CardTitle>
-                <ToggleGroup
-                    type="single"
-                    variant="outline"
+                <TombolPilihan
+                    label="Pilih yang ditampilkan"
                     value={seri}
-                    onValueChange={(v) => v && setSeri(v)}
-                    aria-label="Pilih yang ditampilkan"
-                    className="flex-wrap"
-                >
-                    <ToggleGroupItem value="semua" className="gap-1.5 px-2.5">
-                        Keduanya
-                    </ToggleGroupItem>
-                    {SERI.map((s) => (
-                        <ToggleGroupItem
-                            key={s.key}
-                            value={s.key}
-                            className="gap-1.5 px-2.5"
-                        >
-                            <Titik warna={s.warna} />
-                            {s.label}
-                        </ToggleGroupItem>
-                    ))}
-                </ToggleGroup>
+                    onChange={setSeri}
+                    items={[
+                        ['semua', 'Semua'],
+                        ...SERI.map((s) => [
+                            s.key,
+                            <span
+                                key={s.key}
+                                className="inline-flex items-center gap-1.5"
+                            >
+                                <Titik warna={s.warna} />
+                                {s.label}
+                            </span>,
+                        ]),
+                    ]}
+                />
             </CardHeader>
             <CardContent className="@container space-y-4">
                 <ResponsiveContainer width="100%" height={260}>
@@ -87,7 +83,7 @@ export function ArusKas({ data, tahun }) {
                             tick={{ fontSize: '0.875rem' }}
                         />
                         <YAxis
-                            width={84}
+                            width="auto"
                             tickFormatter={(v) =>
                                 rupiahSingkat(v).replace(/^Rp\s/, '')
                             }
@@ -121,7 +117,7 @@ export function ArusKas({ data, tahun }) {
                     </BarChart>
                 </ResponsiveContainer>
 
-                <div className="rounded-lg bg-muted p-4">
+                <div className="rounded-lg bg-muted p-4 max-sm:p-3">
                     <div className="flex items-center justify-between gap-2">
                         <Button
                             type="button"
@@ -152,14 +148,17 @@ export function ArusKas({ data, tahun }) {
                             ['Pemasukan', bulan.masuk, 'border-masuk'],
                             ['Pengeluaran', bulan.keluar, 'border-keluar'],
                             [
-                                selisih >= 0 ? 'Lebih' : 'Kurang',
+                                selisih >= 0 ? 'Surplus' : 'Defisit',
                                 Math.abs(selisih),
                                 selisih >= 0 ? 'border-saldo' : 'border-bahaya',
                             ],
                         ].map(([label, nilai, garis]) => (
                             <div
                                 key={label}
-                                className={cn('border-l-4 pl-3', garis)}
+                                className={cn(
+                                    'flex flex-wrap justify-between gap-x-3 border-l-4 pl-3 @lg:block',
+                                    garis,
+                                )}
                             >
                                 <dt>{label}</dt>
                                 <dd className="tabular font-semibold">

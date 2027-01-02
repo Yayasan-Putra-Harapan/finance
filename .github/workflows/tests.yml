@@ -81,6 +81,6 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            VITE_APP_NAME=Keuangan Putra Harapan
+            VITE_APP_NAME=Sistem Keuangan Yayasan
           cache-from: type=gha
           cache-to: type=gha,mode=max

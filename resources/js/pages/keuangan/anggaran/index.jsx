@@ -42,6 +42,7 @@ export default function AnggaranIndex({
     filter,
     units,
     filterUnitId,
+    daftarTahun,
 }) {
     const { auth } = usePage().props;
     const menyusun = ['admin', 'bendahara_unit'].includes(auth.user.role);
@@ -50,7 +51,7 @@ export default function AnggaranIndex({
     const { pagu, realisasi, menunggu } = ringkasan;
 
     return (
-        <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+        <div className="flex flex-1 flex-col gap-4 p-4 md:gap-6 md:p-6">
             <Head title="RAB / Anggaran" />
 
             <Heading title="Rencana Anggaran Biaya (RAB)" />
@@ -94,15 +95,21 @@ export default function AnggaranIndex({
                     Object.entries(STATUS_RAB).map(([k, [l]]) => [k, l]),
                 )}
                 contoh="Cari kategori RAB"
+                daftarTahun={daftarTahun}
             />
 
-            <div className="@container">
+            <section className="@container grid gap-3">
+                <h2 className="text-lg font-semibold">
+                    Ringkasan{' '}
+                    {filter.tahun ? `tahun ${filter.tahun}` : 'semua tahun'}
+                </h2>
                 <div className="grid items-stretch gap-3 @3xl:grid-cols-[20rem_1fr]">
                     {pagu > 0 && (
                         <div className="flex items-center justify-center rounded-xl border bg-card p-5">
                             <Meteran
                                 nilai={realisasi}
                                 batas={pagu}
+                                rinci={false}
                                 warna={
                                     realisasi > pagu
                                         ? 'var(--viz-bahaya)'
@@ -126,9 +133,7 @@ export default function AnggaranIndex({
                             },
                             {
                                 label:
-                                    realisasi > pagu
-                                        ? 'Lebih dari pagu'
-                                        : 'Sisa',
+                                    realisasi > pagu ? 'Melewati pagu' : 'Sisa',
                                 value: formatRupiah(Math.abs(pagu - realisasi)),
                                 nada: realisasi > pagu ? 'bahaya' : 'beres',
                             },
@@ -141,12 +146,12 @@ export default function AnggaranIndex({
                         ]}
                     />
                 </div>
-            </div>
+            </section>
 
             <Tabel
                 kolom={['Anggaran', 'Pagu dan pemakaian', 'Status', 'Aksi']}
                 kosong={
-                    filter.cari || filter.status
+                    filter.cari || filter.status || filter.tahun
                         ? 'Tidak ada RAB yang cocok dengan saringan.'
                         : 'Belum ada RAB.'
                 }
@@ -325,7 +330,7 @@ function Pemakaian({ data: a }) {
     return (
         <TableCell
             data-label="Pagu"
-            className="tabular min-w-56 whitespace-normal"
+            className="sel-batang tabular min-w-56 whitespace-normal"
         >
             <div>
                 <div className="font-semibold">{formatRupiah(a.pagu)}</div>

@@ -52,9 +52,9 @@ const NADA_ANGKA = {
 /** Angka kunci di atas halaman. `nada` memberi warna dan ikon; `utama` untuk satu angka terpenting. */
 export function Ringkasan({ items }) {
     return (
-        <dl
+        <ul
             className={cn(
-                'grid gap-3',
+                'grid gap-3 max-sm:gap-2',
                 // Empat angka disusun 2 x 2 supaya tidak ada yang tertinggal sendirian.
                 items.length === 4
                     ? 'grid-cols-[repeat(auto-fit,minmax(min(100%,21rem),1fr))]'
@@ -74,10 +74,10 @@ export function Ringkasan({ items }) {
                     const Ikon = ikon ?? bawaan;
 
                     return (
-                        <div
+                        <li
                             key={label}
                             className={cn(
-                                'flex items-center gap-4 rounded-xl border p-4',
+                                'flex items-center gap-4 rounded-xl border p-4 max-sm:gap-3 max-sm:px-3 max-sm:py-2.5',
                                 utama
                                     ? 'border-transparent bg-blue-800 text-white'
                                     : latar,
@@ -85,32 +85,35 @@ export function Ringkasan({ items }) {
                         >
                             <span
                                 className={cn(
-                                    'flex size-11 shrink-0 items-center justify-center rounded-lg text-white',
+                                    'flex size-11 shrink-0 items-center justify-center rounded-lg text-white max-sm:size-9',
                                     utama ? 'bg-white/20' : bulatan,
                                 )}
                             >
-                                <Ikon className="size-6" aria-hidden="true" />
+                                <Ikon
+                                    className="size-6 max-sm:size-5"
+                                    aria-hidden="true"
+                                />
                             </span>
                             <div className="min-w-0">
-                                <dt className="font-medium">{label}</dt>
-                                <dd className="tabular text-xl font-bold tracking-tight wrap-anywhere">
+                                <p className="font-medium">{label}</p>
+                                <p className="tabular text-xl font-bold tracking-tight wrap-anywhere max-sm:text-lg">
                                     {value}
-                                </dd>
+                                </p>
                                 {keterangan && (
-                                    <dd className="text-sm">{keterangan}</dd>
+                                    <p className="text-sm">{keterangan}</p>
                                 )}
                             </div>
-                        </div>
+                        </li>
                     );
                 },
             )}
-        </dl>
+        </ul>
     );
 }
 
 /** Baris tombol "tambah"; panel yang dibuka mengambil lebar penuh di bawahnya. */
 export function BarisTambah({ children }) {
-    return <div className="flex flex-wrap gap-3">{children}</div>;
+    return <div className="flex flex-wrap gap-3 max-sm:gap-2">{children}</div>;
 }
 
 /**
@@ -150,6 +153,7 @@ export function FormTambah({
                 size="lg"
                 variant={utama ? 'default' : 'outline'}
                 aria-expanded={false}
+                className="max-sm:flex-1"
                 onClick={() => setTerbuka(true)}
             >
                 <Plus />
@@ -164,7 +168,7 @@ export function FormTambah({
             aria-label={judul}
             className="@container basis-full rounded-xl border bg-card"
         >
-            <div className="flex items-start justify-between gap-3 border-b px-5 py-4">
+            <div className="flex items-start justify-between gap-3 border-b px-5 py-4 max-sm:items-center max-sm:px-4 max-sm:py-2">
                 <div>
                     <h2 className="text-lg font-semibold">{judul}</h2>
                     {keterangan && (
@@ -190,7 +194,7 @@ export function FormTambah({
                     setKe((n) => n + 1);
                     onBerhasil?.();
                 }}
-                className="grid gap-x-5 gap-y-4 p-5 @xl:grid-cols-2 @4xl:grid-cols-3"
+                className="grid gap-x-5 gap-y-4 p-5 max-sm:p-4 @xl:grid-cols-2 @4xl:grid-cols-3"
             >
                 {({ processing, errors }) => (
                     <>
@@ -293,7 +297,11 @@ export function Tabel({ kolom, kosong, kartu = true, children }) {
 
     return (
         <div className="overflow-hidden rounded-xl border bg-card">
-            <Table className={kartu ? 'tabel-kartu' : undefined}>
+            <Table
+                className={
+                    kartu ? 'tabel-kartu' : 'max-sm:[&_:is(td,th)]:px-1.5'
+                }
+            >
                 <TableHeader>
                     <TableRow>
                         {kolom.map((k) => (
@@ -320,17 +328,25 @@ export function Tabel({ kolom, kosong, kartu = true, children }) {
     );
 }
 
-/** Sel dua tingkat: nilai utama tebal, rincian kecil di bawahnya. */
-export function Sel({ label, rincian = [], className, children }) {
+/** Sel dua tingkat: nilai utama tebal, rincian kecil di bawahnya.
+ * `utama` menjadikannya judul kartu di HP; tanpa itu sel pertama yang dipakai. */
+export function Sel({ label, rincian = [], utama, className, children }) {
     return (
         <TableCell
             data-label={label}
-            className={cn('wrap-anywhere whitespace-normal', className)}
+            className={cn(
+                'wrap-anywhere whitespace-normal',
+                utama && 'sel-utama',
+                className,
+            )}
         >
             <div>
                 <div className="font-semibold">{children}</div>
                 {rincian.filter(Boolean).map((r, i) => (
-                    <div key={i} className="text-sm text-muted-foreground">
+                    <div
+                        key={i}
+                        className="text-sm font-normal text-muted-foreground"
+                    >
                         {r}
                     </div>
                 ))}

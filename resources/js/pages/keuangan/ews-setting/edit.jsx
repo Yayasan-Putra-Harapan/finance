@@ -20,7 +20,7 @@ const keRasio = (persen) => Number((Number(persen) / 100).toFixed(4));
 
 export default function EwsSettingEdit({ setting }) {
     return (
-        <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+        <div className="flex flex-1 flex-col gap-4 p-4 md:gap-6 md:p-6">
             <Head title="Batas Peringatan" />
 
             <Heading title="Batas Peringatan Anggaran" />

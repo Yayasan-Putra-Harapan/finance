@@ -4,7 +4,7 @@ namespace App\Enums;
 
 /**
  * Daftar data yang boleh ditarik sistem eksternal lewat /api/v1/*. Setiap klien API
- * (App\Models\ApiClient) diberi subset dari ability ini oleh admin saat dibuat —
+ * (App\Models\ApiClient) diberi subset dari ability ini oleh admin saat dibuat,
  * token Sanctum-nya hanya bisa mengakses endpoint yang sesuai abilitynya.
  */
 enum ApiAbility: string

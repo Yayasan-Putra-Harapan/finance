@@ -89,19 +89,17 @@ export default function Dashboard({
     });
 
     return (
-        <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+        <div className="flex flex-1 flex-col gap-4 p-4 md:gap-6 md:p-6">
             <Head title="Dashboard" />
 
-            <div className="flex flex-wrap items-end justify-between gap-3">
-                <Heading
-                    title={`${salam()}, ${auth.user.name}`}
-                    description={tanggalLengkap()}
-                />
-                <PilihTahun tahun={tahun} daftar={daftarTahun} />
-            </div>
+            <Heading
+                title={`${salam()}, ${auth.user.name}`}
+                description={tanggalLengkap()}
+                actions={<PilihTahun tahun={tahun} daftar={daftarTahun} />}
+            />
 
             {/* Susunan mengikuti lebar isi dalam rem, jadi ikut menyesuaikan saat tulisan diperbesar. */}
-            <div className="@container flex flex-col gap-6">
+            <div className="@container flex flex-col gap-4 md:gap-6">
                 <Keuangan
                     summary={summary}
                     yayasan={yayasan}
@@ -116,8 +114,8 @@ export default function Dashboard({
                     yayasan={yayasan}
                 />
 
-                <div className="grid items-start gap-6 @4xl:grid-cols-5">
-                    <div className="grid min-w-0 grid-cols-1 gap-6 @4xl:col-span-2">
+                <div className="grid items-start gap-4 md:gap-6 @4xl:grid-cols-5">
+                    <div className="grid min-w-0 grid-cols-1 gap-4 md:gap-6 @4xl:col-span-2">
                         <Tugas items={tugas} />
                         {notifications.length > 0 && (
                             <Pemberitahuan data={notifications} />
@@ -133,11 +131,11 @@ export default function Dashboard({
                     </div>
                 </div>
 
-                <div className="grid items-start gap-6 @4xl:grid-cols-5">
+                <div className="grid items-start gap-4 md:gap-6 @4xl:grid-cols-5">
                     <div className="min-w-0 @4xl:col-span-3">
                         <ArusKas data={arusKas} tahun={tahun} />
                     </div>
-                    <div className="grid min-w-0 grid-cols-1 gap-6 @4xl:col-span-2">
+                    <div className="grid min-w-0 grid-cols-1 gap-4 md:gap-6 @4xl:col-span-2">
                         <Kategori data={pengeluaranKategori} tahun={tahun} />
                         <TransaksiTerakhir
                             data={transaksiTerbaru}
@@ -328,13 +326,13 @@ function JalanPintas({ operasional, menyusunRab, yayasan }) {
     return (
         <nav
             aria-label="Jalan pintas"
-            className="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-3"
+            className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3 max-sm:gap-2 sm:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]"
         >
             {items.map(({ label, ikon: Ikon, href, warna = 'bg-saldo' }) => (
                 <Link
                     key={label}
                     href={href}
-                    className="flex min-h-16 items-center gap-3 rounded-xl border bg-card px-4 py-3 font-semibold outline-none hover:border-primary hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    className="flex min-h-16 items-center gap-3 rounded-xl border bg-card px-4 py-3 font-semibold outline-none hover:border-primary hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 max-sm:gap-2 max-sm:px-3 max-sm:leading-snug max-sm:odd:last:col-span-full max-sm:odd:last:flex-row max-sm:odd:last:items-center max-sm:@min-[18.5rem]:flex-col max-sm:@min-[18.5rem]:items-start"
                 >
                     <span
                         className={cn(
@@ -392,29 +390,27 @@ function TransaksiTerakhir({ data, tahun, tautan }) {
                         {data.map((t) => (
                             <li
                                 key={t.id}
-                                className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                                className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
                             >
                                 <Arah masuk={t.jenis === 'masuk'} />
-                                <span className="min-w-24 flex-1">
-                                    <span className="block font-semibold">
+                                <span className="min-w-0 flex-1">
+                                    <span className="flex flex-wrap justify-between gap-x-2 font-semibold">
                                         {t.kategori}
+                                        <span
+                                            className={cn(
+                                                'tabular whitespace-nowrap',
+                                                t.jenis === 'masuk'
+                                                    ? 'text-green-800 dark:text-green-300'
+                                                    : 'text-violet-800 dark:text-violet-300',
+                                            )}
+                                        >
+                                            {t.jenis === 'masuk' ? '+' : '-'}{' '}
+                                            {formatRupiah(t.nominal)}
+                                        </span>
                                     </span>
                                     <span className="block text-sm text-muted-foreground">
                                         {formatTanggal(t.tanggal)},{' '}
                                         {t.unit.nama}
-                                    </span>
-                                </span>
-                                <span className="text-right whitespace-nowrap">
-                                    <span
-                                        className={cn(
-                                            'tabular block font-semibold',
-                                            t.jenis === 'masuk'
-                                                ? 'text-green-800 dark:text-green-300'
-                                                : 'text-violet-800 dark:text-violet-300',
-                                        )}
-                                    >
-                                        {t.jenis === 'masuk' ? '+' : '-'}{' '}
-                                        {formatRupiah(t.nominal)}
                                     </span>
                                 </span>
                             </li>

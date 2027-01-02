@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { Download, Scale } from 'lucide-react';
+import { useState } from 'react';
 import { Ringkasan, Tabel } from '@/components/data-page';
 import { FilterPeriode, PilihUnit } from '@/components/filter-laporan';
 import { bagian, Batang, Donat, KartuGrafik } from '@/components/grafik';
@@ -7,7 +8,7 @@ import Heading from '@/components/heading';
 import { TombolCetak } from '@/components/lembar-cetak';
 import { Button } from '@/components/ui/button';
 import { TableCell, TableRow } from '@/components/ui/table';
-import { formatRupiah, formatTanggal } from '@/lib/utils';
+import { cn, formatRupiah, formatTanggal } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { perUnit } from '@/routes/keuangan/laporan';
 
@@ -30,8 +31,10 @@ export default function LaporanPerUnit({
             .map((d) => ({ nama: d.kategori, nilai: Number(d.total) }));
     const [masuk, keluar] = [kelompok('masuk'), kelompok('keluar')];
 
+    const [semua, setSemua] = useState(false);
+
     return (
-        <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+        <div className="flex flex-1 flex-col gap-4 p-4 md:gap-6 md:p-6">
             <Head title={`Laporan - ${unit.nama}`} />
 
             <Heading
@@ -52,7 +55,7 @@ export default function LaporanPerUnit({
                 }
             />
 
-            <div className="tanpa-cetak flex flex-wrap items-end gap-4">
+            <div className="tanpa-cetak flex flex-wrap items-end gap-4 max-sm:gap-3 max-sm:[&>.filter-periode]:contents">
                 <PilihUnit units={units} unitId={unit.id} alamat={perUnit} />
                 <FilterPeriode
                     tahun={tahun}
@@ -74,7 +77,7 @@ export default function LaporanPerUnit({
                         nada: 'keluar',
                     },
                     {
-                        label: saldoBersih >= 0 ? 'Lebih' : 'Kurang',
+                        label: saldoBersih >= 0 ? 'Surplus' : 'Defisit',
                         value: formatRupiah(Math.abs(saldoBersih)),
                         nada: saldoBersih >= 0 ? 'beres' : 'bahaya',
                         ikon: Scale,
@@ -121,17 +124,32 @@ export default function LaporanPerUnit({
 
             <section className="grid gap-3">
                 <h2 className="text-lg font-semibold">Buku besar</h2>
-                <div className="max-h-[32rem] overflow-y-auto rounded-xl">
+                <div
+                    role="region"
+                    aria-label="Buku besar"
+                    tabIndex={0}
+                    className="rounded-xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:max-h-[32rem] sm:overflow-y-auto"
+                >
                     <Tabel
                         kolom={['Tanggal', 'Akun', 'Debit', 'Kredit']}
                         kosong="Belum ada catatan pada periode ini."
                     >
-                        {bukuBesar.map((row) => (
-                            <TableRow key={row.id}>
+                        {bukuBesar.map((row, i) => (
+                            <TableRow
+                                key={row.id}
+                                className={cn(
+                                    !semua &&
+                                        i >= 10 &&
+                                        'max-sm:not-print:hidden!',
+                                )}
+                            >
                                 <TableCell data-label="Tanggal">
                                     {formatTanggal(row.tanggal)}
                                 </TableCell>
-                                <TableCell data-label="Akun">
+                                <TableCell
+                                    data-label="Akun"
+                                    className="sel-utama"
+                                >
                                     {row.akun}
                                 </TableCell>
                                 {['debit', 'kredit'].map((k) => (
@@ -140,7 +158,11 @@ export default function LaporanPerUnit({
                                         data-label={
                                             k === 'debit' ? 'Debit' : 'Kredit'
                                         }
-                                        className="tabular"
+                                        className={cn(
+                                            'tabular',
+                                            !(Number(row[k]) > 0) &&
+                                                'sel-kosong',
+                                        )}
                                     >
                                         {Number(row[k]) > 0
                                             ? formatRupiah(row[k])
@@ -151,6 +173,16 @@ export default function LaporanPerUnit({
                         ))}
                     </Tabel>
                 </div>
+                {!semua && bukuBesar.length > 10 && (
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="h-11 bg-card sm:hidden"
+                        onClick={() => setSemua(true)}
+                    >
+                        Tampilkan semua ({bukuBesar.length})
+                    </Button>
+                )}
             </section>
         </div>
     );

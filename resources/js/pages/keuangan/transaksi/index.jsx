@@ -11,8 +11,11 @@ import {
     SelAksi,
     Tabel,
 } from '@/components/data-page';
-import { saring, TombolPilihan } from '@/components/filter-daftar';
-import { BarisProporsi } from '@/components/grafik';
+import {
+    LipatSaringan,
+    saring,
+    TombolPilihan,
+} from '@/components/filter-daftar';
 import Heading from '@/components/heading';
 import {
     Isian,
@@ -40,6 +43,19 @@ const JENIS = [
     ['keluar', 'Pengeluaran'],
     ['masuk', 'Pemasukan'],
 ];
+
+/** Supaya jelas angka ringkasan menjumlah tanggal yang mana. */
+function rentang(dari, sampai) {
+    if (dari && sampai) {
+        return `${formatTanggal(dari)} sampai ${formatTanggal(sampai)}`;
+    }
+
+    if (dari) {
+        return `sejak ${formatTanggal(dari)}`;
+    }
+
+    return sampai ? `sampai ${formatTanggal(sampai)}` : 'semua tanggal';
+}
 
 export default function TransaksiIndex({
     transaksis,
@@ -69,7 +85,7 @@ export default function TransaksiIndex({
     const ubah = (kolom) => (e) => setIsi({ ...isi, [kolom]: e.target.value });
 
     return (
-        <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+        <div className="flex flex-1 flex-col gap-4 p-4 md:gap-6 md:p-6">
             <Head title="Transaksi" />
 
             <Heading
@@ -201,43 +217,35 @@ export default function TransaksiIndex({
                 }}
             />
 
-            <Ringkasan
-                items={[
-                    {
-                        label: 'Pemasukan',
-                        value: formatRupiah(ringkasan.masuk),
-                        nada: 'masuk',
-                    },
-                    {
-                        label: 'Pengeluaran',
-                        value: formatRupiah(ringkasan.keluar),
-                        nada: 'keluar',
-                    },
-                    {
-                        label: 'Selisih',
-                        value: formatRupiah(ringkasan.masuk - ringkasan.keluar),
-                        nada:
-                            ringkasan.keluar > ringkasan.masuk
-                                ? 'bahaya'
-                                : 'saldo',
-                    },
-                ]}
-            />
-
-            <BarisProporsi
-                items={[
-                    {
-                        nama: 'Pemasukan',
-                        nilai: ringkasan.masuk,
-                        warna: 'var(--viz-masuk)',
-                    },
-                    {
-                        nama: 'Pengeluaran',
-                        nilai: ringkasan.keluar,
-                        warna: 'var(--viz-keluar)',
-                    },
-                ]}
-            />
+            <section className="grid gap-3">
+                <h2 className="text-lg font-semibold">
+                    Ringkasan {rentang(filterDari, filterSampai)}
+                </h2>
+                <Ringkasan
+                    items={[
+                        {
+                            label: 'Pemasukan',
+                            value: formatRupiah(ringkasan.masuk),
+                            nada: 'masuk',
+                        },
+                        {
+                            label: 'Pengeluaran',
+                            value: formatRupiah(ringkasan.keluar),
+                            nada: 'keluar',
+                        },
+                        {
+                            label: 'Selisih',
+                            value: formatRupiah(
+                                ringkasan.masuk - ringkasan.keluar,
+                            ),
+                            nada:
+                                ringkasan.keluar > ringkasan.masuk
+                                    ? 'bahaya'
+                                    : 'saldo',
+                        },
+                    ]}
+                />
+            </section>
 
             <Tabel
                 kolom={['Tanggal', 'Transaksi', 'Jumlah', 'Aksi']}
@@ -250,6 +258,7 @@ export default function TransaksiIndex({
                         </TableCell>
                         <Sel
                             label="Transaksi"
+                            utama
                             className="min-w-56"
                             rincian={[
                                 t.keterangan,
@@ -341,89 +350,103 @@ function Saringan({ units, kategoriOptions, kini }) {
                     ]}
                     onChange={(jenis) => saring({ ...kini, jenis })}
                 />
-                {aktif && (
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        onClick={() => saring({})}
-                    >
-                        Hapus saringan
-                    </Button>
-                )}
             </div>
-            <form
-                className="flex flex-wrap items-end gap-3"
-                onSubmit={(e) => {
-                    e.preventDefault();
-                    saring({ ...kini, dari, sampai });
-                }}
+            <LipatSaringan
+                jumlah={
+                    [
+                        kini.kategori,
+                        kini.rab,
+                        kini.dari || kini.sampai,
+                        kini.unit_id && units.length > 1,
+                    ].filter(Boolean).length
+                }
             >
-                {units.length > 1 && (
-                    <Isian label="Unit">
+                <form
+                    className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] items-end gap-3 sm:flex sm:flex-wrap max-sm:[&>:first-child:nth-last-child(6)]:col-span-full"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        saring({ ...kini, dari, sampai });
+                    }}
+                >
+                    {units.length > 1 && (
+                        <Isian label="Unit">
+                            {(id) => (
+                                <NativeSelect
+                                    id={id}
+                                    value={kini.unit_id}
+                                    onChange={ganti('unit_id')}
+                                >
+                                    <option value="">Semua unit</option>
+                                    {units.map((u) => (
+                                        <option key={u.id} value={u.id}>
+                                            {u.nama}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                            )}
+                        </Isian>
+                    )}
+                    <Isian label="Kategori">
                         {(id) => (
                             <NativeSelect
                                 id={id}
-                                value={kini.unit_id}
-                                onChange={ganti('unit_id')}
+                                value={kini.kategori}
+                                onChange={ganti('kategori')}
                             >
-                                <option value="">Semua unit</option>
-                                {units.map((u) => (
-                                    <option key={u.id} value={u.id}>
-                                        {u.nama}
-                                    </option>
+                                <option value="">Semua kategori</option>
+                                {kategoriOptions.map((k) => (
+                                    <option key={k}>{k}</option>
                                 ))}
                             </NativeSelect>
                         )}
                     </Isian>
-                )}
-                <Isian label="Kategori">
-                    {(id) => (
-                        <NativeSelect
-                            id={id}
-                            value={kini.kategori}
-                            onChange={ganti('kategori')}
-                        >
-                            <option value="">Semua kategori</option>
-                            {kategoriOptions.map((k) => (
-                                <option key={k}>{k}</option>
-                            ))}
-                        </NativeSelect>
-                    )}
-                </Isian>
-                <Isian label="RAB">
-                    {(id) => (
-                        <NativeSelect
-                            id={id}
-                            value={kini.rab}
-                            onChange={ganti('rab')}
-                        >
-                            <option value="">Semua</option>
-                            <option value="tanpa">Tanpa RAB</option>
-                        </NativeSelect>
-                    )}
-                </Isian>
-                <Isian label="Dari tanggal">
-                    {(id) => (
-                        <Input
-                            id={id}
-                            type="date"
-                            value={dari}
-                            onChange={(e) => setDari(e.target.value)}
-                        />
-                    )}
-                </Isian>
-                <Isian label="Sampai tanggal">
-                    {(id) => (
-                        <Input
-                            id={id}
-                            type="date"
-                            value={sampai}
-                            onChange={(e) => setSampai(e.target.value)}
-                        />
-                    )}
-                </Isian>
-                <Button variant="outline">Terapkan tanggal</Button>
-            </form>
+                    <Isian label="RAB">
+                        {(id) => (
+                            <NativeSelect
+                                id={id}
+                                value={kini.rab}
+                                onChange={ganti('rab')}
+                            >
+                                <option value="">Semua</option>
+                                <option value="tanpa">Tanpa RAB</option>
+                            </NativeSelect>
+                        )}
+                    </Isian>
+                    <Isian label="Dari tanggal">
+                        {(id) => (
+                            <Input
+                                id={id}
+                                type="date"
+                                value={dari}
+                                onChange={(e) => setDari(e.target.value)}
+                            />
+                        )}
+                    </Isian>
+                    <Isian label="Sampai tanggal">
+                        {(id) => (
+                            <Input
+                                id={id}
+                                type="date"
+                                value={sampai}
+                                onChange={(e) => setSampai(e.target.value)}
+                            />
+                        )}
+                    </Isian>
+                    <Button variant="outline" className="max-sm:col-span-full">
+                        Terapkan tanggal
+                    </Button>
+                </form>
+            </LipatSaringan>
+            {aktif && (
+                <Button
+                    type="button"
+                    variant="ghost"
+                    className="sm:w-fit"
+                    onClick={() => saring({})}
+                >
+                    Hapus saringan
+                </Button>
+            )}
         </section>
     );
 }

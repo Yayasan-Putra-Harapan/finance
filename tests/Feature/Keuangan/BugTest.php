@@ -246,4 +246,20 @@ class BugTest extends TestCase
             $this->actingAs($admin)->get(route($rute))->assertRedirect(route('keuangan.units.index'));
         }
     }
+
+    public function test_daftar_rab_dan_ringkasannya_bisa_disaring_per_tahun(): void
+    {
+        $lama = $this->rab('disetujui', 3_000_000);
+        $lama->update(['periode_mulai' => '2025-01-01', 'periode_selesai' => '2025-12-31']);
+        $baru = $this->rab('disetujui', 1_000_000);
+        $baru->update(['periode_mulai' => '2026-07-01', 'periode_selesai' => '2027-06-30']);
+
+        $this->actingAs($this->bendahara)->get(route('keuangan.anggaran.index'))
+            ->assertInertia(fn ($p) => $p->where('ringkasan.pagu', 4_000_000)->where('filter.tahun', null)->where('daftarTahun', [2027, 2026, 2025]));
+        $this->get(route('keuangan.anggaran.index', ['tahun' => 2025]))
+            ->assertInertia(fn ($p) => $p->where('ringkasan.pagu', 3_000_000)->has('anggarans.data', 1)->where('filter.tahun', 2025));
+        $this->get(route('keuangan.anggaran.index', ['tahun' => 2027]))
+            ->assertInertia(fn ($p) => $p->where('ringkasan.pagu', 1_000_000));
+        $this->get(route('keuangan.anggaran.index', ['tahun' => 'abc']))->assertOk();
+    }
 }

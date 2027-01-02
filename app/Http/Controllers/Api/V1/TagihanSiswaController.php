@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 
 /**
  * Endpoint baca status tagihan siswa (SPP, uang pangkal, boarding fee, tagihan
- * kegiatan) untuk sistem lain — mis. Parent App (cek tagihan anak), PPDB/Admission
+ * kegiatan) untuk sistem lain - mis. Parent App (cek tagihan anak), PPDB/Admission
  * (verifikasi uang pangkal sebelum daftar ulang), Boarding Management (status
  * boarding fee). Ability: "read:tagihan-siswa". Lihat docs/api-tagihan-siswa.md.
  */

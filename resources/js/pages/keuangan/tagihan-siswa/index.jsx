@@ -52,7 +52,7 @@ export default function TagihanSiswaIndex({
     const hari = hariIni();
 
     return (
-        <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+        <div className="flex flex-1 flex-col gap-4 p-4 md:gap-6 md:p-6">
             <Head title="Tagihan Siswa" />
 
             <Heading title="Tagihan Siswa" />

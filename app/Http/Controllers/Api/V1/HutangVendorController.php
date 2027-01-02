@@ -10,7 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Endpoint baca status hutang vendor untuk sistem lain — mis. modul Procurement
+ * Endpoint baca status hutang vendor untuk sistem lain - mis. modul Procurement
  * yang perlu tahu status pembayaran invoice vendor setelah Purchase Order.
  * Ability: "read:hutang-vendor". Lihat docs/api-hutang-vendor.md.
  */

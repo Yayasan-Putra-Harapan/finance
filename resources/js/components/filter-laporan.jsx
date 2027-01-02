@@ -12,14 +12,14 @@ export function PilihUnit({ units, unitId, alamat }) {
     }
 
     return (
-        <div className="tanpa-cetak flex items-center gap-2">
+        <div className="tanpa-cetak isian-saring flex items-center gap-2">
             <label className="text-sm font-medium" htmlFor="pilih_unit">
                 Unit
             </label>
             <NativeSelect
                 id="pilih_unit"
                 value={unitId}
-                className="w-56"
+                className="sm:w-56"
                 onChange={(e) => {
                     const query = Object.fromEntries(
                         new URLSearchParams(window.location.search),
@@ -43,11 +43,11 @@ export function FilterPeriode({ tahun, daftarTahun, periode }) {
     const { errors } = usePage().props;
 
     return (
-        <div className="tanpa-cetak flex flex-wrap items-end gap-3">
+        <div className="tanpa-cetak filter-periode flex flex-wrap items-end gap-3 max-sm:w-full">
             <PilihTahun tahun={tahun} daftar={daftarTahun} />
             <form
                 key={`${periode.dari}-${periode.sampai}`}
-                className="flex flex-wrap items-center gap-2"
+                className="flex flex-wrap items-end gap-2 max-sm:w-full"
                 onSubmit={(e) => {
                     e.preventDefault();
                     const isi = new FormData(e.currentTarget);
@@ -62,29 +62,43 @@ export function FilterPeriode({ tahun, daftarTahun, periode }) {
                     );
                 }}
             >
-                <label className="text-sm font-medium" htmlFor="periode_dari">
-                    Dari
-                </label>
-                <Input
-                    id="periode_dari"
-                    name="dari"
-                    type="date"
-                    className="w-40"
-                    defaultValue={periode.dari}
-                    required
-                />
-                <label className="text-sm font-medium" htmlFor="periode_sampai">
-                    Sampai
-                </label>
-                <Input
-                    id="periode_sampai"
-                    name="sampai"
-                    type="date"
-                    className="w-40"
-                    defaultValue={periode.sampai}
-                    required
-                />
-                <Button type="submit" variant="outline">
+                <div className="isian-saring flex items-center gap-2">
+                    <label
+                        className="text-sm font-medium"
+                        htmlFor="periode_dari"
+                    >
+                        Dari
+                    </label>
+                    <Input
+                        id="periode_dari"
+                        name="dari"
+                        type="date"
+                        className="sm:w-40"
+                        defaultValue={periode.dari}
+                        required
+                    />
+                </div>
+                <div className="isian-saring flex items-center gap-2">
+                    <label
+                        className="text-sm font-medium"
+                        htmlFor="periode_sampai"
+                    >
+                        Sampai
+                    </label>
+                    <Input
+                        id="periode_sampai"
+                        name="sampai"
+                        type="date"
+                        className="sm:w-40"
+                        defaultValue={periode.sampai}
+                        required
+                    />
+                </div>
+                <Button
+                    type="submit"
+                    variant="outline"
+                    className="max-sm:w-full"
+                >
                     Terapkan
                 </Button>
                 <InputError message={errors?.dari ?? errors?.sampai} />

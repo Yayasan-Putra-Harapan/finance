@@ -31,7 +31,7 @@ export function Pagination({ links }) {
                 <ChevronLeft />
                 Sebelumnya
             </Pindah>
-            <span className="flex items-center gap-2">
+            <span className="flex items-center gap-2 max-sm:order-first max-sm:w-full max-sm:justify-center">
                 Halaman
                 <NativeSelect
                     aria-label="Pilih halaman"
@@ -55,11 +55,15 @@ export function Pagination({ links }) {
 
 function Pindah({ href, children }) {
     return href ? (
-        <Button asChild variant="outline">
+        <Button asChild variant="outline" className="max-sm:h-11 max-sm:flex-1">
             <Link href={href}>{children}</Link>
         </Button>
     ) : (
-        <Button variant="outline" disabled>
+        <Button
+            variant="outline"
+            disabled
+            className="max-sm:h-11 max-sm:flex-1"
+        >
             {children}
         </Button>
     );
